@@ -394,3 +394,17 @@ precificar.
 - **Painel de Eventos Cars2You:** a negociação removida (8, 10) saiu de todas as contas do Mensal; saíram o cartão
   Removidos e as linhas Com oferta e Removidos dos cartões por comitente; metas mantidas como estavam (decisão dele).
   Versão **`7274585b`** publicada, rodada 71033 ✅. Voltar atrás: `279a3a1f`.
+
+### 2026-11-26/27 — Painel de Eventos Cars2You: tabela nos 12 meses, venda só no mês do fim, validação
+- **Tabela de veículos do Mensal nos 12 meses** (pedido do Thomas; uma linha por veículo e evento, escolha dele).
+  Versão **`ea0d18dd`**, rodada 71310 ✅.
+- **Validação do Mensal contra os fechamentos de 2026** (jan–set, por mês × comitente): planilha sem venda direta e
+  lista (LM e Creditas), painel, banco com as regras do painel e banco cru. As regras em SQL dão o painel nas 135
+  linhas. Creditas explicada pela venda direta; LM em parte (venda direta, lista e o evento "Lista LM 13/03").
+- Achado na validação: a venda em evento que atravessa a virada contava nos dois meses. Thomas: "Sim, corrigir" →
+  **a venda conta só no mês em que o evento termina**, versão **`a5f6f596`**, rodada 71403 ✅. Voltar atrás: `ea0d18dd`.
+- Números no `indicadores.md` do projeto.
+
+### 2026-11-30 — Validação enxuta
+- xlsx da validação só com planilha, banco cru e banco com filtros, mais a aba Filtros (pedido do Thomas). Outubro
+  preparado nas consultas; falta o fechamento de outubro.

@@ -397,6 +397,66 @@ const incompletos = [];
 mesDiasAcesso.forEach((x, m) => {
 if (x[0] < x[1]) incompletos.push(ABREV[Number(MESES[m].slice(5, 7)) - 1] + '/' + MESES[m].slice(2, 4) + ' (' + x[0] + ' de ' + x[1] + ' dias)');
 });
+const mesVeics = [];
+const mvIdx = {};
+T.mes_veics.forEach((v) => {
+let cat = String(v.cat || '');
+if (CATS.indexOf(cat) < 0) { marca('mes_sem_categoria'); cat = 'N'; }
+mvIdx[num(v.veic)] = mesVeics.length;
+mesVeics.push([v.marca || '', v.modelo || '', v.versao || '', num(v.ano), num(v.km), diaIdx(v.estreia), String(v.uuid || '').split('-').join(''), cat]);
+});
+const mesLojas = [];
+const mlIdx = {};
+T.mes_lojas.forEach((l) => { mlIdx[num(l.id)] = mesLojas.length; mesLojas.push(String(l.nome || '').trim() || ('loja ' + l.id)); });
+const b36 = (x) => (x === '' || x === undefined ? null : parseInt(x, 36));
+const mesPares = evMes.map(() => []);
+const paresDoVeic = {};
+T.mes_pares.forEach((r) => {
+const e = evDoMes(r.eid, 'mes_ev_fora');
+if (e < 0) return;
+let ls = r.ls;
+if (typeof ls === 'string') ls = JSON.parse(ls);
+(ls || []).forEach((x) => {
+const q = String(x).split('.').map(b36);
+const v = mvIdx[q[0]];
+if (v === undefined) { marca('mes_par_sem_veiculo'); return; }
+const vend = [2, 3, 7].indexOf(q[3]) >= 0;
+let comp = null;
+if (vend && q[10] !== null) {
+comp = mlIdx[q[10]];
+if (comp === undefined) { marca('venda_sem_loja'); comp = -1; }
+} else if (vend) comp = -1;
+const p = [v, q[2] === null ? -1 : comDoMes(q[2]), q[3], q[4], q[5], q[6], q[7], q[8], q[9], comp, vend ? q[11] : null, 0];
+mesPares[e].push(p);
+(paresDoVeic[v] = paresDoVeic[v] || []).push([e, q[1], p]);
+});
+});
+Object.keys(paresDoVeic).forEach((v) => {
+const ps = paresDoVeic[v];
+for (let m = 0; m < MESES.length; m++) {
+let u = null;
+ps.forEach((x) => {
+const ev = evMes[x[0]];
+if (ev.a > m || ev.b < m) return;
+if (!u || ev.fim > evMes[u[0]].fim || (ev.fim === evMes[u[0]].fim && x[1] > u[1])) u = x;
+});
+if (u) u[2][11] |= 1 << m;
+}
+});
+const somaEv = {};
+mesEv.forEach((r) => {
+const k = r[0] + '|' + r[1];
+const s = somaEv[k] || (somaEv[k] = [0, 0]);
+s[0] += r[4][0]; s[1] += r[5][0];
+});
+evMes.forEach((ev, e) => {
+for (let m = ev.a; m <= ev.b; m++) {
+const s = somaEv[m + '|' + e] || [0, 0];
+const d = mesPares[e].filter((p) => (p[11] >> m) & 1).length;
+if (s[0] !== mesPares[e].length || s[1] !== d) marca('mes_par_difere');
+}
+});
+const mesPv = mesPares.map((ps) => ps.map((p) => p.map((x) => (x === null ? '' : x.toString(36))).join('.')).join(','));
 const TEXTO_AVISO = PECAS.TEXTO_AVISO;
 Object.keys(conta).forEach((k) => avisos.push(conta[k] + ' ' + (TEXTO_AVISO[k] || k)));
 if (incompletos.length) {
@@ -424,11 +484,10 @@ veics: veics.map((v) => v.linha),
 negs: negs, ofertas: ofertas, acessos: acessos, vendas: vendas, logins: logins,
 lojas: lojas.map((l) => l.linha),
 status_nome: STATUS_NOME, vitrine_c6: WL_VITRINE_C6,
-ev_mes: eventos.map((e) => (evMesIdx[e.id] === undefined ? -1 : evMesIdx[e.id])),
-com_mes: comitentes.map((c) => (comMesIdx[c.id] === undefined ? -1 : comMesIdx[c.id])),
 mes: { meses: MESES, ult: META.meses_ult, wls: META.wls, comitentes: comMes.map((c) => c.nome), status: STATUS_MES,
 eventos: evMes.map((e) => [e.nome, e.ini, e.fim, e.a, e.b, e.wls, e.cs, e.fin]),
 ev: mesEv, dia: mesDia, lojd: mesLojd, n_lojas: nLojasMes,
+pv: mesPv, veics: mesVeics, lojas: mesLojas,
 dias_max_evento: META.dias_max_evento, dias_acesso: mesDiasAcesso },
 metas: { dia: metasPorMes(comIdx), mes: metasPorMes(comMesIdx), abas: ABA_DO_MES }
 };
@@ -949,31 +1008,12 @@ const df = e[2].slice(0, 10);
 const d = (k) => v(k).slice(0, 10);
 return !((d('ini_de') && di < d('ini_de')) || (d('ini_ate') && di > d('ini_ate')) || (d('fim_de') && df < d('fim_de')) || (d('fim_ate') && df > d('fim_ate')));
 }
-function calculaVeicMes(D, F) {
-F = F || {};
-const M = D.mes;
-const vazio = (x) => x === undefined || x === null || x === '';
-const ref = vazio(F.mes) ? M.meses.length - 1 : Number(F.mes);
-const utc = (s, a, m, d) => Date.UTC(Number(s.slice(0, 4)) + a, Number(s.slice(5, 7)) - 1 + m, d);
-const p0 = utc(D.piso_dia, 0, 0, Number(D.piso_dia.slice(8, 10)));
-const d0 = Math.round((utc(M.meses[ref], 0, 0, 1) - p0) / 86400000);
-const d1 = Math.round((utc(M.meses[ref], 0, 1, 0) - p0) / 86400000);
-const o = { ref: ref, de: Math.max(0, d0), ate: Math.min(D.hoje, d1), parcial: d0 < 0, linhas: [] };
-const evD = vazio(F.ev) ? -1 : D.ev_mes.indexOf(Number(F.ev));
-if (o.de > o.ate || (!vazio(F.ev) && evD < 0)) return o;
-const c = vazio(F.comit) ? -1 : Number(F.comit);
-o.linhas = calcula(D, { de: o.de, ate: o.ate, ev: evD < 0 ? '' : evD, sem_rem: true }).veiculos.filter((x) => {
-const e = M.eventos[D.ev_mes[x.ev]];
-return !!e && (evD >= 0 || evPassaF(e, F)) && (c < 0 || D.com_mes[x.comit] === c) && (vazio(F.cat) || D.veics[x.v][7] === F.cat);
-});
-return o;
-}
 const GLOSSARIO_TXT = PECAS.GLOSSARIO_TXT;
 const nomesCanais = DADOS.canais.map((c) => c[1] + ' (' + c[0] + ')').join(', ');
 const SO_DIARIO = ['Responsável', 'Data', 'Eventos ativos', 'Status nos cartões', 'Lista de eventos', 'Com oferta', 'VMV atingido',
 'Veículos ativos por dia', '% com acesso, com oferta, vendidos', 'Lojistas por dia'];
 DADOS.glossario = GLOSSARIO_TXT.filter((par) => SO_DIARIO.indexOf(par[0]) < 0).map((par) => par.map((t) => t.split('{canais}').join(nomesCanais)
-.split('{dias_max}').join(String(META.dias_max_evento)).split('{dias_tab}').join(String(META.dias + 1)).split('{dias}').join(String(META.dias))));
+.split('{dias_max}').join(String(META.dias_max_evento)).split('{dias}').join(String(META.dias))));
 const CSS_PAINEL = PECAS.CSS_PAINEL;
 const ICONE = PECAS.ICONE;
 const chip = (k) => '<span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONE[k] + '</svg></span>';
@@ -1134,7 +1174,7 @@ seg('seg-vis-lj', 'Escala do gráfico', [['mes', '12 meses'], ['dia', 'Dias do m
 '</summary><dl id="gloss-lista"></dl></details>' +
 '<p class="rodape">Atualizado em <span id="gerado">—</span> · <span id="base"></span></p>' +
 '</main><script>' +
-calcula.toString() + calculaMes.toString() + evPassaF.toString() + calculaVeicMes.toString() + $('Peças da Página').first().json.APP +
+calcula.toString() + calculaMes.toString() + evPassaF.toString() + $('Peças da Página').first().json.APP +
 'APP(' + dadosJs + ',' + logoJs + ');' +
 '</script></body></html>';
 const todos = calcula(DADOS, {});

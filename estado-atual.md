@@ -1,7 +1,16 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-11-25 (noite).
+> **Última atualização:** 2026-11-30.
+> - **Painel de Eventos Cars2You, versão `a5f6f596` publicada (27/11):** a **venda conta só no mês em que o evento
+>   termina** (antes contava nos dois meses quando o evento atravessava a virada: 161 veículos) e a **tabela de
+>   veículos do Mensal tem os 12 meses** (uma linha por veículo e evento; `ea0d18dd`, run 71310). Rodada 71403 ✅.
+>   Voltar atrás: `ea0d18dd`. As duas rodadas **não foram vistas no SharePoint** (acesso bloqueado por aqui).
+> - **Validação do Mensal contra os fechamentos de 2026** (27 e 30/11): `valida_fechamentos.py` + `sql/` — planilha
+>   (sem venda direta e lista), banco cru e banco com as regras do painel (= painel nas 135 linhas). xlsx com Resumo,
+>   Comparação e Filtros, fora do git. **Outubro preparado; falta o fechamento de outubro.** Números no `indicadores.md`.
+>
+> Em 25/11:
 > - **Painel de Eventos Cars2You, versão `7274585b` publicada (25/11):** a negociação removida (8, 10) saiu de todas
 >   as contas do Mensal; sem o cartão Removidos e sem as linhas Com oferta e Removidos nos cartões por comitente.
 >   **Metas mantidas** como estavam (Thomas). Rodada 71033 ✅. Voltar atrás: `279a3a1f`. A meta do evento foi
@@ -99,6 +108,9 @@
   Mensal (`NEG_DO_EVENTO`, inclusive dono e estreia); o veículo segue pelas outras negociações. Sem o cartão Removidos
   (seis cartões, `.g6`), sem as linhas Com oferta e Removidos nos comitentes, sem a coluna Removidos. O Diário segue
   com removidos. **Metas mantidas** com removidos na base (Thomas). 117 provas.
+  **27/11, versão `a5f6f596` no ar** (run 71403 ✅): tabela de veículos do Mensal nos 12 meses (consultas próprias,
+  pares em 100 partes, veículos em 45) e a venda só no mês do fim do evento (campo `sv` na tabela). 118 provas.
+  Validação contra os fechamentos em `valida_fechamentos.py` (Creditas explicada pela venda direta; LM em parte).
 - **Rotina Fenauto** — 🧊 **DESLIGADA em 16/11** (Thomas: "cancele as próximas atualizações"). Wf
   **`9CNN9FjRohxaRUZq`**, pasta `automations/n8n-sdk/rotina-fenauto/`. Antes de desligar, os três painéis
   foram congelados em **09 a 13/11** (`JANELA_FIXA` no Montar Consultas: janela até 14/11 00:00 e "agora"
@@ -250,8 +262,12 @@
       — o prazo era sexta 30/10; confirmar se já foi
 - [ ] Projeção 2027: criar o **projeto no Claude** e compartilhar com Tuunelis e Mattera (pedido da reunião)
 - [ ] Projeção 2027: quando chegarem os fechamentos de out–dez/26, rodar `monta_projecao.py` de novo
-- [ ] 🔥 **Painel de Eventos Cars2You:** abrir no SharePoint (versão `279a3a1f`, conferida pelo HTML da rodada 70725)
-      e mandar o link a quem vai usar
+- [ ] 🔥 **Painel de Eventos Cars2You:** abrir no SharePoint (versão `a5f6f596`, rodada 71403 — daqui o acesso cai
+      no Conditional Access) e mandar o link a quem vai usar
+- [ ] **Validação com outubro:** salvar o fechamento de outubro em `Downloads/Relatórios_de_fechamento_2026`, ligar a
+      VPN e rodar `valida_fechamentos.py --xlsx` (consultas e script já vão até outubro)
+- [ ] Validação, LM: veículos sem oferta de ago e set no painel e em nenhum fechamento — perguntar a regra a quem monta
+      o fechamento. Não medidos: Bradesco e BB zerados no banco até jul, Toyota Dealers até jun, Netcarros, Scania
 - [ ] Painel de Eventos Cars2You, com VPN: qual evento de ago/26 saiu do Mensal com o filtro de fechado (184 → 183)
       e se há outros eventos antigos presos em `status = 1`
 - [ ] **Metas do Painel de Eventos Cars2You em dezembro:** criar a aba `2026-12` na planilha nova (só mensal, por

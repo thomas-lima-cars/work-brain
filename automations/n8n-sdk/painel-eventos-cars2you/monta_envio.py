@@ -3,23 +3,23 @@
 
     python monta_envio.py      (depois do _enxuga.js, do _divide.js e do build_wf.py)
 
-Envio de 19/11 (o Mensal por evento: tabela de eventos, eventos ativos de
-volta, filtros de evento, situacao e datas, meta ajustada, dias do mes; a
-planilha sem a meta diaria e com o whitelabel): a estrutura do workflow nao
+Envio de 27/11, tarde (a venda so no mes em que o evento termina: mes_ev,
+mes_dia, mes_lojd e calculaVeicMes). Antes, no mesmo dia: a tabela de veiculos do Mensal nos 12 meses, uma linha
+por veiculo e evento: mes_pares, mes_veics e mes_lojas no Montar Consultas;
+a calculaVeicMes foi para a Pecas da Pagina): a estrutura do workflow nao
 muda. Mudam quatro nos Code:
 
-    n8n/_envio/ops-1-montar-consultas.json  o jsCode do Montar Consultas (~21 KB)
-    n8n/_envio/ops-2-pecas-tema.json        o jsCode da Pecas do Tema (~54 KB)
+    n8n/_envio/ops-1-montar-consultas.json  o jsCode do Montar Consultas (~22 KB)
+    n8n/_envio/ops-2-pecas-tema.json        o jsCode da Pecas do Tema (~57 KB)
     n8n/_envio/ops-3-pecas-pagina.json      o jsCode da Pecas da Pagina (~56 KB)
     n8n/_envio/ops-4-montar-painel-n8n.json o jsCode do Montar Painel (~56 KB)
 
 Cada arquivo e o "operations" de UM update_workflow (o n8n grava no
 rascunho; a versao ativa segue rodando ate o publish_workflow). Depois dos
 quatro: get_workflow_details salvo em arquivo e _confere_n8n.py (md5 dos 6
-nos Code). A planilha nova (metas-painel-eventos.xlsx) sobe no SharePoint
-antes de publicar; a velha tambem e lida (vale para todos os canais).
-Voltar atras: restore_workflow_version para a 01e3c4e9.
+nos Code). Voltar atras: restore_workflow_version para a ea0d18dd.
 
+O envio de 19/11 esta no commit 05a22d7.
 O envio de 18/11 (tarde) esta no commit d78920f.
 O envio de 17/11 (a estrutura das metas por aba de mes) esta no git, no
 commit 8ec533d.

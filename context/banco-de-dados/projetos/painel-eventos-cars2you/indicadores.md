@@ -466,3 +466,86 @@ veículos do Mensal tem os mesmos veículos do cartão: nov/26 com 4.550 em Todo
 13 eventos e 2.250 veículos (tabela = cartão); Vendidos com meta do evento
 20,5% contra 20,8% do mês; etiqueta "Meta do evento dos ativos" 31,5%. HTML
 de 5,3 MB.
+
+## Tabela de veículos do Mensal nos 12 meses — coleta local de 2026-11-27 09:50
+
+Uma linha por veículo e evento (README da pasta, seção de 26–27/11). Pela
+conexão direta, versão local (não foi ao n8n):
+
+- **147.875 pares** evento × veículo em **2.222 eventos** dos 12 meses,
+  **26.773 veículos**, **1.149 lojas compradoras**. Transporte: pares 5,5 MB,
+  veículos 4,0 MB; o maior evento sozinho, 37 KB (1.023 veículos).
+- Linhas da tabela com **Todos** e sem evento (um veículo por linha, igual ao
+  cartão Veículos do mês): dez/25 2.192 · jan 2.031 · fev 1.888 · mar 2.072 ·
+  abr 1.908 · mai 2.197 · jun 2.710 · jul 3.273 · ago 2.826 · set 3.465 ·
+  out 4.903 · nov/26 (até 27/11) 5.523.
+- 257 consultas, 225 s no banco; HTML de 12,4 MB (era 5,5 MB na run 71033).
+
+**Run 71310 (n8n, 2026-11-27 10:17, versão `ea0d18dd`):** sem erro, 4 min 47 s
+com as 257 consultas (a 71033 tinha 111).
+
+## Mensal × fechamentos mensais de 2026 (jan–set) — 2026-11-27
+
+`valida_fechamentos.py` (pasta do painel): Qtde Publicadas e Vendas Confirmadas
+da aba geral de cada fechamento (`Downloads/Relatórios_de_fechamento_2026`, lida
+pelo `consolida.py` da Projeção 2027) contra o cartão do Mensal em Todos, por
+comitente (coleta local de 27/11 09:50), e contra o **banco cru** (`SQL_CRU`:
+veículos distintos com negociação no evento, por loja do anúncio e mês do fim do
+evento; vendidos = negociação em 2, 3 ou 7; todo canal e status). LM e Itaú em
+Leves/Pesados pela categoria P; Multifrota e Outlet Netcarros numa linha só.
+Fora da conta da planilha: Dealers (BI Dealers e ajustes), IGA, e — pedido do
+Thomas em 27/11 — **venda direta e lista da LM e da Creditas** (na aba de
+detalhe a coluna ID traz "Venda Direta": venda sem anúncio, que o banco não tem).
+
+- **Jan–set:** publicados planilha 20.599 · painel 21.894 (+6%) · banco 21.893
+  (+6%); vendidos planilha 8.642 · painel 8.579 (−1%) · banco 8.498 (−2%).
+- **Creditas:** sem a venda direta, os veículos de evento batem **um a um** com
+  o painel em todos os meses (casados por anúncio → veículo; 1 a mais no painel
+  em fev e em ago).
+- **LM Leves:** sem venda direta e lista, os vendidos ficam perto (jan–set). Os
+  publicados passam no painel e no banco em **mar** (evento "Lista LM 13/03",
+  508 veículos no painel, 14 no fechamento, 492 sem oferta) e em **ago/set**
+  (+182 e +313 no painel): veículos de feirões LM Leves/Utilitários do fim do
+  mês que terminaram sem oferta ou rejeitados e não estão em fechamento nenhum
+  (139 de 143 placas em ago, 203 de 224 em set). Não é estoque nem cadastro
+  repetido (mesma placa em outro cadastro: 0 em ago, 13 em set). **A regra do
+  fechamento para esses veículos não foi descoberta.**
+- **Outros:** Netcarros com o painel e o banco acima o ano todo; Bradesco e BB
+  sem nada no banco até jul, Toyota Dealers até jun (iguais depois); GM sem loja
+  no banco; Scania jul–set abaixo no banco. Causas não medidas.
+
+**Banco cru → painel, regra a regra (jan–set, todos os comitentes, 27/11):**
+aplicando ao banco cru, uma por vez, as regras do painel, a última etapa dá o
+cartão **exatamente** em todos os meses (e nas linhas por comitente das tabelas).
+
+| regra do painel | publicados | vendidos |
+|---|---:|---:|
+| banco cru (mês do fim do evento, tudo) | 22.565 | 8.533 |
+| − negociações removidas (8, 10) | −171 | 0 |
+| − eventos fora dos 6 canais ou de mais de 31 dias | −187 | −15 |
+| + o veículo conta em todo mês em que o evento esteve aberto | +166 | +133 |
+| − vendido só se a negociação do evento dono do mês é venda | −3 | −53 |
+| **= painel** | **22.370** | **8.598** |
+
+- Fora do painel: 18 eventos com negociação, 12 de mais de 31 dias (os "Em
+  preparação LM", 37–42 dias, canal 7) e 14 sem os 6 canais (Itubers e
+  ICOLABORADORES no 5, Grupo Vamos 69, Yamaha 70, Maroni 71, Club VIP 68).
+- Virada do mês: set +121 publicados no painel (LM Leves +100, o "Feirão LM
+  Leves 01/10" de 30/09–01/10 conta em set e out). **Venda em evento que
+  atravessa a virada conta como vendida nos dois meses** no painel: 161
+  veículos de dez/25→jan a set→out (34 em set→out, 28 em ago→set).
+- Dono: veículo vendido num evento e republicado (ou com a venda desfeita) em
+  outro evento depois, no mesmo mês, não conta como vendido (mar −20, jun −12,
+  quase todo Itaú).
+
+**Corrigido em 27/11 (local, coleta das 14h):** a venda conta só no mês em que
+o evento termina. Vendidos jan–set, todos os comitentes: 8.598 → **8.464**
+(jan 1.062 · fev 860 · mar 838 · abr 980 · mai 897 · jun 785 · jul 1.038 ·
+ago 980 · set 1.024); banco cru 8.533. Publicados não mudam (22.370).
+
+**As regras do painel em SQL (`sql/banco-regras-do-painel.sql`, 27/11):** dá o
+painel corrigido em todo mês (2.031/1.062 em jan … 3.465/1.024 em set) e nas 135
+linhas mês × comitente da validação (diferença zero). Versão `a5f6f596`
+publicada, run 71403 sem erro. Comparáveis jan–set (sem venda direta e lista):
+publicados planilha 20.599 · painel 21.894 · banco cru 21.893; vendidos 8.642 ·
+8.445 · 8.498.

@@ -1,3 +1,38 @@
+function calculaVeicMes(D, F) {
+F = F || {};
+const M = D.mes;
+const vazio = (x) => x === undefined || x === null || x === '';
+const ref = vazio(F.mes) ? M.meses.length - 1 : Number(F.mes);
+const o = { ref: ref, linhas: [] };
+if (!M._pv) M._pv = [];
+const pares = (e) => M._pv[e] || (M._pv[e] = M.pv[e] ? M.pv[e].split(',').map((s) => s.split('.').map((x) => (x === '' ? null : parseInt(x, 36)))) : []);
+const noMes = (e) => M.eventos[e][3] <= ref && ref <= M.eventos[e][4];
+const ev = vazio(F.ev) ? -1 : Number(F.ev);
+const c = vazio(F.comit) ? -1 : Number(F.comit);
+const nEv = {};
+M.eventos.forEach((e, i) => { if (noMes(i)) pares(i).forEach((r) => { nEv[r[0]] = (nEv[r[0]] || 0) + 1; }); });
+M.eventos.forEach((e, i) => {
+if (!noMes(i) || (ev >= 0 && i !== ev) || !evPassaF(e, F)) return;
+pares(i).forEach((r) => {
+if (ev < 0 && !((r[11] >> ref) & 1)) return;
+if ((c >= 0 && r[1] !== c) || (!vazio(F.cat) && M.veics[r[0]][7] !== F.cat)) return;
+const vv = M.veics[r[0]];
+const sv = String(e[2]).slice(0, 7) > M.meses[ref] && [2, 3, 7].indexOf(r[2]) >= 0;
+const vend = !sv && r[9] !== null;
+let farol = 'sem';
+if (r[8] !== null) farol = r[3] !== null && r[8] >= r[3] ? 'atingiu' : 'abaixo';
+o.linhas.push({
+m: 1, v: r[0], nome: [vv[0], vv[1], vv[2]].filter((x) => x).join(' ') || '(sem modelo)',
+ev: i, n_ev: nEv[r[0]], comit: r[1], status: sv ? 1 : r[2],
+acessos: r[5], lances: r[6], ofertantes: r[7], maior: r[8], vmv: r[3], fipe: r[4],
+pvmv: r[8] !== null && r[3] ? r[8] / r[3] : null,
+pfipe: r[8] !== null && r[4] ? r[8] / r[4] : null,
+vendido: vend, sv: sv, comprador: sv ? null : r[9], venda: sv ? null : r[10], estreia: vv[5], farol: farol
+});
+});
+});
+return o;
+}
 function APP(D, LOGO) {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s === null || s === undefined ? '' : s)
@@ -29,11 +64,14 @@ return '<span class="tag ' + cls + '">' + esc(nome) + '</span>';
 const trilho = (x, m) => '<span class="trilho" aria-hidden="true"><i style="width:' +
 (x === null ? 0 : Math.max(0, Math.min(100, 100 * x))).toFixed(1) + '%"></i>' +
 (m === null || m === undefined ? '' : '<b class="marca-meta" style="left:' + Math.max(0, Math.min(99, 100 * m)).toFixed(1) + '%"></b>') + '</span>';
+const vvDe = (r) => (r.m ? D.mes.veics : D.veics)[r.v];
+const evNome = (r) => (r.m ? D.mes.eventos[r.ev][0] : D.eventos[r.ev].nome);
+const comNome = (r) => (r.comit < 0 ? '' : (r.m ? D.mes.comitentes : D.comitentes)[r.comit]);
 const linkDe = (r) => {
-const vv = D.veics[r.v];
+const vv = vvDe(r);
 const partes = [vv[0], vv[1], vv[2]].map((x) => String(x || '').trim());
 if (!vv[6] || partes.some((p) => !p)) return null;
-const wls = D.eventos[r.ev].wls;
+const wls = r.m ? D.mes.eventos[r.ev][5] : D.eventos[r.ev].wls;
 const soC6 = wls.length > 0 && wls.every((w) => D.vitrine_c6.indexOf(w) >= 0);
 return (soC6 ? 'https://compraveiculos.cars2you.com.br' : 'https://cars2you.com.br') +
 '/anuncio/veiculo/' + partes.map((p) => encodeURIComponent(p.toLowerCase())).join('/') + '/' + vv[6];
@@ -608,7 +646,7 @@ if (TABELAS.veic) TABELAS.veic.lim = PASSO;
 render();
 });
 const filtraBusca = (lst, q) => (q
-? lst.filter((r) => (r.nome + ' ' + D.eventos[r.ev].nome + ' ' + (r.comit >= 0 ? D.comitentes[r.comit] : '')).toLowerCase().indexOf(q) >= 0)
+? lst.filter((r) => (r.nome + ' ' + evNome(r) + ' ' + comNome(r)).toLowerCase().indexOf(q) >= 0)
 : lst);
 const nVeic = (n) => nf(n) + (n === 1 ? ' veículo' : ' veículos');
 function desenhaVeiculos() {
@@ -618,16 +656,16 @@ tabela('veic', colsVeic(), linhasV);
 }
 const colsVeic = () => [
 { k: 'nome', t: 'Veículo', h: (r) => {
-const vv = D.veics[r.v];
+const vv = vvDe(r);
 const lk = linkDe(r);
 return '<span class="farol ' + r.farol + '" title="' + FAROL[r.farol] + '"></span>' +
 (lk ? '<a href="' + esc(lk) + '" target="_blank" rel="noopener">' + esc(r.nome) + ' ↗</a>' : esc(r.nome)) +
-'<span class="dim sub">' + [vv[3], vv[4] !== null ? nf(vv[4]) + ' km' : null, r.estreia >= 0 ? 'estreia ' + rotDia(r.estreia) : 'estreia antes de ' + rotDia(0)]
+'<span class="dim sub">' + [vv[3], vv[4] !== null ? nf(vv[4]) + ' km' : null, estDe(r) ? 'estreia ' + estDe(r) : null]
 .filter((x) => x !== null && x !== '').join(' · ') + '</span>';
 } },
-{ k: 'evento', t: 'Evento', v: (r) => D.eventos[r.ev].nome, h: (r) => esc(D.eventos[r.ev].nome) +
-'<span class="dim sub">' + esc(r.comit >= 0 ? D.comitentes[r.comit] : '—') +
-(r.n_ev > 1 ? ' · ' + r.n_ev + ' eventos no período' : '') + '</span>' },
+{ k: 'evento', t: 'Evento', v: evNome, h: (r) => esc(evNome(r)) +
+'<span class="dim sub">' + esc(comNome(r) || '—') +
+(r.n_ev > 1 ? ' · ' + r.n_ev + ' eventos no ' + (r.m ? 'mês' : 'período') : '') + '</span>' },
 { k: 'acessos', t: 'Acessos', n: true, h: (r) => nf(r.acessos) },
 { k: 'lances', t: 'Ofertas', n: true, h: (r) => nf(r.lances) + (r.ofertantes ? '<span class="dim sub">' + nf(r.ofertantes) + (r.ofertantes === 1 ? ' loja' : ' lojas') + '</span>' : '') },
 { k: 'maior', t: 'Maior oferta', n: true, h: (r) => rs(r.maior) },
@@ -641,14 +679,20 @@ return '<span class="farol ' + r.farol + '" title="' + FAROL[r.farol] + '"></spa
 (r.comprador !== null ? '<span class="dim sub">' + esc(compradorDe(r)) +
 ' · ' + rs(r.venda) + '</span>' : '') }
 ];
-const compradorDe = (r) => (r.comprador === null ? '' : r.comprador >= 0 ? D.lojas[r.comprador][0] : 'comprador sem loja');
+const compradorDe = (r) => (r.comprador === null ? '' : r.comprador < 0 ? 'comprador sem loja' : r.m ? D.mes.lojas[r.comprador] : D.lojas[r.comprador][0]);
+const estDe = (r) => {
+if (!r.m) return r.estreia >= 0 ? rotDia(r.estreia) : 'antes de ' + rotDia(0);
+if (r.estreia === null) return '';
+const x = dataDia(r.estreia).toISOString();
+return x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + x.slice(2, 4);
+};
 let RVM = null;
 function desenhaVeicMes() {
 const l = filtraBusca(RVM.linhas, buscaM);
 $('#tit-veic-m').textContent = 'Veículos em ' + rotMesLongo(RM.ref);
 $('#n-veic-m').textContent = nVeic(l.length);
-const janela = 'o veículo um a um vem do dado dos últimos ' + (D.hoje + 1) + ' dias, desde ' + rotDia(0) + '/' + D.piso_dia.slice(0, 4);
-const nota = RVM.de > RVM.ate ? 'Sem a tabela neste mês: ' + janela + '.' : RVM.parcial ? 'Só de ' + rotDia(RVM.de) + ' em diante: ' + janela + '.' : '';
+const da = D.mes.dias_acesso[RM.ref];
+const nota = da[0] < da[1] ? 'O registro de acessos tem ' + da[0] + ' de ' + da[1] + ' dias neste mês: a coluna Acessos sai subcontada.' : '';
 $('#nota-veic-m').textContent = nota;
 $('#nota-veic-m').hidden = !nota;
 tabela('veic-m', colsVeic(), l);
@@ -666,10 +710,10 @@ const cab = ['Veículo', 'Ano', 'Km', 'Estreia', 'Evento', 'Fim do evento', 'Com
 'Maior oferta', 'FIPE', '% FIPE', 'VMV', '% VMV', 'Farol', 'Resultado', 'Comprador', 'Valor da venda', 'Link do anúncio'];
 const linhasCsv = ordena('veic-m').map((p) => {
 const r = p[0];
-const vv = D.veics[r.v];
-const e = D.eventos[r.ev];
-return [r.nome, vv[3], num(vv[4]), r.estreia >= 0 ? dia(r.estreia) : 'antes de ' + dia(0), e.nome, dt(e.fim),
-r.comit >= 0 ? D.comitentes[r.comit] : '', r.n_ev, r.acessos, r.lances, r.ofertantes, num(r.maior), num(r.fipe),
+const vv = D.mes.veics[r.v];
+const e = D.mes.eventos[r.ev];
+return [r.nome, vv[3], num(vv[4]), r.estreia === null ? '' : dia(r.estreia), e[0], dt(e[2]),
+comNome(r), r.n_ev, r.acessos, r.lances, r.ofertantes, num(r.maior), num(r.fipe),
 r.pfipe === null ? '' : pc(r.pfipe), num(r.vmv), r.pvmv === null ? '' : pc(r.pvmv), FAROL[r.farol],
 D.status_nome[r.status] || '', compradorDe(r), num(r.venda), linkDe(r) || ''];
 });
@@ -1040,4 +1084,4 @@ montaFiltros();
 montaFiltrosMes();
 trocaAba('mes');
 }
-return [{ json: { APP: APP.toString() } }];
+return [{ json: { APP: calculaVeicMes.toString() + APP.toString() } }];

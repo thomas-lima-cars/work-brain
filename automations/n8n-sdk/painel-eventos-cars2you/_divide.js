@@ -9,8 +9,9 @@
 
      Peças do Tema    o CSS do tema, as logos, o CSS do painel e os ícones
                       (texto puro: só entram no HTML)
-     Peças da Página  a função APP da página (só entra no HTML pelo texto,
-                      APP.toString())
+     Peças da Página  a função APP da página e, desde 26/11, a
+                      calculaVeicMes (só entram no HTML pelo texto, o
+                      toString(); o Montar Painel passava do teto)
      (17/11: o texto do glossário, com marcas, vai na Peças do Tema — sem
      ele o Montar Painel passava dos 56 KB, e na Página não cabia)
      Montar Painel    o resto, que lê as duas pelo nome
@@ -34,7 +35,7 @@ const corta = (ini, fim) => {
 };
 /* as três fatias, pelos marcadores de início de linha */
 const T = corta(NL === s[0] ? NL + 'const CSS_TEMA = [' : 'const CSS_TEMA = [', NL + 'const WL_VITRINE_C6 = ');
-const A = corta(NL + 'function APP(D, LOGO) {', NL + 'const GLOSSARIO_TXT = [');
+const A = corta(NL + 'function calculaVeicMes(D, F) {', NL + 'const GLOSSARIO_TXT = [');
 /* o glossário (17/11): texto com marcas, vai na Peças do Tema — sem ele,
    o Montar Painel passava dos 56 KB */
 const G = corta(NL + 'const GLOSSARIO_TXT = [', NL + 'const nomesCanais = ');
@@ -51,7 +52,7 @@ const AV = corta(NL + 'const TEXTO_AVISO = {', NL + 'Object.keys(conta).forEach(
 const avisos = fatia(AV);
 const tema = fatia(T) + fatia(C) + fatia(G) + avisos +
   'return [{ json: { CSS_TEMA: CSS_TEMA, LOGO: LOGO, CSS_PAINEL: CSS_PAINEL, ICONE: ICONE, GLOSSARIO_TXT: GLOSSARIO_TXT, TEXTO_AVISO: TEXTO_AVISO } }];' + NL;
-const pagina = fatia(A) + 'return [{ json: { APP: APP.toString() } }];' + NL;
+const pagina = fatia(A) + 'return [{ json: { APP: calculaVeicMes.toString() + APP.toString() } }];' + NL;
 
 let painel = "const PECAS = $('Peças do Tema').first().json;" + NL +
   'const CSS_TEMA = PECAS.CSS_TEMA;' + NL + 'const LOGO = PECAS.LOGO;' + NL +
@@ -62,7 +63,7 @@ let painel = "const PECAS = $('Peças do Tema').first().json;" + NL +
   s.slice(C[1] + 1);
 if (painel.split(avisos).length !== 2) throw new Error('esperado um TEXTO_AVISO no Montar Painel');
 painel = painel.replace(avisos, 'const TEXTO_AVISO = PECAS.TEXTO_AVISO;' + NL);
-const USO = 'APP.toString()';
+const USO = 'calculaVeicMes.toString() + APP.toString()';
 if (painel.split(USO).length !== 2) throw new Error('esperado um ' + USO + ' no Montar Painel');
 painel = painel.replace(USO, "$('Peças da Página').first().json.APP");
 

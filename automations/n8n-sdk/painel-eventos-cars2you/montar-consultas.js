@@ -82,6 +82,31 @@ const CATEGORIA = (v, c) => "CASE" +
   " WHEN " + c + ".category_group_id = 2 OR " + v + ".category_id = 23 THEN 'P'" +
   " WHEN " + c + ".category_group_id = 10 THEN 'L' WHEN " + c + ".category_group_id = 8 THEN 'E' ELSE 'N' END";
 
+/* as colunas de um veículo: as mesmas no Diário (veiculos) e na tabela de
+   veículos do Mensal (mes_veics, 26/11). "v" é o alias de vehicles e "cg"
+   o de categories na consulta que as usa */
+const COLS_VEIC = [
+  ['veic', 'v.id'],
+  ['marca', 'b.name'],
+  ['modelo', 'm.name'],
+  ['versao', 'ver.name'],
+  ['ano', 'v.model_year'],
+  ['km', 'NULLIF(v.km, 0)'],
+  ['cadastro', "DATE_FORMAT(v.created_at, '%Y-%m-%d %H:%i')"],
+  ['estreia', "DATE_FORMAT((SELECT MIN(e2.start_date_offer) FROM advertisements a2" +
+    " INNER JOIN advertisement_negotiations an2 ON an2.advertisement_id = a2.id AND an2.deleted_at IS NULL" +
+    " INNER JOIN events e2 ON e2.id = an2.event_id AND e2.deleted_at IS NULL" +
+    " WHERE a2.vehicle_id = v.id), '%Y-%m-%d %H:%i')"],
+  ['uuid', "(SELECT a3.uuid FROM advertisements a3 WHERE a3.vehicle_id = v.id ORDER BY a3.id DESC LIMIT 1)"],
+  ['cat', CATEGORIA('v', 'cg')]
+];
+/* os catálogos do veículo (LEFT: INNER descarta veículo sem avisar) */
+const CATALOGOS = " INNER JOIN vehicles v ON v.id = x.vid" +
+  " LEFT JOIN brands b ON b.id = v.brand_id" +
+  " LEFT JOIN models m ON m.id = v.model_id" +
+  " LEFT JOIN versions ver ON ver.id = v.version_id" +
+  " LEFT JOIN categories cg ON cg.id = v.category_id";
+
 /* o dia de uma data, contado a partir do piso, e a máscara de um dia */
 const DIA = (col) => "DATEDIFF(" + col + ", '" + PISO_DIA + "')";
 const BIT = (col) => "IF(" + col + " >= '" + PISO + "', 1 << " + DIA(col) + ", 0)";
@@ -140,30 +165,9 @@ const TABELAS = [
     nome: 'veiculos',
     /* 8 desde 19/11: com 7, até 132 KB */
     partes: 8,
-    de: " FROM (SELECT DISTINCT a.vehicle_id AS vid" + NEGS + ") x" +
-        " INNER JOIN vehicles v ON v.id = x.vid" +
-        /* LEFT nos catálogos: INNER descarta veículo sem avisar */
-        " LEFT JOIN brands b ON b.id = v.brand_id" +
-        " LEFT JOIN models m ON m.id = v.model_id" +
-        " LEFT JOIN versions ver ON ver.id = v.version_id" +
-        " LEFT JOIN categories cg ON cg.id = v.category_id" +
-        " WHERE PARTE",
+    de: " FROM (SELECT DISTINCT a.vehicle_id AS vid" + NEGS + ") x" + CATALOGOS + " WHERE PARTE",
     parte: 'x.vid',
-    cols: [
-      ['veic', 'v.id'],
-      ['marca', 'b.name'],
-      ['modelo', 'm.name'],
-      ['versao', 'ver.name'],
-      ['ano', 'v.model_year'],
-      ['km', 'NULLIF(v.km, 0)'],
-      ['cadastro', DATA('v.created_at')],
-      ['estreia', DATA("(SELECT MIN(e2.start_date_offer) FROM advertisements a2" +
-        " INNER JOIN advertisement_negotiations an2 ON an2.advertisement_id = a2.id AND an2.deleted_at IS NULL" +
-        " INNER JOIN events e2 ON e2.id = an2.event_id AND e2.deleted_at IS NULL" +
-        " WHERE a2.vehicle_id = v.id)")],
-      ['uuid', "(SELECT a3.uuid FROM advertisements a3 WHERE a3.vehicle_id = v.id ORDER BY a3.id DESC LIMIT 1)"],
-      ['cat', CATEGORIA('v', 'cg')]
-    ]
+    cols: COLS_VEIC
   },
   {
     /* a venda: a oferta vencedora das negociações em 2, 3 ou 7 */
@@ -352,11 +356,17 @@ const DIAS_MES = (() => {
    (dominios.md), e a página agrupa em Ativos, Em análise, Vendidos, Não
    vendidos e Removidos. "sx" = status fora do domínio conhecido. Com acesso
    = alguma loja abriu o anúncio no evento; com oferta = teve lance ou
-   vendeu; vendido = status 2, 3 ou 7 (acumulados no evento) */
+   vendeu; vendido = status 2, 3 ou 7 (acumulados no evento).
+   A VENDA CONTA SÓ NO MÊS EM QUE O EVENTO TERMINA (Thomas, 27/11: medido
+   no mesmo dia, 161 veículos de jan a set vendidos em evento que atravessa
+   a virada contavam como vendidos nos dois meses). No mês de antes, o
+   evento ainda estava aberto quando o mês fechou: o veículo vendido conta
+   como Ativo (status 1), sem valor; o com oferta segue com ele ("sto", o
+   status de verdade) */
 const BLOCO_EV = (p, w) => {
   const e = (c) => (w === '1' ? c : '(' + w + ' AND ' + c + ')');
   const vend = "o.st IN (" + VENDA_IN + ")";
-  const co = "(" + vend + " OR o.tl = '1')";
+  const co = "(o.sto IN (" + VENDA_IN + ") OR o.tl = '1')";
   const ac = "o.ac = '1'";
   return [
     [p + 'veic', 'SUM(' + w + ')'],
@@ -375,6 +385,7 @@ const BLOCO_EV = (p, w) => {
 const COLS_EV = BLOCO_EV('o_', '1').concat(BLOCO_EV('d_', '(o.eid = d.de)'));
 const deMesEv = (m) => {
   const neg = "SELECT an.id AS nid, an.event_id AS eid, a.vehicle_id AS v, a.shop_id AS c, an.status AS st, " + CATEGORIA('vc', 'cg') + " AS cat," +
+    " IF(e.finish_date_event >= '" + m.fim + "', 1, 0) AS dp," +
     " EXISTS (SELECT 1 FROM offers o WHERE o.advs_negotiation_id = an.id AND " + LANCE + ") AS tl," +
     " (SELECT o.price FROM offers o WHERE o.id = an.offer_actual_id AND an.status IN (" + VENDA_IN + ")) AS pv," +
     " EXISTS (SELECT 1 FROM access_logs al WHERE al.advertisement_id = an.advertisement_id AND al.event_id = e.id" +
@@ -382,7 +393,8 @@ const deMesEv = (m) => {
     " FROM events e" + NEG_DO_EVENTO +
     " INNER JOIN advertisements a ON a.id = an.advertisement_id" +
     " INNER JOIN vehicles vc ON vc.id = a.vehicle_id LEFT JOIN categories cg ON cg.id = vc.category_id WHERE" + EVENTO_MES(m);
-  const own = "SELECT n.eid, n.v, " + ULT_ID('n.c') + " AS c, " + ULT_ID('n.st') + " AS st, " + ULT_ID('n.tl') + " AS tl, " +
+  const own = "SELECT n.eid, n.v, " + ULT_ID('n.c') + " AS c, IF(MAX(n.dp) = 1 AND " + ULT_ID('n.st') + " IN (" + VENDA_IN + "), '1', " +
+    ULT_ID('n.st') + ") AS st, " + ULT_ID('n.st') + " AS sto, " + ULT_ID('n.tl') + " AS tl, " +
     ULT_ID('n.pv') + " AS pv, " + ULT_ID('n.ac') + " AS ac, MAX(n.cat) AS cat FROM (" + neg + ") n GROUP BY n.eid, n.v";
   /* o dono do mês: dentro do mesmo evento a negociação mais recente é a de
      id maior nas duas chaves, então a linha do dono É a linha do evento —
@@ -407,7 +419,7 @@ const BLOCO_DIA = (p, w) => {
   const e = (c) => (w === '1' ? c : '(' + w + ' AND ' + c + ')');
   const ate = (col) => "(" + col + " <> '' AND " + col + " + 0 <= dd.k)";
   const ve = ate('o.fvk');
-  const of = "(" + ve + " OR " + ate('o.flk') + ")";
+  const of = "(" + ate('o.fvo') + " OR " + ate('o.flk') + ")";
   const ac = ate('o.fak');
   const nv = "s.ek = dd.k";
   return [
@@ -429,12 +441,14 @@ const deMesDia = (m) => {
     " " + desde("(SELECT MIN(al.created_at) FROM access_logs al WHERE al.advertisement_id = an.advertisement_id AND al.event_id = e.id" +
     " AND al.shop_id IS NOT NULL)") + " AS fak," +
     " " + desde("(SELECT MIN(o.created_at) FROM offers o WHERE o.advs_negotiation_id = an.id AND " + LANCE + ")") + " AS flk," +
-    " IF(an.status IN (" + VENDA_IN + "), " + desde("(SELECT o.created_at FROM offers o WHERE o.id = an.offer_actual_id)") + ", NULL) AS fvk" +
+    " IF(an.status IN (" + VENDA_IN + "), " + desde("(SELECT o.created_at FROM offers o WHERE o.id = an.offer_actual_id)") + ", NULL) AS fvo," +
+    " IF(an.status IN (" + VENDA_IN + ") AND e.finish_date_event < '" + m.fim + "', " +
+    desde("(SELECT o.created_at FROM offers o WHERE o.id = an.offer_actual_id)") + ", NULL) AS fvk" +
     " FROM events e" + NEG_DO_EVENTO +
     " INNER JOIN advertisements a ON a.id = an.advertisement_id" +
     " INNER JOIN vehicles vc ON vc.id = a.vehicle_id LEFT JOIN categories cg ON cg.id = vc.category_id WHERE" + EVENTO_MES(m);
   const own = "SELECT n.eid, n.v, " + ULT_ID('n.c') + " AS c, " + ULT_ID('n.fak') + " AS fak, " + ULT_ID('n.flk') + " AS flk, " +
-    ULT_ID('n.fvk') + " AS fvk, MAX(n.cat) AS cat, MIN(n.k0) AS k0, MAX(n.k1) AS k1 FROM (" + neg + ") n GROUP BY n.eid, n.v";
+    ULT_ID('n.fvk') + " AS fvk, " + ULT_ID('n.fvo') + " AS fvo, MAX(n.cat) AS cat, MIN(n.k0) AS k0, MAX(n.k1) AS k1 FROM (" + neg + ") n GROUP BY n.eid, n.v";
   const dono = "SELECT n.v, dd.k, SUBSTRING_INDEX(MAX(CONCAT(" + CHAVE + ", '|', n.eid)), '|', -1) AS de" +
     " FROM (" + NEG_LEVE(m) + ") n INNER JOIN " + DIAS_MES + " dd ON dd.k BETWEEN n.k0 AND n.k1 GROUP BY n.v, dd.k";
   const est = "SELECT x.v, DATEDIFF((SELECT MIN(e2.start_date_offer) FROM advertisements a2" +
@@ -457,7 +471,7 @@ const deMesDia = (m) => {
 const deMesLojd = (m, p) => {
   const noMes = (col) => col + " >= '" + m.ini + "' AND " + col + " < '" + m.fim + "'";
   const bitDia = (col) => "(1 << (DAY(" + col + ") - 1))";
-  const evs = "SELECT e.id FROM events e WHERE" + EVENTO_MES(m) + " AND MOD(e.id, " + PARTES_LOJD + ") = " + p;
+  const evs = "SELECT e.id, e.finish_date_event AS fim FROM events e WHERE" + EVENTO_MES(m) + " AND MOD(e.id, " + PARTES_LOJD + ") = " + p;
   const base = " FROM (" + evs + ") ev INNER JOIN advertisement_negotiations an ON an.event_id = ev.id AND an.deleted_at IS NULL" +
     " AND " + NAO_REMOVIDO('an.status');
   const acoes = "SELECT 1 AS t, al.shop_id AS l, ev.id AS eid, " + bitDia('al.created_at') + " AS b" + base +
@@ -465,8 +479,11 @@ const deMesLojd = (m, p) => {
     " AND " + noMes('al.created_at') +
     " UNION ALL SELECT 2, o.buyer_shop_id, ev.id, " + bitDia('o.created_at') + base +
     " INNER JOIN offers o ON o.advs_negotiation_id = an.id AND " + LANCE + " AND " + noMes('o.created_at') +
-    " UNION ALL SELECT 4, o.buyer_shop_id, ev.id, " + bitDia('o.created_at') + base + " AND an.status IN (" + VENDA_IN + ")" +
-    " INNER JOIN offers o ON o.id = an.offer_actual_id AND o.buyer_shop_id IS NOT NULL AND " + noMes('o.created_at');
+    /* comprou (Thomas, 27/11): só no mês em que o evento termina, como a
+       venda do mes_ev; a oferta vencedora de antes do mês conta no dia 1 */
+    " UNION ALL SELECT 4, o.buyer_shop_id, ev.id, " + bitDia("GREATEST(o.created_at, '" + m.ini + "')") + base + " AND an.status IN (" + VENDA_IN + ")" +
+    " INNER JOIN offers o ON o.id = an.offer_actual_id AND o.buyer_shop_id IS NOT NULL AND o.created_at < '" + m.fim + "'" +
+    " AND ev.fim < '" + m.fim + "'";
   const pares = "SELECT x.eid, x.l, BIT_OR(IF(x.t = 1, x.b, 0)) AS mac, BIT_OR(IF(x.t = 2, x.b, 0)) AS mof," +
     " BIT_OR(IF(x.t = 4, x.b, 0)) AS mco FROM (" + acoes + ") x GROUP BY x.eid, x.l";
   const b36 = (c) => "LOWER(CONV(" + c + ", 10, 36))";
@@ -531,6 +548,78 @@ TABELAS.push(
         " WHERE e.deleted_at IS NULL AND e.finish_date_event >= '" + MES_PISO + "' AND e.start_date_offer <= '" + AGORA_BR + "'" +
         " AND DATEDIFF(e.finish_date_event, e.start_date_offer) <= " + DIAS_MAX_EVENTO +
         " AND EXISTS (SELECT 1 FROM event_whitelabels ew WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + ")))",
+    cols: [['id', 's.id'], ['nome', 's.name']]
+  }
+);
+
+/* ══ A TABELA DE VEÍCULOS DO MENSAL, UM A UM (Thomas, 26/11) ════════════
+   "na tabela de veículos não tem os veículos anteriores a 27/10, adicione
+   todos para quando selecionar os últimos meses". Até aqui a tabela vinha
+   do dado do Diário (31 dias). Escolha dele: UMA LINHA POR VEÍCULO E
+   EVENTO — com um evento escolhido, a tabela bate com o cartão dele.
+
+     mes_pares   por evento dos 12 meses, os veículos dele: de cada (evento,
+                 veículo) a negociação mais recente no evento, sem as
+                 removidas (a mesma escolha do "o_" do mes_ev), com o
+                 comitente, o status, VMV, FIPE, as lojas que abriram o
+                 anúncio no evento, os lances, as lojas que deram lance, o
+                 maior lance e, se vendeu, a loja compradora e o valor.
+                 Uma linha por evento, os pares num texto em base 36
+                 separado por ponto (como o mes_lojd). Partes pelo evento:
+                 em 27/11, 5,5 MB no total, o maior evento com 37 KB; com 80
+                 partes a maior chegou a 128 KB (os grandes caem juntos), daí
+                 100. Cortar pelo veículo iguala as partes, mas cada uma
+                 passa por todos os eventos (3,5 s contra 0,4 s). O id da negociação vai
+                 junto: é o desempate do dono do mês (fim do evento, depois o
+                 id), que o Montar Painel calcula. O par não depende do mês:
+                 o evento que atravessa a virada vale nos dois.
+     mes_veics   os veículos desses pares (as colunas do Diário).
+     mes_lojas   as lojas compradoras das vendas dos 12 meses (nome). */
+const PARTES_PARES = 100;
+const PARTES_VEICS = 45;
+const EVENTO_ANO = " e.deleted_at IS NULL AND e.finish_date_event >= '" + MES_PISO + "' AND e.start_date_offer <= '" + AGORA_BR + "'" +
+  " AND DATEDIFF(e.finish_date_event, e.start_date_offer) <= " + DIAS_MAX_EVENTO +
+  " AND EXISTS (SELECT 1 FROM event_whitelabels ew WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + "))";
+const B36 = (x) => "IFNULL(LOWER(CONV(ROUND(" + x + "), 10, 36)), '')";
+const LANCE_DA = (n) => " FROM offers o WHERE o.advs_negotiation_id = " + n + " AND " + LANCE;
+const VENDEU = (col) => "IF(an.status IN (" + VENDA_IN + "), (SELECT " + col + " FROM offers o WHERE o.id = an.offer_actual_id), NULL)";
+const PAR_CAMPOS = [
+  'x.v', 'x.nid', 'a.shop_id', 'an.status', 'NULLIF(an.min_sale_price, 0)', 'NULLIF(a.fipe_price, 0)',
+  "(SELECT COUNT(DISTINCT al.shop_id) FROM access_logs al WHERE al.advertisement_id = an.advertisement_id AND al.event_id = x.eid" +
+  " AND al.shop_id IS NOT NULL)",
+  '(SELECT COUNT(*)' + LANCE_DA('x.nid') + ')',
+  '(SELECT COUNT(DISTINCT o.buyer_shop_id)' + LANCE_DA('x.nid') + ')',
+  '(SELECT MAX(o.price)' + LANCE_DA('x.nid') + ')',
+  VENDEU('o.buyer_shop_id'),
+  VENDEU('o.price')
+];
+const deMesPares = () => {
+  const par = "SELECT e.id AS eid, a.vehicle_id AS v, MAX(an.id) AS nid FROM events e" + NEG_DO_EVENTO +
+    " INNER JOIN advertisements a ON a.id = an.advertisement_id WHERE" + EVENTO_ANO + " AND PARTE GROUP BY e.id, a.vehicle_id";
+  return " FROM (SELECT x.eid, JSON_ARRAYAGG(CONCAT_WS('.', " + PAR_CAMPOS.map(B36).join(', ') + ")) AS ls" +
+    " FROM (" + par + ") x INNER JOIN advertisement_negotiations an ON an.id = x.nid" +
+    " INNER JOIN advertisements a ON a.id = an.advertisement_id GROUP BY x.eid) g";
+};
+TABELAS.push(
+  {
+    nome: 'mes_pares',
+    partes: PARTES_PARES,
+    parte: 'e.id',
+    de: deMesPares(),
+    cols: [['eid', 'g.eid'], ['ls', 'g.ls']]
+  },
+  {
+    nome: 'mes_veics',
+    partes: PARTES_VEICS,
+    parte: 'x.vid',
+    de: " FROM (SELECT DISTINCT a.vehicle_id AS vid FROM events e" + NEG_DO_EVENTO +
+        " INNER JOIN advertisements a ON a.id = an.advertisement_id WHERE" + EVENTO_ANO + ") x" + CATALOGOS + " WHERE PARTE",
+    cols: COLS_VEIC
+  },
+  {
+    nome: 'mes_lojas',
+    de: " FROM shops s WHERE s.id IN (SELECT o.buyer_shop_id FROM events e" + NEG_DO_EVENTO +
+        " INNER JOIN offers o ON o.id = an.offer_actual_id WHERE" + EVENTO_ANO + " AND an.status IN (" + VENDA_IN + "))",
     cols: [['id', 's.id'], ['nome', 's.name']]
   }
 );

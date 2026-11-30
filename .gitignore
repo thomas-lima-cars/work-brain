@@ -133,3 +133,6 @@ automations/n8n-sdk/*/lista-*.csv
 
 # Fenauto: copias do saida-local com nome real de loja (09/11)
 automations/n8n-sdk/painel-eventos-fenauto-*/fenauto_*.html
+
+# Validação do Painel de Eventos contra os fechamentos: dado de comitente (27/11)
+automations/n8n-sdk/painel-eventos-cars2you/validacao-fechamentos-*.xlsx

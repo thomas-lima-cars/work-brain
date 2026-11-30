@@ -703,6 +703,79 @@ mesDiasAcesso.forEach((x, m) => {
   if (x[0] < x[1]) incompletos.push(ABREV[Number(MESES[m].slice(5, 7)) - 1] + '/' + MESES[m].slice(2, 4) + ' (' + x[0] + ' de ' + x[1] + ' dias)');
 });
 
+/* ── 7c. os veículos do Mensal, um a um (Thomas, 26/11) ───────────────
+   Os pares (evento, veículo) dos 12 meses, de mes_pares, com os veículos
+   (mes_veics) e as lojas compradoras (mes_lojas). Na página, cada evento
+   vira um texto: os pares separados por vírgula, os campos por ponto, em
+   base 36 (vazio = nulo): [veículo, comitente, status, VMV, FIPE, lojas que
+   abriram, lances, lojas que deram lance, maior lance, compradora (-1 =
+   sem loja), valor da venda, meses em que o par é o DONO (bit m)]. O dono
+   do mês é o par do evento mais recente do veículo entre os do mês (fim do
+   evento, depois o id da negociação), a regra do "d_" do mes_ev */
+const mesVeics = [];
+const mvIdx = {};
+T.mes_veics.forEach((v) => {
+  let cat = String(v.cat || '');
+  if (CATS.indexOf(cat) < 0) { marca('mes_sem_categoria'); cat = 'N'; }
+  mvIdx[num(v.veic)] = mesVeics.length;
+  /* o Diário sem o corte: a estreia em dias desde o piso, negativa antes dele */
+  mesVeics.push([v.marca || '', v.modelo || '', v.versao || '', num(v.ano), num(v.km), diaIdx(v.estreia), String(v.uuid || '').split('-').join(''), cat]);
+});
+const mesLojas = [];
+const mlIdx = {};
+T.mes_lojas.forEach((l) => { mlIdx[num(l.id)] = mesLojas.length; mesLojas.push(String(l.nome || '').trim() || ('loja ' + l.id)); });
+const b36 = (x) => (x === '' || x === undefined ? null : parseInt(x, 36));
+const mesPares = evMes.map(() => []);
+const paresDoVeic = {};
+T.mes_pares.forEach((r) => {
+  const e = evDoMes(r.eid, 'mes_ev_fora');
+  if (e < 0) return;
+  let ls = r.ls;
+  if (typeof ls === 'string') ls = JSON.parse(ls);
+  (ls || []).forEach((x) => {
+    const q = String(x).split('.').map(b36);
+    const v = mvIdx[q[0]];
+    if (v === undefined) { marca('mes_par_sem_veiculo'); return; }
+    const vend = [2, 3, 7].indexOf(q[3]) >= 0;
+    let comp = null;
+    if (vend && q[10] !== null) {
+      comp = mlIdx[q[10]];
+      if (comp === undefined) { marca('venda_sem_loja'); comp = -1; }
+    } else if (vend) comp = -1;
+    const p = [v, q[2] === null ? -1 : comDoMes(q[2]), q[3], q[4], q[5], q[6], q[7], q[8], q[9], comp, vend ? q[11] : null, 0];
+    mesPares[e].push(p);
+    (paresDoVeic[v] = paresDoVeic[v] || []).push([e, q[1], p]);
+  });
+});
+Object.keys(paresDoVeic).forEach((v) => {
+  const ps = paresDoVeic[v];
+  for (let m = 0; m < MESES.length; m++) {
+    let u = null;
+    ps.forEach((x) => {
+      const ev = evMes[x[0]];
+      if (ev.a > m || ev.b < m) return;
+      if (!u || ev.fim > evMes[u[0]].fim || (ev.fim === evMes[u[0]].fim && x[1] > u[1])) u = x;
+    });
+    if (u) u[2][11] |= 1 << m;
+  }
+});
+/* os pares contra o mes_ev, evento a evento: as consultas rodam em
+   segundos diferentes, então a diferença avisa, não derruba */
+const somaEv = {};
+mesEv.forEach((r) => {
+  const k = r[0] + '|' + r[1];
+  const s = somaEv[k] || (somaEv[k] = [0, 0]);
+  s[0] += r[4][0]; s[1] += r[5][0];
+});
+evMes.forEach((ev, e) => {
+  for (let m = ev.a; m <= ev.b; m++) {
+    const s = somaEv[m + '|' + e] || [0, 0];
+    const d = mesPares[e].filter((p) => (p[11] >> m) & 1).length;
+    if (s[0] !== mesPares[e].length || s[1] !== d) marca('mes_par_difere');
+  }
+});
+const mesPv = mesPares.map((ps) => ps.map((p) => p.map((x) => (x === null ? '' : x.toString(36))).join('.')).join(','));
+
 /* ── 8. avisos: só sobre o que esta coleta trouxe ──────────────────── */
 const TEXTO_AVISO = {
   evento_fim_antes: 'evento(s) com fim antes do início das ofertas',
@@ -725,7 +798,9 @@ const TEXTO_AVISO = {
   metas_sem_canal: 'aba(s) da planilha de metas sem a coluna Whitelabel — a meta vale para todos os canais',
   veiculo_sem_categoria: 'veículo(s) com categoria fora da lista — contam como Não informada',
   mes_sem_categoria: 'linha(s) do mensal com categoria fora da lista — contam como Não informada',
-  mes_status_fora: 'veículo(s)-mês do mensal com status fora do domínio conhecido — contam em Não vendidos, como "outros"'
+  mes_status_fora: 'veículo(s)-mês do mensal com status fora do domínio conhecido — contam em Não vendidos, como "outros"',
+  mes_par_sem_veiculo: 'veículo(s) da tabela do mensal fora da consulta de veículos — ficam fora da tabela',
+  mes_par_difere: 'evento(s)-mês com a tabela de veículos do mensal diferente do cartão (as consultas rodam em momentos diferentes)'
 };
 Object.keys(conta).forEach((k) => avisos.push(conta[k] + ' ' + (TEXTO_AVISO[k] || k)));
 if (incompletos.length) {
@@ -754,13 +829,11 @@ const DADOS = {
   negs: negs, ofertas: ofertas, acessos: acessos, vendas: vendas, logins: logins,
   lojas: lojas.map((l) => l.linha),
   status_nome: STATUS_NOME, vitrine_c6: WL_VITRINE_C6,
-  /* o evento e o comitente do Diário na lista do Mensal, pelo id (-1 = fora
-     dela): a tabela de veículos do mês (24/11) */
-  ev_mes: eventos.map((e) => (evMesIdx[e.id] === undefined ? -1 : evMesIdx[e.id])),
-  com_mes: comitentes.map((c) => (comMesIdx[c.id] === undefined ? -1 : comMesIdx[c.id])),
   mes: { meses: MESES, ult: META.meses_ult, wls: META.wls, comitentes: comMes.map((c) => c.nome), status: STATUS_MES,
     eventos: evMes.map((e) => [e.nome, e.ini, e.fim, e.a, e.b, e.wls, e.cs, e.fin]),
     ev: mesEv, dia: mesDia, lojd: mesLojd, n_lojas: nLojasMes,
+    /* a tabela de veículos (26/11): os pares de cada evento, os veículos e as compradoras */
+    pv: mesPv, veics: mesVeics, lojas: mesLojas,
     dias_max_evento: META.dias_max_evento, dias_acesso: mesDiasAcesso },
   /* um mapa por mês do Mensal (o índice de mes.meses): "canal|índice do
      comitente|categoria" -> [meta % com oferta, meta % vendidos]; "abas" diz
@@ -825,7 +898,8 @@ function calcula(D, F) {
     (comit < 0 || e.comits.indexOf(comit) >= 0) && evCatOk(i));
   const lojaOk = D.lojas.map((l) => resp === '' || (resp === 'nd' ? l[2] < 0 : l[2] === Number(resp)));
   /* F.sem_rem: a negociação removida (8, 10) não existe — a regra do Mensal
-     (25/11), usada pela tabela de veículos do mês; o Diário segue com ela */
+     (25/11), usada pelas provas que cruzam o Diário com o Mensal; o Diário
+     segue com ela */
   const nOk = (n) => evOk[n[0]] && (comit < 0 || n[2] === comit) && catOk(n) && !(F.sem_rem && (n[3] === 8 || n[3] === 10));
 
   const NV = D.veics.length;
@@ -1490,35 +1564,52 @@ function evPassaF(e, F) {
 }
 
 /* ══ a tabela de veículos do Mensal (Thomas, 24/11: "inclua a tabela de
-   veículos semelhante ao diário com opção de exportar") ════════════════
-   O Mensal só tem contagens; o veículo um a um está no dado do Diário, que
-   cobre os últimos 31 dias. A tabela é a do Diário (calcula) nos dias do
-   mês de referência que caem nessa janela, com os filtros do Mensal. Sem
-   evento escolhido, o veículo vem pela negociação mais recente no período
-   — o dono, a regra do Mensal — e entra se o evento dela passa em canal,
-   situação e datas; com um evento escolhido, os veículos dele. Comitente
-   pela negociação, categoria pelo veículo. O mês fora da janela sai vazio
-   ("de" > "ate"); o que começa antes dela, só a parte de dentro
-   ("parcial"). Os eventos e os comitentes das duas listas casam pelo id
-   (D.ev_mes, D.com_mes) */
+   veículos semelhante ao diário com opção de exportar"; 26/11: "adicione
+   todos para quando selecionar os últimos meses") ═══════════════════════
+   Desde 26/11 vem dos pares (evento, veículo) dos 12 meses (D.mes.pv), não
+   mais do Diário. Uma linha por veículo e evento, escolha do Thomas: com um
+   evento escolhido, os veículos dele, cada um pela negociação no evento —
+   o cartão do evento. Sem evento, cada veículo pelo DONO do mês (o evento
+   mais recente dele entre os do mês) — o cartão do mês. Com ou sem evento,
+   o evento tem que passar em canal, situação e datas, como no cartão. Comitente pela negociação, categoria pelo
+   veículo. Os números da linha (acessos, lances, maior lance, resultado)
+   são os da negociação daquele evento; "n_ev" conta os eventos do veículo
+   no mês. As linhas levam "m: 1": a página lê os nomes nas listas do
+   Mensal */
 function calculaVeicMes(D, F) {
   F = F || {};
   const M = D.mes;
   const vazio = (x) => x === undefined || x === null || x === '';
   const ref = vazio(F.mes) ? M.meses.length - 1 : Number(F.mes);
-  const utc = (s, a, m, d) => Date.UTC(Number(s.slice(0, 4)) + a, Number(s.slice(5, 7)) - 1 + m, d);
-  const p0 = utc(D.piso_dia, 0, 0, Number(D.piso_dia.slice(8, 10)));
-  const d0 = Math.round((utc(M.meses[ref], 0, 0, 1) - p0) / 86400000);
-  const d1 = Math.round((utc(M.meses[ref], 0, 1, 0) - p0) / 86400000);
-  const o = { ref: ref, de: Math.max(0, d0), ate: Math.min(D.hoje, d1), parcial: d0 < 0, linhas: [] };
-  const evD = vazio(F.ev) ? -1 : D.ev_mes.indexOf(Number(F.ev));
-  if (o.de > o.ate || (!vazio(F.ev) && evD < 0)) return o;
+  const o = { ref: ref, linhas: [] };
+  if (!M._pv) M._pv = [];
+  const pares = (e) => M._pv[e] || (M._pv[e] = M.pv[e] ? M.pv[e].split(',').map((s) => s.split('.').map((x) => (x === '' ? null : parseInt(x, 36)))) : []);
+  const noMes = (e) => M.eventos[e][3] <= ref && ref <= M.eventos[e][4];
+  const ev = vazio(F.ev) ? -1 : Number(F.ev);
   const c = vazio(F.comit) ? -1 : Number(F.comit);
-  /* sem_rem: a negociação removida não existe no Mensal (Thomas, 25/11); o
-     veículo vem pela mais recente das outras, como no cartão */
-  o.linhas = calcula(D, { de: o.de, ate: o.ate, ev: evD < 0 ? '' : evD, sem_rem: true }).veiculos.filter((x) => {
-    const e = M.eventos[D.ev_mes[x.ev]];
-    return !!e && (evD >= 0 || evPassaF(e, F)) && (c < 0 || D.com_mes[x.comit] === c) && (vazio(F.cat) || D.veics[x.v][7] === F.cat);
+  const nEv = {};
+  M.eventos.forEach((e, i) => { if (noMes(i)) pares(i).forEach((r) => { nEv[r[0]] = (nEv[r[0]] || 0) + 1; }); });
+  M.eventos.forEach((e, i) => {
+    if (!noMes(i) || (ev >= 0 && i !== ev) || !evPassaF(e, F)) return;
+    pares(i).forEach((r) => {
+      if (ev < 0 && !((r[11] >> ref) & 1)) return;
+      if ((c >= 0 && r[1] !== c) || (!vazio(F.cat) && M.veics[r[0]][7] !== F.cat)) return;
+      const vv = M.veics[r[0]];
+      /* a venda só no mês em que o evento termina (27/11), como o cartão:
+         antes dele, o vendido aparece Ativo, sem comprador nem valor */
+      const sv = String(e[2]).slice(0, 7) > M.meses[ref] && [2, 3, 7].indexOf(r[2]) >= 0;
+      const vend = !sv && r[9] !== null;
+      let farol = 'sem';
+      if (r[8] !== null) farol = r[3] !== null && r[8] >= r[3] ? 'atingiu' : 'abaixo';
+      o.linhas.push({
+        m: 1, v: r[0], nome: [vv[0], vv[1], vv[2]].filter((x) => x).join(' ') || '(sem modelo)',
+        ev: i, n_ev: nEv[r[0]], comit: r[1], status: sv ? 1 : r[2],
+        acessos: r[5], lances: r[6], ofertantes: r[7], maior: r[8], vmv: r[3], fipe: r[4],
+        pvmv: r[8] !== null && r[3] ? r[8] / r[3] : null,
+        pfipe: r[8] !== null && r[4] ? r[8] / r[4] : null,
+        vendido: vend, sv: sv, comprador: sv ? null : r[9], venda: sv ? null : r[10], estreia: vv[5], farol: farol
+      });
+    });
   });
   return o;
 }
@@ -1560,11 +1651,16 @@ function APP(D, LOGO) {
   /* o link do anúncio: {host}/anuncio/veiculo/{marca}/{modelo}/{versao}/{uuid},
      o padrão do Radar e do Painel C6. Evento só dos canais do C6 abre na
      vitrine do C6; faltando um pedaço, sem link */
+  /* a linha do Mensal (26/11, "m") lê o veículo, o evento, o comitente e a
+     compradora nas listas do Mensal */
+  const vvDe = (r) => (r.m ? D.mes.veics : D.veics)[r.v];
+  const evNome = (r) => (r.m ? D.mes.eventos[r.ev][0] : D.eventos[r.ev].nome);
+  const comNome = (r) => (r.comit < 0 ? '' : (r.m ? D.mes.comitentes : D.comitentes)[r.comit]);
   const linkDe = (r) => {
-    const vv = D.veics[r.v];
+    const vv = vvDe(r);
     const partes = [vv[0], vv[1], vv[2]].map((x) => String(x || '').trim());
     if (!vv[6] || partes.some((p) => !p)) return null;
-    const wls = D.eventos[r.ev].wls;
+    const wls = r.m ? D.mes.eventos[r.ev][5] : D.eventos[r.ev].wls;
     const soC6 = wls.length > 0 && wls.every((w) => D.vitrine_c6.indexOf(w) >= 0);
     return (soC6 ? 'https://compraveiculos.cars2you.com.br' : 'https://cars2you.com.br') +
       '/anuncio/veiculo/' + partes.map((p) => encodeURIComponent(p.toLowerCase())).join('/') + '/' + vv[6];
@@ -2260,7 +2356,7 @@ function APP(D, LOGO) {
   });
 
   const filtraBusca = (lst, q) => (q
-    ? lst.filter((r) => (r.nome + ' ' + D.eventos[r.ev].nome + ' ' + (r.comit >= 0 ? D.comitentes[r.comit] : '')).toLowerCase().indexOf(q) >= 0)
+    ? lst.filter((r) => (r.nome + ' ' + evNome(r) + ' ' + comNome(r)).toLowerCase().indexOf(q) >= 0)
     : lst);
   const nVeic = (n) => nf(n) + (n === 1 ? ' veículo' : ' veículos');
   function desenhaVeiculos() {
@@ -2271,18 +2367,18 @@ function APP(D, LOGO) {
   /* as colunas das duas tabelas de veículos (24/11: a do Mensal é a mesma) */
   const colsVeic = () => [
       { k: 'nome', t: 'Veículo', h: (r) => {
-        const vv = D.veics[r.v];
+        const vv = vvDe(r);
         const lk = linkDe(r);
         /* sem selo de "novo": em 30 dias, 7 de cada 10 veículos estreiam no
            período e o selo vira ruído. A data da estreia fica embaixo */
         return '<span class="farol ' + r.farol + '" title="' + FAROL[r.farol] + '"></span>' +
           (lk ? '<a href="' + esc(lk) + '" target="_blank" rel="noopener">' + esc(r.nome) + ' ↗</a>' : esc(r.nome)) +
-          '<span class="dim sub">' + [vv[3], vv[4] !== null ? nf(vv[4]) + ' km' : null, r.estreia >= 0 ? 'estreia ' + rotDia(r.estreia) : 'estreia antes de ' + rotDia(0)]
+          '<span class="dim sub">' + [vv[3], vv[4] !== null ? nf(vv[4]) + ' km' : null, estDe(r) ? 'estreia ' + estDe(r) : null]
             .filter((x) => x !== null && x !== '').join(' · ') + '</span>';
       } },
-      { k: 'evento', t: 'Evento', v: (r) => D.eventos[r.ev].nome, h: (r) => esc(D.eventos[r.ev].nome) +
-        '<span class="dim sub">' + esc(r.comit >= 0 ? D.comitentes[r.comit] : '—') +
-        (r.n_ev > 1 ? ' · ' + r.n_ev + ' eventos no período' : '') + '</span>' },
+      { k: 'evento', t: 'Evento', v: evNome, h: (r) => esc(evNome(r)) +
+        '<span class="dim sub">' + esc(comNome(r) || '—') +
+        (r.n_ev > 1 ? ' · ' + r.n_ev + ' eventos no ' + (r.m ? 'mês' : 'período') : '') + '</span>' },
       { k: 'acessos', t: 'Acessos', n: true, h: (r) => nf(r.acessos) },
       { k: 'lances', t: 'Ofertas', n: true, h: (r) => nf(r.lances) + (r.ofertantes ? '<span class="dim sub">' + nf(r.ofertantes) + (r.ofertantes === 1 ? ' loja' : ' lojas') + '</span>' : '') },
       { k: 'maior', t: 'Maior oferta', n: true, h: (r) => rs(r.maior) },
@@ -2296,10 +2392,17 @@ function APP(D, LOGO) {
         (r.comprador !== null ? '<span class="dim sub">' + esc(compradorDe(r)) +
           ' · ' + rs(r.venda) + '</span>' : '') }
   ];
-  const compradorDe = (r) => (r.comprador === null ? '' : r.comprador >= 0 ? D.lojas[r.comprador][0] : 'comprador sem loja');
+  const compradorDe = (r) => (r.comprador === null ? '' : r.comprador < 0 ? 'comprador sem loja' : r.m ? D.mes.lojas[r.comprador] : D.lojas[r.comprador][0]);
+  /* a estreia: no Diário, o dia (ou "antes de" o piso); no Mensal, a data com o ano */
+  const estDe = (r) => {
+    if (!r.m) return r.estreia >= 0 ? rotDia(r.estreia) : 'antes de ' + rotDia(0);
+    if (r.estreia === null) return '';
+    const x = dataDia(r.estreia).toISOString();
+    return x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + x.slice(2, 4);
+  };
 
-  /* ── a tabela de veículos do Mensal (Thomas, 24/11), a do Diário com os
-     filtros do Mensal (calculaVeicMes), e o Exportar: as linhas do recorte
+  /* ── a tabela de veículos do Mensal (Thomas, 24/11; dos 12 meses desde
+     26/11), com os filtros do Mensal (calculaVeicMes), e o Exportar: as linhas do recorte
      inteiro — com a busca, na ordem da tabela, não só as já desenhadas —
      num CSV para o Excel (separador ";", vírgula decimal, BOM do UTF-8) */
   let RVM = null;
@@ -2307,8 +2410,9 @@ function APP(D, LOGO) {
     const l = filtraBusca(RVM.linhas, buscaM);
     $('#tit-veic-m').textContent = 'Veículos em ' + rotMesLongo(RM.ref);
     $('#n-veic-m').textContent = nVeic(l.length);
-    const janela = 'o veículo um a um vem do dado dos últimos ' + (D.hoje + 1) + ' dias, desde ' + rotDia(0) + '/' + D.piso_dia.slice(0, 4);
-    const nota = RVM.de > RVM.ate ? 'Sem a tabela neste mês: ' + janela + '.' : RVM.parcial ? 'Só de ' + rotDia(RVM.de) + ' em diante: ' + janela + '.' : '';
+    /* desde 26/11 todo mês tem a tabela; a nota fica para o buraco do access_logs */
+    const da = D.mes.dias_acesso[RM.ref];
+    const nota = da[0] < da[1] ? 'O registro de acessos tem ' + da[0] + ' de ' + da[1] + ' dias neste mês: a coluna Acessos sai subcontada.' : '';
     $('#nota-veic-m').textContent = nota;
     $('#nota-veic-m').hidden = !nota;
     tabela('veic-m', colsVeic(), l);
@@ -2326,10 +2430,10 @@ function APP(D, LOGO) {
       'Maior oferta', 'FIPE', '% FIPE', 'VMV', '% VMV', 'Farol', 'Resultado', 'Comprador', 'Valor da venda', 'Link do anúncio'];
     const linhasCsv = ordena('veic-m').map((p) => {
       const r = p[0];
-      const vv = D.veics[r.v];
-      const e = D.eventos[r.ev];
-      return [r.nome, vv[3], num(vv[4]), r.estreia >= 0 ? dia(r.estreia) : 'antes de ' + dia(0), e.nome, dt(e.fim),
-        r.comit >= 0 ? D.comitentes[r.comit] : '', r.n_ev, r.acessos, r.lances, r.ofertantes, num(r.maior), num(r.fipe),
+      const vv = D.mes.veics[r.v];
+      const e = D.mes.eventos[r.ev];
+      return [r.nome, vv[3], num(vv[4]), r.estreia === null ? '' : dia(r.estreia), e[0], dt(e[2]),
+        comNome(r), r.n_ev, r.acessos, r.lances, r.ofertantes, num(r.maior), num(r.fipe),
         r.pfipe === null ? '' : pc(r.pfipe), num(r.vmv), r.pvmv === null ? '' : pc(r.pvmv), FAROL[r.farol],
         D.status_nome[r.status] || '', compradorDe(r), num(r.venda), linkDe(r) || ''];
     });
@@ -2809,7 +2913,7 @@ const GLOSSARIO_TXT = [
   ['Tabela de eventos do mês', 'Abaixo dos cartões por comitente, uma linha por evento ativo em algum dia do mês de referência: o fim do evento, os veículos e os status do sistema, o termômetro do indicador do topo com a meta do mês, e a meta do evento — verde quando o evento já está nela ou acima, vermelha abaixo; no finalizado, traço. Clicar no título de uma coluna ordena por ela; de novo, inverte. Clicar numa linha filtra pelo evento; clicar de novo solta.'],
   ['Meta do evento', 'O % que os eventos ativos precisam atingir para o mês fechar na meta, considerando o volume do mês e o que os eventos finalizados já fizeram: (meta do mês × veículos do mês − realizado nos finalizados) ÷ veículos dos eventos ativos, entre 0% e 100% — 0% quando a meta do mês já está garantida, 100% com aviso quando não dá mais para chegar. É calculada por whitelabel, comitente e categoria, com cada veículo pelo evento mais recente dele no mês; a de um evento, de um comitente ou dos cartões é a média dos grupos dos veículos ativos deles. Os filtros não a mudam. Conta só os veículos que já estão em eventos do mês: um evento que abre depois muda a meta dos ativos. Aparece na tabela de eventos e, com Ativos, nos cartões. Segue o indicador: com oferta ou vendidos.'],
   ['Dias do mês', 'Os botões 12 meses e Dias do mês nos dois gráficos do Mensal: os dias do mês de referência (até hoje no mês corrente), com os mesmos filtros. Veículo ativo no dia e o percentual acumulado no evento até o dia, como no Diário. Os lojistas são os dos eventos do mês: quem abriu no dia o anúncio de um evento que fechou no mês anterior conta no Diário e não aqui.'],
-  ['Tabela de veículos do mês', 'No fim da página, um veículo por linha, como a tabela de veículos do Diário, com os mesmos filtros do painel: sem evento escolhido, cada veículo vem pelo evento mais recente dele no mês; com um evento, os veículos dele. O veículo um a um vem do dado dos últimos {dias_tab} dias: no mês corrente a tabela é inteira, no anterior só a parte dentro dessa janela, e nos mais antigos não há tabela. Exportar CSV baixa as linhas da tabela — todas, com a busca e na ordem escolhida — num arquivo que abre no Excel.']
+  ['Tabela de veículos do mês', 'No fim da página, um veículo por linha, como a tabela de veículos do Diário, com os mesmos filtros do painel: sem evento escolhido, cada veículo vem pelo evento mais recente dele no mês; com um evento, os veículos dele, cada um pela negociação naquele evento. Os doze meses têm a tabela. Acessos, ofertas, maior oferta e resultado são os do evento da linha. Exportar CSV baixa as linhas da tabela — todas, com a busca e na ordem escolhida — num arquivo que abre no Excel.']
 ];
 const nomesCanais = DADOS.canais.map((c) => c[1] + ' (' + c[0] + ')').join(', ');
 /* com o Diário escondido (24/11), os termos só dele ficam fora da página
@@ -2817,7 +2921,7 @@ const nomesCanais = DADOS.canais.map((c) => c[1] + ' (' + c[0] + ')').join(', ')
 const SO_DIARIO = ['Responsável', 'Data', 'Eventos ativos', 'Status nos cartões', 'Lista de eventos', 'Com oferta', 'VMV atingido',
   'Veículos ativos por dia', '% com acesso, com oferta, vendidos', 'Lojistas por dia'];
 DADOS.glossario = GLOSSARIO_TXT.filter((par) => SO_DIARIO.indexOf(par[0]) < 0).map((par) => par.map((t) => t.split('{canais}').join(nomesCanais)
-  .split('{dias_max}').join(String(META.dias_max_evento)).split('{dias_tab}').join(String(META.dias + 1)).split('{dias}').join(String(META.dias))));
+  .split('{dias_max}').join(String(META.dias_max_evento)).split('{dias}').join(String(META.dias))));
 
 /* ── 10. o HTML ──────────────────────────────────────────────────────── */
 const CSS_PAINEL = [

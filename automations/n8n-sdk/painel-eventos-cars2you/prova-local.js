@@ -967,42 +967,85 @@ prova('mensal: meta do evento refeita do cru — fecha a meta do mês, só nos a
   if (c1) quase(CM({ mes: String(m), sit: 'at', wl: String(E[c1.ev][5][0]) }).eventos.find((c) => c.ev === c1.ev).meta_ev.oferta, c1.meta_ev.oferta, 'com filtros');
 }));
 
-/* ── a tabela de veículos do Mensal (24/11): a do Diário com os filtros do
-   Mensal — os veículos dela são os do cartão do mês, recorte a recorte */
+/* ── a tabela de veículos do Mensal (24/11; dos 12 meses desde 26/11):
+   uma linha por veículo e evento (Thomas, 26/11). Sem evento, os veículos
+   do cartão do mês (o dono); com um evento, os do cartão do evento — mês a
+   mês, recorte a recorte, e os status, o com oferta, o com acesso e o valor
+   vendido das linhas fecham com o cartão */
 const calculaVeicMes = new Function(html.slice(ini, html.indexOf('function APP(', ini)) + ' return calculaVeicMes;')();
 const VM = (F) => calculaVeicMes(D, F || {});
-prova('mensal: tabela de veículos do mês corrente = os veículos do cartão, em Todos, Ativos, Finalizados, canal, comitente, categoria e evento', () => {
-  const c0 = M0.por_comit[0].comit;
-  const ev = M0.eventos.find((c) => !c.fin && c.veiculos > 3);
-  const casos = [{}, { sit: 'at' }, { sit: 'fin' }, { wl: '43' }, { sit: 'at', wl: '7' }, { comit: String(c0) }, { cat: 'P' }, { sit: 'fin', cat: 'L' },
-    { ev: String(ev.ev) }, { fim_de: MD.meses[11] + '-10' }];
+const confereTabela = (F, rot) => {
+  const t = VM(F).linhas;
+  const k = CM(F).kpi;
+  const vend = t.filter((x) => [2, 3, 7].indexOf(x.status) >= 0);
+  const valor = vend.reduce((s, x) => s + (x.venda || 0), 0);
   const difs = [];
-  casos.forEach((F) => {
-    const t = VM(F);
-    igual(t.parcial, false, 'o mês corrente cabe na janela');
-    const n = CM(F).kpi.veiculos;
-    if (t.linhas.length !== n) difs.push(JSON.stringify(F) + ': tabela ' + t.linhas.length + ', cartão ' + n);
+  if (t.length !== k.veiculos) difs.push('veículos ' + t.length + ' x ' + k.veiculos);
+  if (vend.length !== k.vendidos) difs.push('vendidos ' + vend.length + ' x ' + k.vendidos);
+  /* com oferta: teve lance ou vendeu — também a venda que fica para o mês do fim do evento (sv, 27/11) */
+  if (t.filter((x) => x.lances > 0 || x.vendido || x.sv).length !== k.com_oferta) difs.push('com oferta');
+  if (t.filter((x) => x.acessos > 0).length !== k.acesso) difs.push('com acesso');
+  if (Math.abs(valor - k.valor) > vend.length) difs.push('valor ' + valor + ' x ' + k.valor);
+  return difs.length ? rot + ' ' + JSON.stringify(F) + ': ' + difs.join(', ') : null;
+};
+/* a venda só no mês em que o evento termina (Thomas, 27/11): o evento que
+   atravessa a virada não tem vendido nem valor nos meses antes do fim, nem
+   no cartão nem na tabela; no mês do fim, tem */
+prova('mensal: a venda conta só no mês em que o evento termina', () => {
+  let n = 0, comVenda = 0;
+  const difs = [];
+  MD.eventos.forEach((e, i) => {
+    if (e[3] >= e[4]) return;
+    n++;
+    for (let m = e[3]; m < e[4]; m++) {
+      const k = CM({ mes: String(m), ev: String(i) }).kpi;
+      const t = VM({ mes: String(m), ev: String(i) }).linhas;
+      if (k.vendidos || k.valor || t.some((x) => x.vendido || [2, 3, 7].indexOf(x.status) >= 0)) difs.push(MD.meses[m] + ' ' + e[0]);
+    }
+    if (CM({ mes: String(e[4]), ev: String(i) }).kpi.vendidos > 0) comVenda++;
   });
-  verdade(!difs.length, difs.join(' · '));
-  /* cada veículo uma vez */
-  const vs = VM({}).linhas.map((x) => x.v);
-  igual(new Set(vs).size, vs.length, 'veículo repetido');
-  /* removido fora da tabela também (25/11) */
-  verdade(VM({}).linhas.every((x) => x.status !== 8 && x.status !== 10), 'removido na tabela de veículos');
+  verdade(!difs.length, difs.slice(0, 5).join(' · '));
+  verdade(n > 50 && comVenda > 20, n + ' eventos na virada, ' + comVenda + ' com venda no mês do fim');
 });
-prova('mensal: tabela de veículos — o mês anterior só na parte da janela, os mais antigos vazios', () => {
-  const a = VM({ mes: '10' });
-  verdade(a.parcial && a.de === 0 && a.ate >= a.de && a.linhas.length > 0, 'outubro na parte da janela');
-  const v = VM({ mes: '8' });
-  verdade(v.de > v.ate && v.linhas.length === 0, 'agosto fora da janela');
-  /* evento fora da lista do Diário: tabela vazia, sem erro */
-  const fora = MD.eventos.findIndex((e, i) => D.ev_mes.indexOf(i) < 0 && e[4] === 11);
-  if (fora >= 0) igual(VM({ ev: String(fora) }).linhas.length, 0, 'evento fora da janela');
+prova('mensal: tabela de veículos = o cartão, nos 12 meses, em Todos, Ativos, Finalizados, canal, comitente, categoria e data', () => {
+  const difs = [];
+  MD.meses.forEach((r, m) => {
+    const c0 = CM({ mes: String(m) }).por_comit[0];
+    [{}, { sit: 'at' }, { sit: 'fin' }, { wl: '43' }, { sit: 'at', wl: '7' }, { cat: 'P' }, { sit: 'fin', cat: 'L' },
+      c0 ? { comit: String(c0.comit) } : {}, { fim_de: r + '-10' }].forEach((F) => {
+      const x = confereTabela(Object.assign({ mes: String(m) }, F), r);
+      if (x) difs.push(x);
+    });
+    verdade(VM({ mes: String(m) }).linhas.length > 500, r + ': tabela quase vazia');
+  });
+  verdade(!difs.length, difs.slice(0, 8).join(' · '));
 });
-prova('mensal: os eventos e os comitentes do Diário casam com os do Mensal pelo nome', () => {
-  D.ev_mes.forEach((j, i) => { if (j >= 0) { igual(MD.eventos[j][0], D.eventos[i].nome, 'evento ' + i); igual(MD.eventos[j][1], D.eventos[i].ini, 'início ' + i); } });
-  D.com_mes.forEach((j, i) => { if (j >= 0) igual(MD.comitentes[j], D.comitentes[i], 'comitente ' + i); });
-  verdade(D.ev_mes.filter((j) => j >= 0).length > 0.9 * D.eventos.length, 'poucos eventos casados');
+prova('mensal: tabela de veículos com um evento = o cartão do evento, em todo evento de três meses', () => {
+  const difs = [];
+  let n = 0;
+  [0, 6, 11].forEach((m) => MD.eventos.forEach((e, i) => {
+    if (e[3] > m || e[4] < m) return;
+    n++;
+    const x = confereTabela({ mes: String(m), ev: String(i) }, MD.meses[m] + ' ' + e[0]);
+    if (x) difs.push(x);
+    const y = confereTabela({ mes: String(m), ev: String(i), cat: 'L' }, MD.meses[m] + ' ' + e[0]);
+    if (y) difs.push(y);
+  }));
+  verdade(n > 300, 'poucos eventos: ' + n);
+  verdade(!difs.length, difs.length + ' diferença(s): ' + difs.slice(0, 6).join(' · '));
+});
+prova('mensal: tabela de veículos — sem evento, cada veículo uma vez; sem removido; nenhum aviso de par', () => {
+  MD.meses.forEach((r, m) => {
+    const vs = VM({ mes: String(m) }).linhas.map((x) => x.v);
+    igual(new Set(vs).size, vs.length, r + ': veículo repetido');
+  });
+  verdade(MD.pv.every((s) => s.split(',').every((p) => !p || [8, 10].indexOf(parseInt(p.split('.')[2], 36)) < 0)), 'removido na tabela');
+  verdade(!R0.avisos.some((a) => a.indexOf('tabela de veículos do mensal') >= 0 || a.indexOf('fora da consulta de veículos') >= 0), 'aviso de par');
+  /* o mês antigo tem veículo de antes de 27/10, com nome, evento, comitente e estreia */
+  const j = VM({ mes: '0' }).linhas;
+  verdade(j.every((x) => MD.eventos[x.ev][2].slice(0, 7) >= MD.meses[0] && x.nome && x.n_ev >= 1), 'linha de janeiro');
+  verdade(j.filter((x) => x.estreia !== null).length > 0.95 * j.length, 'estreia faltando');
+  verdade(j.filter((x) => x.comprador !== null).every((x) => x.comprador === -1 || typeof MD.lojas[x.comprador] === 'string'), 'compradora sem nome');
 });
 prova('página: o Exportar e a tabela do Mensal no script, sem barra invertida nem quebra de linha escrita', () => {
   ['exporta-m', 'veiculos-', 'text/csv', 'fromCharCode(65279)'].forEach((t) => verdade(html.indexOf(t) > 0, t));
