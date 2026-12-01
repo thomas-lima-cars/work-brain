@@ -332,6 +332,59 @@ const CSS_PAINEL = [
 '.area{padding-left:52px}',
 '@media(max-width:620px){.area{padding-left:12px}.aba{top:auto;bottom:16px;transform:none;flex-direction:row}',
 '.aba .rot{writing-mode:horizontal-tb}.busca{max-width:none;width:100%}}',
+':root{--reat:#00937F}[data-tema="escuro"]{--reat:#3CC7B4}',
+'.bc-nov{fill:var(--acento-cheio)}.bc-rea{fill:var(--reat)}.bc-cin{fill:var(--serie-2)}.bc-ven{fill:var(--positivo)}',
+'.bc-sel{fill:var(--acento-veu);fill-opacity:.55}',
+'.amostra.bc-nov{background:var(--acento-cheio)}.amostra.bc-rea{background:var(--reat)}.amostra.bc-cin{background:var(--serie-2)}.amostra.bc-ven{background:var(--positivo)}',
+'.rot-b{fill:var(--texto);font-size:10.5px;font-weight:650;font-variant-numeric:tabular-nums}',
+'#g-dia-c .alvo{cursor:pointer}',
+'#v-cli{display:flex;flex-direction:column;gap:var(--gap)}#v-cli[hidden]{display:none}',
+'.g2i{display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr))}',
+'.g3c{display:grid;gap:var(--gap);grid-template-columns:repeat(3,minmax(0,1fr))}',
+'@media(max-width:1100px){.g3c{grid-template-columns:1fr}}@media(max-width:900px){.g2i{grid-template-columns:1fr}}',
+'.g-cons{display:grid;gap:var(--gap);grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.g-cons[hidden]{display:none}',
+'@media(max-width:900px){.g-cons{grid-template-columns:1fr}}',
+'.cons-lista{display:flex;flex-direction:column;gap:4px}',
+'button.cons-linha{display:grid;grid-template-columns:150px minmax(0,1fr);column-gap:12px;align-items:center;width:100%;padding:6px 8px;border:1px solid transparent;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}',
+'button.cons-linha:hover,button.cons-linha:focus-visible{background:var(--acento-veu);outline:none}',
+'button.cons-linha.sel{border-color:var(--acento-cheio);background:var(--acento-veu)}button.cons-linha.apaga{opacity:.45}',
+'button.cons-fora{margin-top:6px;padding:8px;border:1px dashed var(--borda);border-radius:8px;background:none;color:var(--texto-2);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}',
+'button.cons-fora b{color:var(--texto);margin-right:4px}button.cons-fora .num{color:var(--texto);font-weight:650}',
+'button.cons-fora:hover,button.cons-fora:focus-visible{background:var(--acento-veu);outline:none}button.cons-fora.sel{border-style:solid;border-color:var(--acento-cheio)}button.cons-fora.apaga{opacity:.45}',
+'.cons-nome{font-size:13px;font-weight:600;color:var(--texto);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+'.cons-barras{display:flex;flex-direction:column;gap:2px}.cons-b{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;column-gap:8px}',
+'.cons-t{display:block;min-width:0}.cons-f{display:block;height:8px;min-width:2px;border-radius:0 3px 3px 0}',
+'.cons-f.s-ac{background:var(--texto)}.cons-f.s-of{background:var(--acento-cheio)}.cons-f.s-co{background:var(--positivo)}',
+'.cons-b b{font-size:11.5px;font-weight:650;color:var(--texto-2);text-align:right}',
+'.cart-quem{margin:0 0 6px;text-align:center;font-size:13px;font-weight:650;color:var(--texto)}',
+'.cart-g{flex:1;display:flex;align-items:center;justify-content:center}.rosca.rosca-g{width:min(100%,190px)}',
+'.rosca-g .r-fundo,.rosca-g .r-arco{stroke-width:12}.rosca-g .r-pc{font-size:22px}',
+'.cart-num{display:flex;justify-content:center;gap:22px;margin-top:10px;font-size:12px;color:var(--texto-2);text-align:center}',
+'.cart-num b{display:block;font-size:17px;font-weight:700;color:var(--texto)}',
+'.c-flex{display:flex;flex-direction:column}.funil-g{flex:1;display:flex;justify-content:center;align-items:center}',
+'.funil-svg{max-width:640px}.funil-svg .f-rot{fill:var(--texto);font-size:13px;font-weight:600}',
+'.funil-svg .f-pc{fill:var(--texto);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}',
+'.funil-svg .f-forma{fill:color-mix(in srgb,var(--acento-cheio) 20%,transparent);stroke:color-mix(in srgb,var(--acento-cheio) 45%,transparent);stroke-width:1;stroke-linejoin:round}',
+'[data-tema="escuro"] .funil-svg .f-forma{fill:rgba(255,255,255,.09);stroke:rgba(255,255,255,.2)}',
+'.funil-svg .f-forma:hover,.funil-svg .f-forma:focus{fill:color-mix(in srgb,var(--acento-cheio) 30%,transparent);outline:none}',
+'.funil-svg .f-txt{fill:var(--texto);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;pointer-events:none}',
+'.funil-svg .f-conv{fill:var(--texto-3);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}',
+'.reg-lista{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}',
+'.reg-linha{display:grid;grid-template-columns:112px minmax(0,1fr) auto;column-gap:10px;row-gap:5px;align-items:center}',
+'.reg-nome{font-size:13px;font-weight:600;color:var(--texto)}.reg-trilho{display:block;min-width:0}',
+'.reg-barra{display:flex;gap:2px;height:22px;min-width:3px}',
+'.reg-seg{flex-basis:0;min-width:3px;background:var(--acento-cheio);display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-size:11px;font-weight:700;color:var(--superficie);cursor:default}',
+'.reg-barra > .reg-seg:last-child{border-radius:0 4px 4px 0}.reg-seg:hover,.reg-seg:focus{filter:brightness(1.12);outline:none}',
+'.reg-val{font-size:13px;color:var(--texto);text-align:right;white-space:nowrap}.reg-val .dim{font-size:12px}',
+'.reg-leg{grid-column:2 / 4;display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11.5px;color:var(--texto-2)}',
+'.reg-uf{white-space:nowrap}.reg-uf b{color:var(--texto);font-weight:650}',
+'.coorte{overflow-x:auto}.coorte table{min-width:860px}.coorte th.grp{border-left:1px solid var(--borda)}',
+'.coorte td.ini,.coorte th.ini{border-left:1px solid var(--borda)}.coorte td{font-variant-numeric:tabular-nums}',
+'.coorte td.n,.coorte th.n{text-align:right}.coorte td.z{color:var(--texto-3)}.coorte tr.sel td{background:var(--acento-veu)}',
+'.ast{color:var(--farol-abaixo);font-weight:700}',
+'.comit-st .lin-nr{border-top:1px solid var(--borda);padding-top:3px}',
+'.sub-sec{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-2);margin:8px 2px -4px}',
+'.sub-sec .dim{text-transform:none;letter-spacing:0;font-weight:500;margin-left:8px}',
 '@media (prefers-reduced-motion:reduce){.gaveta{transition:none}}'
 ].join('');
 const ICONE = {
@@ -347,7 +400,11 @@ grafico: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
 pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
 lista: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
 filtros: '<path d="M3 5h18M6 12h12M10 19h4"/>',
-gloss: '<path d="M4 19V5a2 2 0 012-2h13v18H6a2 2 0 01-2-2z"/><path d="M4 19a2 2 0 012-2h13"/>'
+gloss: '<path d="M4 19V5a2 2 0 012-2h13v18H6a2 2 0 01-2-2z"/><path d="M4 19a2 2 0 012-2h13"/>',
+volta: '<path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5"/>',
+funil: '<path d="M3 4h18l-7 9v6l-4 2v-8z"/>',
+mapa: '<path d="M12 21s-7-6.1-7-11a7 7 0 0114 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+raio: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
 };
 function calculaVeicMes(D, F) {
 F = F || {};
@@ -395,7 +452,7 @@ const pecasPagina = node({
   config: {
     name: 'Peças da Página',
     position: [448, 0],
-    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `function APP(D, LOGO) {
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `function TXT() {/*function APP(D, LOGO) {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s === null || s === undefined ? '' : s)
 .split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
@@ -443,8 +500,8 @@ const FILTROS = ['wl', 'comit', 'cat', 'ev', 'resp', 'de', 'ate'];
 const CATEGORIAS = [['L', 'Leves (motos inclusive)'], ['P', 'Pesados'], ['E', 'Equipamentos'], ['N', 'Não informada']];
 const EV_CATS = D.eventos.map(() => ({}));
 D.negs.forEach((n) => { EV_CATS[n[0]][D.veics[n[1]][7]] = 1; });
-const FM = { wl: '', comit: '', cat: '', mes: '', ev: '', sit: '', ini_de: '', ini_ate: '', fim_de: '', fim_ate: '' };
-const FILTROS_M = ['wl', 'comit', 'cat', 'mes', 'ev', 'ini_de', 'ini_ate', 'fim_de', 'fim_ate'];
+const FM = { wl: '', comit: '', cat: '', mes: '', ev: '', resp: '', sit: '', ini_de: '', ini_ate: '', fim_de: '', fim_ate: '' };
+const FILTROS_M = ['wl', 'comit', 'cat', 'mes', 'ev', 'resp', 'ini_de', 'ini_ate', 'fim_de', 'fim_ate'];
 const DATAS_M = [['f-m-ini-de', 'ini_de'], ['f-m-ini-ate', 'ini_ate'], ['f-m-fim-de', 'fim_de'], ['f-m-fim-ate', 'fim_ate']];
 const EV_CATS_M = D.mes.eventos.map(() => ({}));
 D.mes.ev.forEach((r) => { EV_CATS_M[r[1]][r[3]] = 1; });
@@ -454,7 +511,7 @@ let kpi = 'venda';
 let modo = 'todos';
 let busca = '';
 const PASSO = 100;
-const ordem = { veic: { k: 'lances', dir: -1 }, 'veic-m': { k: 'lances', dir: -1 } };
+const ordem = { veic: { k: 'lances', dir: -1 }, 'veic-m': { k: 'lances', dir: -1 }, 'lj-c': { k: 'pos', dir: 1 } };
 const TABELAS = {};
 function tabela(id, cols, linhas) {
 const lim = TABELAS[id] ? TABELAS[id].lim : PASSO;
@@ -507,10 +564,10 @@ const k = b.getAttribute('data-k');
 const t = TABELAS[id];
 const c = t.cols.find((x) => x.k === k);
 if (ordem[id].k === k) ordem[id].dir = -ordem[id].dir;
-else { ordem[id].k = k; ordem[id].dir = c.n ? -1 : 1; }
+else { ordem[id].k = k; ordem[id].dir = c.n && !c.asc ? -1 : 1; }
 desenhaTabela(id);
 });
-['veic', 'veic-m'].forEach((id) => $('#mais-' + id).addEventListener('click', () => {
+['veic', 'veic-m', 'lj-c'].forEach((id) => $('#mais-' + id).addEventListener('click', () => {
 TABELAS[id].lim += PASSO;
 desenhaTabela(id);
 }));
@@ -703,7 +760,7 @@ F.de = opcoes('f-de', dias, 'Desde ' + rotDia(0), F.de);
 F.ate = opcoes('f-ate', dias.slice().reverse(), 'Até hoje (' + rotDia(D.hoje) + ')', F.ate);
 }
 function contaFiltros() {
-const n = aba === 'mes' ? FILTROS_M.filter((k) => FM[k] !== '').length : FILTROS.filter((k) => F[k] !== '').length;
+const n = aba !== 'dia' ? FILTROS_M.filter((k) => FM[k] !== '' && (k !== 'resp' || aba === 'cli')).length : FILTROS.filter((k) => F[k] !== '').length;
 const b = $('#aba-n');
 b.textContent = n ? String(n) : '';
 b.hidden = !n;
@@ -726,10 +783,10 @@ render();
 });
 });
 $('#limpar').addEventListener('click', () => {
-if (aba === 'mes') {
+if (aba !== 'dia') {
 FILTROS_M.forEach((k) => { FM[k] = ''; });
 montaFiltrosMes();
-renderMes();
+renderAba();
 return;
 }
 FILTROS.forEach((k) => { F[k] = ''; });
@@ -737,11 +794,11 @@ montaFiltros();
 if (TABELAS.veic) TABELAS.veic.lim = PASSO;
 render();
 });
-[['f-m-wl', 'wl'], ['f-m-comit', 'comit'], ['f-m-cat', 'cat'], ['f-m-mes', 'mes'], ['f-m-ev', 'ev']].concat(DATAS_M).forEach((p) => {
+[['f-m-wl', 'wl'], ['f-m-comit', 'comit'], ['f-m-cat', 'cat'], ['f-m-mes', 'mes'], ['f-m-ev', 'ev'], ['f-m-resp', 'resp']].concat(DATAS_M).forEach((p) => {
 $('#' + p[0]).addEventListener('change', (ev) => {
 FM[p[1]] = ev.target.value;
-if (p[1] !== 'ev') montaFiltrosMes();
-renderMes();
+if (p[1] !== 'ev' && p[1] !== 'resp') montaFiltrosMes();
+renderAba();
 });
 });
 $('#seg-sit').addEventListener('click', (ev) => {
@@ -749,7 +806,7 @@ const b = ev.target.closest('button[data-v]');
 if (!b) return;
 FM.sit = b.getAttribute('data-v');
 montaFiltrosMes();
-renderMes();
+renderAba();
 });
 [['seg-vis-at', 'at'], ['seg-vis-lj', 'lj']].forEach((p) => {
 $('#' + p[0]).addEventListener('click', (ev) => {
@@ -1172,7 +1229,20 @@ const rotMesEixo = (m) => rotMes(m) + (acIncompleto(m) ? ' ⚠' : '');
 const notaAc = (m) => (acIncompleto(m) ? 'acesso registrado em ' + D.mes.dias_acesso[m][0] + ' de ' + D.mes.dias_acesso[m][1] + ' dias' : '');
 function montaFiltrosMes() {
 FM.wl = opcoes('f-m-wl', D.canais.map((c) => [String(c[0]), c[1] + ' (' + c[0] + ')']), 'Todos os canais', FM.wl);
-FM.comit = opcoes('f-m-comit', D.mes.comitentes.map((c, i) => [String(i), c]), 'Todos os comitentes', FM.comit);
+*/}
+const t = TXT.toString();
+return [{ json: { APP: t.slice(t.indexOf('/*') + 2, t.lastIndexOf('*/')) } }];
+` }
+  }
+});
+
+const pecasPagina2 = node({
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {
+    name: 'Peças da Página 2',
+    position: [504, 0],
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `function TXT() {/*FM.comit = opcoes('f-m-comit', D.mes.comitentes.map((c, i) => [String(i), c]), 'Todos os comitentes', FM.comit);
 FM.cat = opcoes('f-m-cat', CATEGORIAS, 'Todas as categorias', FM.cat);
 const ms = MESES_D.map((r, m) => [String(m), rotMesLongo(m)]).reverse();
 FM.mes = opcoes('f-m-mes', ms.slice(1), 'Mês corrente (' + rotMesLongo(ULT_M) + ')', FM.mes);
@@ -1185,6 +1255,7 @@ if (FM.cat !== '' && !EV_CATS_M[i][FM.cat]) return;
 evs.push([String(i), e[0] + ' · ' + (e[7] ? 'finalizado' : 'ativo')]);
 });
 FM.ev = opcoes('f-m-ev', evs, 'Todos os eventos (' + nf(evs.length) + ')', FM.ev);
+FM.resp = opcoes('f-m-resp', D.consultores.map((c, i) => [String(i), c]).concat([['nd', 'Fora da carteira']]), 'Todos os consultores', FM.resp);
 DATAS_M.forEach((q) => { $('#' + q[0]).value = FM[q[1]]; });
 alterna('seg-sit', FM.sit);
 }
@@ -1386,14 +1457,386 @@ FM.comit = FM.comit === c ? '' : c;
 montaFiltrosMes();
 renderMes();
 });
+const FC = { grupo: 'todos', ind: 'acesso', dia: '', diaMes: '' };
+let RC = null;
+const IND_C = { acesso: ['ac', 'acessaram', 'Acessaram'], oferta: ['of', 'ofertaram', 'Ofertaram'], compra: ['co', 'compraram', 'Compraram'] };
+const GRUPO_C = { todos: 'lojistas', novos: 'lojistas novos', reat: 'lojistas reativados' };
+const pcV = (a, b) => (b ? pc(a / b) : '—');
+function barrasL(alvo, grupos, o) {
+const W = largura(alvo);
+const n = grupos.length;
+if (!n) { alvo.innerHTML = '<p class="dim">Nada neste recorte.</p>'; return; }
+const ALT = o.alt || 260;
+const esq = 44;
+const dir = o.linha ? 48 : 12;
+const topo = o.rotulos ? 18 : 12;
+const base = ALT - 24;
+const slot = (W - esq - dir) / n;
+const ns = o.series.length;
+const larg = Math.max(2, Math.min(o.empilha ? 30 : 16 * ns, slot * 0.72));
+const topoV = Math.max(1, Math.max.apply(null, grupos.map((g) => (o.empilha ? g.v.reduce((a, b) => a + b, 0) : Math.max.apply(null, g.v)))));
+const passo = passoRedondo(topoV);
+const topoN = Math.ceil(topoV / passo) * passo;
+const h = (v) => (base - topo) * v / topoN;
+const s = ['<svg class="graf" viewBox="0 0 ' + W + ' ' + ALT + '" width="' + W + '" height="' + ALT + '" role="img" aria-label="' + esc(alvo.getAttribute('data-rot') || '') + '">'];
+if (o.sel !== undefined && o.sel !== null) s.push('<rect class="bc-sel" x="' + (esq + o.sel * slot).toFixed(1) + '" y="' + topo + '" width="' + slot.toFixed(1) + '" height="' + (base - topo) + '" rx="4"/>');
+for (let v = passo; v <= topoN; v += passo) {
+const y = base - h(v);
+s.push('<line class="linha-grade" x1="' + esq + '" x2="' + (W - dir) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>' +
+'<text class="eixo" x="' + (esq - 6) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end">' + nf(v) + '</text>');
+}
+s.push('<text class="eixo" x="' + (esq - 6) + '" y="' + (base + 3.5) + '" text-anchor="end">0</text>');
+eixoX(s, grupos, esq, slot, base, ALT);
+grupos.forEach((g, i) => {
+const x0 = esq + i * slot + (slot - larg) / 2;
+let acum = 0;
+g.v.forEach((v, k) => {
+const hv = h(v);
+if (hv <= 0) return;
+const w = o.empilha ? larg : larg / ns;
+const x = o.empilha ? x0 : x0 + w * k;
+const y = base - h(acum) - hv;
+s.push('<rect class="' + o.series[k] + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + Math.max(1, w - (o.empilha ? 0 : 1)).toFixed(1) +
+'" height="' + hv.toFixed(1) + '" rx="' + Math.min(2, w / 2).toFixed(1) + '"/>');
+if (o.rotulos && !o.empilha && w >= 15) s.push('<text class="rot-b" x="' + (x + w / 2).toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle">' + nf(v) + '</text>');
+if (o.empilha) acum += v;
+});
+});
+if (o.linha) {
+const vals = grupos.map((g) => g.l);
+const mx = Math.max(o.linha.dec ? 0.1 : 1, Math.max.apply(null, vals.map((v) => v || 0)) * 1.1);
+const pl = o.linha.dec ? ([0.5, 1, 2, 2.5, 5, 10, 20, 50].find((p) => mx / p <= 5) || 100) : passoRedondo(mx);
+const tl = Math.ceil(mx / pl) * pl;
+const yl = (v) => base - (base - topo) * v / tl;
+for (let v = pl; v <= tl + 1e-9; v += pl) {
+s.push('<text class="eixo eixo-p" x="' + (W - dir + 6) + '" y="' + (yl(v) + 3.5).toFixed(1) + '">' + (o.linha.dec ? v.toLocaleString('pt-BR') : nf(v)) + '</text>');
+}
+let d = '';
+grupos.forEach((g, i) => {
+if (g.l === null || g.l === undefined) return;
+d += (d ? 'L' : 'M') + (esq + i * slot + slot / 2).toFixed(1) + ' ' + yl(g.l).toFixed(1);
+});
+if (d) s.push('<path class="linha-kpi" d="' + d + '"/>');
+grupos.forEach((g, i) => {
+if (g.l === null || g.l === undefined) return;
+s.push('<circle class="ponto-kpi" cx="' + (esq + i * slot + slot / 2).toFixed(1) + '" cy="' + yl(g.l).toFixed(1) + '" r="' + (n > 24 ? 2.5 : 3) + '"/>');
+});
+}
+grupos.forEach((g, i) => {
+s.push('<rect class="alvo" x="' + (esq + i * slot).toFixed(1) + '" y="' + topo + '" width="' + slot.toFixed(1) + '" height="' + (base - topo + 22) +
+'" tabindex="0" data-i="' + i + '" data-dica="' + esc(g.dica) + '"/>');
+});
+alvo.innerHTML = s.join('') + '</svg>';
+}
+function funilCli(alvo, etapas) {
+const W = 640;
+const HL = 38;
+const G = 20;
+const x0 = 128;
+const x1 = 572;
+const larg = x1 - x0;
+const c = (x0 + x1) / 2;
+const base = etapas[0][1];
+const wd = (v) => (base ? 46 + (larg - 46) * Math.sqrt(Math.min(1, v / base)) : 46);
+const s = ['<svg class="graf funil-svg" viewBox="0 0 ' + W + ' ' + (etapas.length * (HL + G) - G) + '" role="img" aria-label="Funil de ativação dos novos cadastros">'];
+etapas.forEach((e, i) => {
+const yT = i * (HL + G);
+const wT = i ? wd(etapas[i - 1][1]) : larg;
+const wB = i ? wd(e[1]) : larg;
+const pts = [[c - wT / 2, yT], [c + wT / 2, yT], [c + wB / 2, yT + HL], [c - wB / 2, yT + HL]];
+const dica = '<b>' + e[0] + '</b><br>' + nf(e[1]) + ' lojas · ' + pcV(e[1], base) + ' dos cadastrados' +
+(i ? '<br>' + pcV(e[1], etapas[i - 1][1]) + ' da etapa anterior' : '');
+s.push('<text class="f-rot" x="0" y="' + (yT + 23.5) + '">' + e[0] + '</text>' +
+'<polygon class="f-forma" tabindex="0" points="' + pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" data-dica="' + esc(dica) + '"/>' +
+'<text class="f-txt" x="' + c + '" y="' + (yT + 23.5) + '" text-anchor="middle">' + nf(e[1]) + '</text>' +
+'<text class="f-pc" x="' + W + '" y="' + (yT + 23.5) + '" text-anchor="end">' + (base ? Math.round(100 * e[1] / base) + '%' : '—') + '</text>');
+if (i < etapas.length - 1) s.push('<text class="f-conv" x="' + c + '" y="' + (yT + HL + 14) + '" text-anchor="middle">↓ ' + pcV(etapas[i + 1][1], e[1]) + '</text>');
+});
+alvo.innerHTML = s.join('') + '</svg>';
+}
+const NOME_UF = { SP: 'São Paulo', MG: 'Minas Gerais', RJ: 'Rio de Janeiro', ES: 'Espírito Santo', PR: 'Paraná', SC: 'Santa Catarina',
+RS: 'Rio Grande do Sul', BA: 'Bahia', PE: 'Pernambuco', CE: 'Ceará', MA: 'Maranhão', PB: 'Paraíba', RN: 'Rio Grande do Norte',
+AL: 'Alagoas', PI: 'Piauí', SE: 'Sergipe', GO: 'Goiás', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', DF: 'Distrito Federal',
+PA: 'Pará', AM: 'Amazonas', TO: 'Tocantins', RO: 'Rondônia', AP: 'Amapá', AC: 'Acre', RR: 'Roraima' };
+function regioesCli(alvo, lista) {
+const soma = lista.reduce((a, g) => a + g.t, 0);
+const max = Math.max(1, Math.max.apply(null, lista.map((g) => g.t)));
+$('#n-reg-c').textContent = nf(soma) + ' lojistas · ' + nf(lista.reduce((a, g) => a + g.ufs.filter((x) => x.uf !== '—').length, 0)) + ' UFs';
+alvo.innerHTML = lista.length ? lista.map((g) => '<div class="reg-linha"><span class="reg-nome">' + esc(g.reg) + '</span>' +
+'<span class="reg-trilho"><span class="reg-barra" style="width:' + (100 * g.t / max).toFixed(2) + '%">' +
+g.ufs.map((x) => {
+const t = x.n + x.r;
+const d = '<b>' + esc(x.uf === '—' ? 'Sem UF no cadastro' : x.uf + ' · ' + (NOME_UF[x.uf] || x.uf)) + '</b><br>' + nf(t) + ' lojistas · ' + pcV(t, soma) + ' do total' +
+'<br>Novos: ' + nf(x.n) + ' · Reativados: ' + nf(x.r) + '<br>Acessaram: ' + nf(x.ac) + ' · Ofertaram: ' + nf(x.of) + ' · Compraram: ' + nf(x.co);
+return '<span class="reg-seg" style="flex-grow:' + t + '" tabindex="0" data-dica="' + esc(d) + '">' + (t / g.t > 0.12 ? esc(x.uf) : '') + '</span>';
+}).join('') + '</span></span>' +
+'<span class="reg-val num"><b>' + nf(g.t) + '</b> <span class="dim">' + (soma ? Math.round(100 * g.t / soma) + '%' : '') + '</span></span>' +
+'<span class="reg-leg">' + g.ufs.map((x) => '<span class="reg-uf">' + esc(x.uf) + ' <b class="num">' + nf(x.n + x.r) + '</b></span>').join('') + '</span></div>').join('')
+: '<p class="dim">Nenhum novo cadastro nem reativação neste recorte.</p>';
+}
+function coorteCli(alvo, lista) {
+const FX = ['até 30d', '31–60d', '61–90d', '91–180d'];
+const cab = '<thead><tr><th rowspan="2">Mês do cadastro</th><th rowspan="2" class="n">Cadastrados</th>' +
+['Abriram anúncio', 'Ofertaram', 'Compraram'].map((g) => '<th colspan="4" class="grp">' + g + ' pela 1ª vez</th>').join('') + '</tr><tr>' +
+[0, 1, 2].map(() => FX.map((f, k) => '<th class="n' + (k ? '' : ' ini') + '">' + f + '</th>').join('')).join('') + '</tr></thead>';
+alvo.innerHTML = '<table>' + cab + '<tbody>' + lista.slice().reverse().map((g) => '<tr' + (g.m === RC.ref ? ' class="sel"' : '') + '><td>' + esc(rotMes(g.m)) + '</td>' +
+'<td class="n">' + nf(g.cad) + '</td>' + g.f.map((fx) => fx.map((v, k) => '<td class="n' + (k ? '' : ' ini') + (v ? '' : ' z') + '">' + nf(v) +
+(g.inc[k] ? '<span class="ast">*</span>' : '') + '</td>').join('')).join('') + '</tr>').join('') + '</tbody></table>';
+}
+const roscaV = (v, tot) => {
+const raio = 36;
+const volta = 2 * Math.PI * raio;
+const arco = tot ? Math.max(0, Math.min(1, v / tot)) * volta : 0;
+return '<svg class="rosca" viewBox="0 0 88 88" aria-hidden="true"><circle class="r-fundo" cx="44" cy="44" r="' + raio + '"/>' +
+(arco > 0 ? '<circle class="r-arco" cx="44" cy="44" r="' + raio + '" stroke-dasharray="' + arco.toFixed(2) + ' ' + volta.toFixed(2) +
+'" transform="rotate(-90 44 44)"/>' : '') + '<text class="r-pc" x="44" y="49" text-anchor="middle">' + nf(v) + '</text></svg>';
+};
+const areaV = (hist, k, nome) => {
+const W = 98;
+const H = 80;
+const base = H - 3;
+const n = hist.length;
+const passo = (W - 8) / (n - 1);
+const vals = hist.map((g) => (g ? g[k] : null));
+const max = Math.max(1, Math.max.apply(null, vals.map((v) => v || 0))) * 1.1;
+const xDe = (i) => 4 + i * passo;
+const yDe = (v) => base - (base - 6) * v / max;
+let s = '<svg class="semana" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><line class="s-base" x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '"/>';
+const pts = [];
+vals.forEach((v, i) => { if (v !== null) pts.push([xDe(i), yDe(v)]); });
+if (pts.length > 1) {
+const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+s += '<path class="s-area" d="' + d + 'L' + pts[pts.length - 1][0].toFixed(1) + ' ' + base + 'L' + pts[0][0].toFixed(1) + ' ' + base + 'Z"/><path class="s-linha" d="' + d + '"/>';
+}
+if (vals[n - 1] !== null) s += '<circle class="s-hoje" cx="' + xDe(n - 1).toFixed(1) + '" cy="' + yDe(vals[n - 1]).toFixed(1) + '" r="3"/>';
+hist.forEach((g, i) => {
+const dica = g ? '<b>' + esc(rotMesLongo(g.m)) + '</b><br>' + nf(g[k]) + ' ' + esc(nome) : 'antes dos 12 meses';
+s += '<rect class="s-alvo" x="' + (xDe(i) - passo / 2).toFixed(1) + '" y="0" width="' + passo.toFixed(1) + '" height="' + H + '" data-dica="' + esc(dica) + '"/>';
+});
+return s + '</svg>';
+};
+function cartaoCli(c, sel) {
+const ind = IND_C[FC.ind];
+const k = ind[0];
+const g = GRUPO_C[FC.grupo];
+const v = c[k];
+const tot = RC.total[RC.ref][k];
+const ant = RC.ref > 0 && c.hist[10] ? c.hist[10][k] : null;
+const dv = ant === null ? null : v - ant;
+const marcado = sel === c.comit;
+const nome = D.mes.comitentes[c.comit];
+return '<button type="button" class="cartao comit' + (sel !== null && !marcado ? ' apagado' : '') + '" data-cc="' + c.comit + '"' +
+' aria-pressed="' + marcado + '" aria-label="' + esc((marcado ? 'Tirar o filtro do comitente ' : 'Filtrar pelo comitente ') + nome) + '">' +
+'<span class="comit-topo"><span class="comit-nome">' + esc(nome) + '</span><span class="tag">' + nf(c.eventos) + (c.eventos === 1 ? ' evento' : ' eventos') + '</span></span>' +
+'<span class="comit-meio"><span class="comit-graf"><span class="comit-ind">' + esc(g) + ' que acessaram <b class="num">' + nf(c.ac) + '</b></span>' +
+'<span class="comit-minis"><span class="mini m-rosca" data-dica="' + esc('<b>' + esc(nome) + '</b><br>' + nf(v) + ' ' + g + ' ' + ind[1] + '<br>' +
+pcV(v, tot) + ' dos ' + nf(tot) + ' do painel em ' + rotMes(RC.ref)) + '">' + roscaV(v, tot) + '</span>' +
+'<span class="mini m-sem">' + areaV(c.hist, k, g + ' ' + ind[1]) + '</span></span>' +
+'<span class="comit-num"><b class="num">' + nf(v) + ' ' + ind[1] + '</b><span class="sep">·</span><span>' +
+(dv === null ? '<span class="dim">—</span>' : '<span class="pp">' + (dv > 0 ? '▲ +' : dv < 0 ? '▼ −' : '') + nf(Math.abs(dv)) + ' vs mês anterior</span>') + '</span></span></span>' +
+'<span class="comit-st"><span class="tot">Acessaram<b class="num">' + nf(c.ac) + '</b></span><span>Ofertaram<b class="num">' + nf(c.of) + '</b></span>' +
+'<span>Compraram<b class="num">' + nf(c.co) + '</b></span>' +
+(FC.grupo === 'todos' ? '<span class="lin-nr">Novos<b class="num">' + nf(c.nov) + '</b></span><span>Reativados<b class="num">' + nf(c.rea) + '</b></span>' : '') +
+'</span></span>' + (c.valor ? '<span class="comit-rodape">Comprado <b class="num">' + rs(c.valor) + '</b></span>' : '') + '</button>';
+}
+function renderCli() {
+contaFiltros();
+if (FC.dia !== '' && FC.diaMes !== FM.mes) FC.dia = '';
+RC = calculaCli(D, Object.assign({}, FM, FC));
+const k = RC.kpi;
+const ref = RC.ref;
+const um = (id, v) => { $('#' + id).textContent = v; };
+um('kc-nov', nf(k.novos));
+um('kc-nov-pc', k.novos ? pc(k.n_ac / k.novos) + ' abriram anúncio' : 'nenhum cadastro em ' + rotMes(ref));
+$('#kc-nov-bar').innerHTML = trilho(k.novos ? k.n_ac / k.novos : null);
+um('kc-nov-ac', nf(k.n_ac)); um('kc-nov-of', nf(k.n_of)); um('kc-nov-co', nf(k.n_co));
+um('kc-rea', nf(k.reat));
+um('kc-rea-pc', k.reat ? pc(k.r_ac / k.reat) + ' abriram anúncio' : 'nenhuma reativação em ' + rotMes(ref));
+$('#kc-rea-bar').innerHTML = trilho(k.reat ? k.r_ac / k.reat : null);
+um('kc-rea-ac', nf(k.r_ac)); um('kc-rea-of', nf(k.r_of)); um('kc-rea-co', nf(k.r_co));
+const nr = k.novos + k.reat;
+um('kc-of', nf(k.nr_of));
+um('kc-of-pc', nr ? pc(k.nr_of / nr) + ' dos novos e reativados' : '—');
+$('#kc-of-bar').innerHTML = trilho(nr ? k.nr_of / nr : null);
+um('kc-of-l', nf(k.nr_lances)); um('kc-of-ll', k.nr_of ? (k.nr_lances / k.nr_of).toFixed(1).replace('.', ',') : '—');
+um('kc-co', nf(k.nr_co));
+um('kc-co-pc', nr ? pc(k.nr_co / nr) + ' dos novos e reativados' : '—');
+$('#kc-co-bar').innerHTML = trilho(nr ? k.nr_co / nr : null);
+um('kc-co-v', nf(k.nr_compras)); um('kc-co-r', rs(k.nr_valor));
+const ind = IND_C[FC.ind];
+const g = GRUPO_C[FC.grupo];
+const sel = FM.comit === '' ? null : Number(FM.comit);
+um('comit-rot-c', 'Comitentes com evento em ' + rotMesLongo(ref));
+const lista = RC.por_comit.slice().sort((a, b) => b[ind[0]] - a[ind[0]] || b.ac - a.ac || a.comit - b.comit);
+$('#g-comit-c').innerHTML = lista.length ? lista.map((c) => cartaoCli(c, sel)).join('') : '<p class="dim">Nenhum comitente com lojista neste recorte.</p>';
+funilCli($('#funil-c'), RC.funil);
+um('n-funil-c', nf(k.novos) + ' cadastros em ' + rotMes(ref));
+regioesCli($('#g-reg-c'), RC.regioes);
+const soN = FC.grupo !== 'reat';
+const soR = FC.grupo !== 'novos';
+const serie = (x) => [soN ? x.nov : 0, soR ? x.rea : 0];
+barrasL($('#g-dia-c'), RC.dias.map((x) => ({ rot: rotDiaM2(x.k), v: serie(x), l: x.tot,
+dica: '<b>' + esc(rotDiaMLongo2(x.k)) + '</b><br>Total: ' + nf(x.tot) + ' lojistas<br><span class="amostra bc-nov"></span>Novos: ' + nf(x.nov) +
+'<br><span class="amostra bc-rea"></span>Reativados: ' + nf(x.rea) + '<br><span class="dim">' +
+(RC.dia === x.k ? 'clique para ver o mês inteiro nas horas' : 'clique para ver as horas deste dia') + '</span>' })),
+{ series: ['bc-nov', 'bc-rea'], linha: {}, rotulos: true, sel: RC.dia >= 0 ? RC.dia : null });
+um('n-dia-c', nf(RC.meses[ref].ac) + ' lojistas em ' + rotMes(ref));
+barrasL($('#g-hora-c'), RC.horas.map((x) => ({ rot: x.h + 'h', v: serie(x), l: x.tot,
+dica: '<b>' + x.h + 'h às ' + x.h + 'h59' + (RC.dia >= 0 ? ' · ' + esc(rotDiaMLongo2(RC.dia)) : '') + '</b><br>Total: ' + nf(x.tot) +
+' lojistas<br><span class="amostra bc-nov"></span>Novos: ' + nf(x.nov) + '<br><span class="amostra bc-rea"></span>Reativados: ' + nf(x.rea) })),
+{ series: ['bc-nov', 'bc-rea'], linha: {} });
+um('n-hora-c', RC.dia >= 0 ? rotDiaMLongo2(RC.dia) : rotMes(ref));
+coorteCli($('#coorte-c'), RC.coorte);
+um('n-coorte-c', nf(RC.coorte.reduce((t, g) => t + g.cad, 0)) + ' cadastros em 12 meses');
+um('n-ofan-c', 'veículos dos eventos');
+['g-nr-ac-c', 'g-nr-of-c', 'g-nr-co-c'].forEach((x) => um(x + '-n', GRUPO_C[FC.grupo] + (FM.resp === '' ? '' : ' · ' + nomeCons(FM.resp))));
+barrasL($('#g-ofan-c'), RC.meses.map((x, m) => ({ rot: rotMesEixo(m), v: [x.veiculos, x.vendidos], l: x.veiculos ? x.lances_todos / x.veiculos : null,
+dica: '<b>' + esc(rotMesLongo(m)) + '</b><br><span class="amostra bc-cin"></span>Veículos: ' + nf(x.veiculos) + '<br><span class="amostra bc-ven"></span>Vendidos: ' +
+nf(x.vendidos) + ' (' + pcV(x.vendidos, x.veiculos) + ')<br>Lances: ' + nf(x.lances_todos) + '<br>Lances por veículo: ' +
+(x.veiculos ? (x.lances_todos / x.veiculos).toFixed(2).replace('.', ',') : '—') })), { series: ['bc-cin', 'bc-ven'], linha: { dec: true }, sel: ref });
+[['ac', 'ac1', 'g-nr-ac-c', 'Abriram anúncio', 'abriu o 1º anúncio'], ['of', 'of1', 'g-nr-of-c', 'Ofertaram', 'deu o 1º lance'],
+['co', 'co1', 'g-nr-co-c', 'Compraram', 'fez a 1ª compra']].forEach((p) => {
+barrasL($('#' + p[2]), RC.meses_r.map((x, m) => ({ rot: rotMes(m).slice(0, 3), v: [x[p[1]], x[p[0]] - x[p[1]]],
+dica: '<b>' + esc(rotMesLongo(m)) + '</b><br>' + p[3] + ': ' + nf(x[p[0]]) + '<br><span class="amostra bc-nov"></span>Novos (' + p[4] + ' no mês): ' +
+nf(x[p[1]]) + ' (' + pcV(x[p[1]], x[p[0]]) + ')<br><span class="amostra bc-cin"></span>Recorrentes: ' + nf(x[p[0]] - x[p[1]]) })),
+{ series: ['bc-nov', 'bc-cin'], empilha: true, sel: ref, alt: 220 });
+});
+consultCli();
+rankingCli();
+}
+const NOME_TIPO = { n: 'Novo cadastro', r: 'Reativado', '': '—' };
+const NOME_CANAL = {};
+D.canais.forEach((c) => { NOME_CANAL[c[0]] = c[1]; });
+const COLS_LJ = [
+{ k: 'pos', t: '#', n: 1, asc: 1, h: (r) => nf(r.pos) },
+{ k: 'nome', t: 'Lojista' },
+{ k: 'tipo', t: 'Cliente' },
+{ k: 'cons', t: 'Consultor' },
+{ k: 'canal', t: 'Canal' },
+{ k: 'uf', t: 'UF' },
+{ k: 'dias', t: 'Dias com acesso', n: 1, h: (r) => nf(r.dias) },
+{ k: 'lances', t: 'Lances', n: 1, h: (r) => nf(r.lances) },
+{ k: 'compras', t: 'Compras', n: 1, h: (r) => nf(r.compras) },
+{ k: 'valor', t: 'Valor comprado', n: 1, h: (r) => (r.valor ? rs(r.valor) : '—') }
+];
+function rankingCli() {
+const nomes = D.mes.cli.nomes || [];
+const linhas = RC.ranking.map((x) => ({ pos: x.pos, nome: nomes[x.l] || '—', tipo: NOME_TIPO[x.tipo], cons: D.consultores.length ? nomeCons(x.resp) : '—',
+canal: NOME_CANAL[x.wl] || '—', uf: x.uf || '—', dias: x.dias, lances: x.lances, compras: x.compras, valor: x.valor }));
+tabela('lj-c', COLS_LJ, linhas);
+um2('n-lj-c', nf(linhas.length) + ' lojistas em ' + rotMes(RC.ref));
+}
+const nomeCons = (k) => (k === 'nd' || k === -1 ? 'Fora da carteira' : D.consultores[Number(k)] || ('consultor ' + k));
+const roscaP = (p, rot) => {
+const raio = 52;
+const volta = 2 * Math.PI * raio;
+const arco = p === null ? 0 : Math.max(0, Math.min(1, p)) * volta;
+return '<svg class="rosca rosca-g" viewBox="0 0 128 128" role="img" aria-label="' + esc(rot) + '"><circle class="r-fundo" cx="64" cy="64" r="' + raio + '"/>' +
+(arco > 0 ? '<circle class="r-arco" cx="64" cy="64" r="' + raio + '" stroke-dasharray="' + arco.toFixed(2) + ' ' + volta.toFixed(2) +
+'" transform="rotate(-90 64 64)"/>' : '') + '<text class="r-pc" x="64" y="72" text-anchor="middle">' + (p === null ? '—' : pc(p)) + '</text></svg>';
+};
+const um2 = (id, v) => { $('#' + id).textContent = v; };
+function consultCli() {
+const tem = D.consultores.length > 0;
+$('#sec-cons-c').hidden = !tem;
+if (!tem) return;
+const ind = IND_C[FC.ind][0];
+const sel = FM.resp;
+const chave = (c) => (c.r < 0 ? 'nd' : String(c.r));
+const lista = RC.consult.filter((c) => c.r >= 0).sort((a, b) => b[ind] - a[ind] || b.ac - a.ac || a.r - b.r);
+const max = Math.max(1, Math.max.apply(null, lista.map((c) => Math.max(c.ac, c.of, c.co))));
+const barra = (v, cls) => '<span class="cons-b"><span class="cons-t"><span class="cons-f ' + cls + '" style="width:' + (100 * v / max).toFixed(2) + '%"></span></span>' +
+'<b class="num">' + nf(v) + '</b></span>';
+const fora = RC.consult.filter((c) => c.r < 0)[0] || { r: -1, ac: 0, of: 0, co: 0 };
+const tot = lista.reduce((t, c) => t + c.ac, 0);
+um2('n-cons-c', nf(tot) + ' ' + GRUPO_C[FC.grupo] + ' das carteiras acessaram em ' + rotMes(RC.ref));
+$('#g-cons-c').innerHTML = lista.map((c) => {
+const k = chave(c);
+const dica = '<b>' + esc(nomeCons(k)) + '</b> · ' + esc(rotMesLongo(RC.ref)) + '<br><span class="amostra s-ac"></span>Acessaram: ' + nf(c.ac) +
+'<br><span class="amostra s-of"></span>Ofertaram: ' + nf(c.of) + ' (' + pcV(c.of, c.ac) + ' de quem acessou)<br><span class="amostra s-co"></span>Compraram: ' + nf(c.co) +
+(c.r >= 0 ? '<br>Lojistas na carteira: ' + nf(c.cart) : '') + '<br><span class="dim">' + (sel === k ? 'clique para ver todos' : 'clique para filtrar a rosca e os gráficos de baixo') + '</span>';
+return '<button type="button" class="cons-linha' + (sel === k ? ' sel' : sel !== '' ? ' apaga' : '') + '" data-cons="' + k + '" aria-pressed="' + (sel === k ? 'true' : 'false') +
+'" data-dica="' + esc(dica) + '"><span class="cons-nome">' + esc(nomeCons(k)) + '</span><span class="cons-barras">' +
+barra(c.ac, 's-ac') + barra(c.of, 's-of') + barra(c.co, 's-co') + '</span></button>';
+}).join('') +
+'<button type="button" class="cons-fora' + (sel === 'nd' ? ' sel' : sel !== '' ? ' apaga' : '') + '" data-cons="nd" aria-pressed="' + (sel === 'nd' ? 'true' : 'false') +
+'" title="' + (sel === 'nd' ? 'Clique para ver todos' : 'Clique para filtrar os gráficos de baixo pelas lojas fora da carteira') + '"><b>Fora da carteira</b> ' +
+'<span class="num">' + nf(fora.ac) + '</span> acessaram · <span class="num">' + nf(fora.of) + '</span> ofertaram · <span class="num">' + nf(fora.co) +
+'</span> compraram</button>';
+const cs = RC.consult.filter((c) => c.r >= 0);
+const alvo = sel === '' ? cs : cs.filter((c) => String(c.r) === sel);
+const cart = alvo.reduce((t, c) => t + c.cart, 0);
+const ac = alvo.reduce((t, c) => t + c.cart_ac, 0);
+um2('t-cart-c', sel === '' ? 'Todas as carteiras' : nomeCons(sel));
+um2('n-cart-c', rotMes(RC.ref));
+if (sel === 'nd') {
+$('#g-cart-c').innerHTML = roscaP(null, 'Fora da carteira: sem total para comparar');
+$('#v-cart-c').innerHTML = '<span>Acessaram<b class="num">' + nf(fora.ac) + '</b></span>';
+return;
+}
+const p = cart ? ac / cart : null;
+$('#g-cart-c').innerHTML = roscaP(p, pcV(ac, cart) + ' dos lojistas da carteira acessaram');
+$('#v-cart-c').innerHTML = '<span>Acessaram<b class="num">' + nf(ac) + '</b></span><span>Sem acesso<b class="num">' + nf(cart - ac) + '</b></span>' +
+'<span>Na carteira<b class="num">' + nf(cart) + '</b></span>';
+}
+$('#g-cons-c').addEventListener('click', (ev) => {
+const b = ev.target.closest('button[data-cons]');
+if (!b) return;
+const k = b.getAttribute('data-cons');
+FM.resp = FM.resp === k ? '' : k;
+montaFiltrosMes();
+renderCli();
+});
+const rotDiaM2 = (k) => String(k + 1).padStart(2, '0') + '/' + MESES_D[RC.ref].slice(5, 7);
+const rotDiaMLongo2 = (k) => SEMANA[new Date(Date.UTC(Number(MESES_D[RC.ref].slice(0, 4)), Number(MESES_D[RC.ref].slice(5, 7)) - 1, k + 1)).getUTCDay()] + ' ' + rotDiaM2(k);
+const escolheDia = (ev) => {
+const r = ev.target.closest ? ev.target.closest('rect.alvo[data-i]') : null;
+if (!r) return;
+const k = r.getAttribute('data-i');
+FC.dia = FC.dia === k ? '' : k;
+FC.diaMes = FM.mes;
+renderCli();
+};
+$('#g-dia-c').addEventListener('click', escolheDia);
+$('#g-dia-c').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') escolheDia(ev); });
+$('#g-comit-c').addEventListener('click', (ev) => {
+const b = ev.target.closest('button[data-cc]');
+if (!b) return;
+const c = b.getAttribute('data-cc');
+FM.comit = FM.comit === c ? '' : c;
+montaFiltrosMes();
+renderCli();
+});
+[['seg-kpi-c', 'ind'], ['seg-cli', 'grupo']].forEach((p) => {
+$('#' + p[0]).addEventListener('click', (ev) => {
+const b = ev.target.closest('button[data-v]');
+if (!b) return;
+FC[p[1]] = b.getAttribute('data-v');
+alterna(p[0], FC[p[1]]);
+renderCli();
+});
+});
+const renderAba = () => (aba === 'cli' ? renderCli() : renderMes());
+$('#seg-aba').addEventListener('click', (ev) => {
+const b = ev.target.closest('button[data-v]');
+if (!b) return;
+trocaAba(b.getAttribute('data-v'));
+});
 function trocaAba(a2) {
 aba = a2;
 alterna('seg-aba', aba);
+const cli = aba === 'cli';
 $('#v-dia').hidden = aba !== 'dia';
 $('#v-mes').hidden = aba !== 'mes';
+$('#v-cli').hidden = !cli;
 $('#fil-dia').hidden = aba !== 'dia';
-$('#fil-mes').hidden = aba !== 'mes';
-if (aba === 'mes') renderMes(); else render();
+$('#fil-mes').hidden = aba === 'dia';
+$('#g-kpi').hidden = cli;
+$('#g-modo').hidden = cli;
+$('#g-kpi-c').hidden = !cli;
+$('#g-cli').hidden = !cli;
+$('#f-m-resp').closest('.fg').hidden = !cli || !D.consultores.length;
+if (aba === 'mes') renderMes(); else if (cli) renderCli(); else render();
 }
 function redesenhaIndicador() {
 if (aba === 'mes') { desenhaMes(); return; }
@@ -1435,7 +1878,7 @@ window.addEventListener('resize', () => {
 if (window.innerWidth === largAnt) return;
 largAnt = window.innerWidth;
 clearTimeout(espera);
-espera = setTimeout(() => { if (aba === 'mes') renderMes(); else { desenhaAtivos(); render(); } }, 150);
+espera = setTimeout(() => { if (aba === 'mes') renderMes(); else if (aba === 'cli') renderCli(); else { desenhaAtivos(); render(); } }, 150);
 });
 $('#gloss-lista').innerHTML = D.glossario.map((g) =>
 '<dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + '</dd>').join('');
@@ -1465,8 +1908,9 @@ gaveta(false);
 montaFiltros();
 montaFiltrosMes();
 trocaAba('mes');
-}
-return [{ json: { APP: APP.toString() } }];
+}*/}
+const t = TXT.toString();
+return [{ json: { APP: t.slice(t.indexOf('/*') + 2, t.lastIndexOf('*/')) } }];
 ` }
   }
 });
@@ -1477,7 +1921,8 @@ const pecasTexto = node({
   config: {
     name: 'Peças do Texto',
     position: [560, 0],
-    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const GLOSSARIO_TXT = [
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const ICONE = $('Peças do Tema').first().json.ICONE;
+const GLOSSARIO_TXT = [
 ['Evento no painel', 'Evento que alveja algum dos canais {canais}, que já abriu as ofertas e termina a partir de {dias} dias atrás: os ativos e os encerrados recentes. Agendado, com as ofertas ainda fechadas, não entra.'],
 ['Filtros', 'Na aba lateral. Whitelabel, comitente, categoria, mês de referência, evento e as datas de início e de fim do evento. Whitelabel e as datas, com a situação do topo, escolhem os eventos; comitente e categoria recortam os veículos; evento mostra os veículos do evento escolhido. Categoria: Leves (motos inclusive), Pesados, Equipamentos ou Não informada, a do cadastro do veículo; os lojistas não a seguem.'],
 ['Comitente', 'A loja que anuncia o veículo no evento — o banco, a locadora ou a frota que está vendendo.'],
@@ -1518,7 +1963,22 @@ const pecasTexto = node({
 ['Meta do evento', 'O % que os eventos ativos precisam atingir para o mês fechar na meta, considerando o volume do mês e o que os eventos finalizados já fizeram: (meta do mês × veículos do mês − realizado nos finalizados) ÷ veículos dos eventos ativos, entre 0% e 100% — 0% quando a meta do mês já está garantida, 100% com aviso quando não dá mais para chegar. É calculada por whitelabel, comitente e categoria, com cada veículo pelo evento mais recente dele no mês; a de um evento, de um comitente ou dos cartões é a média dos grupos dos veículos ativos deles. Os filtros não a mudam. Conta só os veículos que já estão em eventos do mês: um evento que abre depois muda a meta dos ativos. Aparece na tabela de eventos e, com Ativos, nos cartões. Só com o indicador Vendidos.'],
 ['Faltam', 'Quantos veículos ainda precisam ser vendidos para chegar à meta: meta × veículos − realizado, arredondado para cima. Nos cartões, ao lado da meta que eles mostram; na tabela de eventos, contra a meta do evento. Num mês fechado, faltaram.'],
 ['Dias do mês', 'Os botões 12 meses e Dias do mês nos dois gráficos do Mensal: os dias do mês de referência (até hoje no mês corrente), com os mesmos filtros. Veículo ativo no dia e o percentual acumulado no evento até o dia, como no Diário. Os lojistas são os dos eventos do mês: quem abriu no dia o anúncio de um evento que fechou no mês anterior conta no Diário e não aqui.'],
-['Tabela de veículos do mês', 'No fim da página, um veículo por linha, como a tabela de veículos do Diário, com os mesmos filtros do painel: sem evento escolhido, cada veículo vem pelo evento mais recente dele no mês; com um evento, os veículos dele, cada um pela negociação naquele evento. Os doze meses têm a tabela. Acessos, ofertas, maior oferta e resultado são os do evento da linha. Exportar CSV baixa as linhas da tabela — todas, com a busca e na ordem escolhida — num arquivo que abre no Excel.']
+['Tabela de veículos do mês', 'No fim da página, um veículo por linha, como a tabela de veículos do Diário, com os mesmos filtros do painel: sem evento escolhido, cada veículo vem pelo evento mais recente dele no mês; com um evento, os veículos dele, cada um pela negociação naquele evento. Os doze meses têm a tabela. Acessos, ofertas, maior oferta e resultado são os do evento da linha. Exportar CSV baixa as linhas da tabela — todas, com a busca e na ordem escolhida — num arquivo que abre no Excel.'],
+['Aba Clientes', 'Os lojistas dos canais {canais} no mês de referência: os novos cadastros, os reativados e o que fizeram nos eventos do painel, com os mesmos filtros da aba Eventos (a gaveta e Ativos, Finalizados ou Todos). Lojas com "teste" no nome ficam fora. A categoria não recorta lojistas: a loja age no evento, não na categoria do veículo (as ofertas por anúncio contam os veículos da categoria e todos os lances). O registro de acessos começa em 31/08/2025 e não tem os dias de 06/02 a 11/03/2026: nos primeiros meses e perto desse buraco, reativados e novos de acesso podem sair a mais.'],
+['Novo cadastro', 'Loja cadastrada no mês de referência, pelo canal do cadastro. O Whitelabel da gaveta recorta também o canal da loja.'],
+['Reativado', 'Loja cadastrada antes do mês que acessou a plataforma no mês e não tinha acessado nos 6 meses anteriores (qualquer acesso, de qualquer canal). O registro de acessos começa em 31/08/2025 e não tem os dias de 06/02 a 11/03/2026: nos primeiros meses e nos que olham para esse buraco, a reativação pode sair a mais.'],
+['Acessaram, ofertaram, compraram', 'Na aba Clientes: abriram anúncio, deram lance ou têm a oferta vencedora de uma venda nos eventos do mês que passam nos filtros — a regra dos Lojistas por mês. Comitente recorta pelo anúncio: a loja conta para o comitente cujo anúncio abriu. A categoria não recorta lojistas.'],
+['Indicador e Clientes', 'Os botões da aba Clientes. Indicador: acessaram, ofertaram ou compraram, em volume de lojistas, nos cartões por comitente. Clientes: todos os lojistas, só os novos cadastros ou só os reativados do mês; vale para os cartões por comitente, as regiões, os acessos por dia e por hora e os novos vs recorrentes.'],
+['Cartões por comitente (Clientes)', 'Um por comitente com lojista no mês, do maior para o menor no indicador. A rosca mostra quantos lojistas acessaram (ou ofertaram, ou compraram) nos anúncios do comitente, e o arco é a parte dele no total do painel no mês; a linha, o mesmo volume nos 12 meses; embaixo, a diferença em lojistas contra o mês anterior. À direita, acessaram, ofertaram, compraram e, deles, quantos são novos e reativados. Uma loja conta em todo comitente cujo anúncio abriu: os cartões não somam o total. Clicar filtra a aba pelo comitente.'],
+['Funil de ativação', 'Os novos cadastros do mês, etapa por etapa: cadastrados, aprovados (a situação de loja operante), abriram anúncio, deram lance e compraram nos eventos do mês. À direita, o percentual sobre os cadastrados; entre as faixas, a passagem de uma etapa para a seguinte.'],
+['Novos e reativados por região', 'Os novos cadastros e os reativados do mês pela UF do endereço do cadastro da loja. Uma barra por região, um pedaço por UF; o balão separa novos e reativados e diz quantos acessaram, ofertaram e compraram. Sem UF válida no cadastro: Não identificada.'],
+['Acessos únicos por dia e por hora', 'Lojas distintas que abriram anúncio nos eventos do recorte em cada dia do mês, e em cada hora do dia ao longo do mês (hora de Brasília). A linha é o total de lojistas, no eixo da direita; as barras, os novos cadastros e os reativados do mês entre eles. Clicar num dia do gráfico por dia mostra nas horas só aquele dia; clicar de novo volta ao mês inteiro.'],
+['Velocidade de ativação', 'Os novos cadastros de cada um dos 12 meses e em que faixa de dias, contada do cadastro, a loja abriu o primeiro anúncio, deu o primeiro lance e fez a primeira compra — em qualquer evento, não só nos do painel. As faixas são exclusivas. Asterisco: a coorte ainda não completou a faixa, o número só pode subir. Não muda com comitente, evento, datas nem situação.'],
+['Média de ofertas por anúncio', 'Por mês, os veículos dos eventos do recorte (os do Mensal, cada um uma vez no mês), os vendidos e os lances por veículo: todos os lances dados no mês nos eventos do recorte, divididos pelos veículos.'],
+['Lojistas por consultor', 'Na aba Clientes, os lojistas de cada consultor da carteira comercial (a planilha da área comercial no SharePoint, pelo CNPJ da loja) que abriram anúncio, deram lance e compraram nos eventos do mês, com os mesmos filtros e o botão Clientes. Fora da carteira: loja sem consultor. Clicar num consultor (ou escolher Consultor na gaveta) recorta a rosca da carteira, os três gráficos de novos vs recorrentes e o ranking de lojistas; clicar de novo solta.'],
+['Carteira com acesso', 'O % das lojas da carteira (do consultor escolhido, ou de todas) que abriram anúncio nos eventos do recorte no mês de referência. O total é toda loja da carteira nos canais do painel, com ou sem ação nos 12 meses (o Whitelabel da gaveta recorta o canal da loja). Não segue o botão Clientes. Fora da carteira não tem total: a rosca mostra um traço.'],
+['Ranking de lojistas', 'Na aba Clientes, cada loja que abriu anúncio, deu lance ou comprou nos eventos do mês de referência, com os filtros da aba, o botão Clientes e o consultor escolhido. A posição (#) é pelo valor comprado, depois compras, lances e dias com acesso. Clique no título de uma coluna para ordenar por ela; clique de novo para inverter. Cliente: novo cadastro ou reativado no mês (traço para as demais). Dias com acesso: dias do mês em que a loja abriu algum anúncio. Lances, compras e valor comprado: nos eventos do recorte.'],
+['Novos vs recorrentes', 'Por mês, os lojistas que abriram anúncio, deram lance e compraram, separados em novos (a primeira vez na vida foi naquele mês) e recorrentes (já tinham feito antes). É outro "novo" que o do novo cadastro. O primeiro anúncio aberto só enxerga a partir de 31/08/2025.']
 ];
 const TEXTO_AVISO = {
 evento_fim_antes: 'evento(s) com fim antes do início das ofertas',
@@ -1543,9 +2003,496 @@ veiculo_sem_categoria: 'veículo(s) com categoria fora da lista — contam como 
 mes_sem_categoria: 'linha(s) do mensal com categoria fora da lista — contam como Não informada',
 mes_status_fora: 'veículo(s)-mês do mensal com status fora do domínio conhecido — contam em Não vendidos, como "outros"',
 mes_par_sem_veiculo: 'veículo(s) da tabela do mensal fora da consulta de veículos — ficam fora da tabela',
-mes_par_difere: 'evento(s)-mês com a tabela de veículos do mensal diferente do cartão (as consultas rodam em momentos diferentes)'
+mes_par_difere: 'evento(s)-mês com a tabela de veículos do mensal diferente do cartão (as consultas rodam em momentos diferentes)',
+cli_loja_repetida: 'loja(s) repetida(s) na consulta de lojas da aba Clientes — vale a primeira'
 };
-return [{ json: { GLOSSARIO_TXT: GLOSSARIO_TXT, TEXTO_AVISO: TEXTO_AVISO } }];
+function calculaCli(D, F) {
+F = F || {};
+const M = D.mes;
+const C = M.cli;
+const N = M.meses.length;
+const vazio = (x) => x === undefined || x === null || x === '';
+const ref = vazio(F.mes) ? N - 1 : Number(F.mes);
+const comit = vazio(F.comit) ? -1 : Number(F.comit);
+const ev = vazio(F.ev) ? -1 : Number(F.ev);
+const wl = vazio(F.wl) ? 0 : Number(F.wl);
+const grupo = vazio(F.grupo) ? 'todos' : String(F.grupo);
+const resp = vazio(F.resp) ? '' : String(F.resp);
+const diaSel = vazio(F.dia) ? -1 : Number(F.dia);
+const E = M.eventos;
+const DIA = 86400000;
+const U0 = Date.UTC(Number(C.dia0.slice(0, 4)), Number(C.dia0.slice(5, 7)) - 1, Number(C.dia0.slice(8, 10)));
+const diaDe = (a, mm, d) => Math.round((Date.UTC(a, mm - 1, d) - U0) / DIA);
+const INI = M.meses.map((r) => diaDe(Number(r.slice(0, 4)), Number(r.slice(5, 7)), 1));
+const ult = M.meses[N - 1];
+INI.push(diaDe(Number(ult.slice(0, 4)), Number(ult.slice(5, 7)) + 1, 1));
+const HOJE = diaDe(Number(D.agora.slice(0, 4)), Number(D.agora.slice(5, 7)), Number(D.agora.slice(8, 10)));
+const mesDoDia = (d) => {
+if (d === null || d < INI[0]) return -1;
+for (let m = 0; m < N; m++) if (d < INI[m + 1]) return m;
+return N;
+};
+const base = Number(C.base);
+const desloc = (Number(M.meses[0].slice(0, 4)) * 12 + Number(M.meses[0].slice(5, 7))) - (Math.floor(base / 100) * 12 + base % 100);
+if (!M._cli) {
+const NL = C.lojas.length;
+const L = { wl: [], cad: [], sit: [], uf: [], novoM: [], reat: [], faM: [], foM: [], fcM: [], resp: [], pnl: [] };
+const b = (x) => (x === '' || x === undefined ? null : parseInt(x, 36));
+for (let l = 0; l < NL; l++) {
+const q = String(C.lojas[l] || '').split('.');
+if (q.length < 8) {
+L.wl.push(0); L.cad.push(null); L.sit.push(0); L.uf.push(''); L.novoM.push(-9); L.reat.push(0);
+L.faM.push(-9); L.foM.push(-9); L.fcM.push(-9); L.resp.push(-1); L.pnl.push(false);
+continue;
+}
+const w = Number(q[0]) || 0;
+const cad = b(q[1]);
+const am = b(q[4]) || 0;
+const doPainel = M.wls.indexOf(w) >= 0;
+const cadM = cad === null ? -1 : mesDoDia(cad);
+let reat = 0;
+for (let m = 0; m < N; m++) {
+const k = m + desloc;
+const voltou = ((am >>> k) & 1) === 1 && ((am >>> (k - 6)) & 63) === 0;
+if (doPainel && voltou && (cad === null || cad < INI[m])) reat |= 1 << m;
+}
+L.wl.push(w); L.cad.push(cad); L.sit.push(Number(q[2]) || 0); L.uf.push(q[3] || '');
+L.novoM.push(doPainel && cadM >= 0 && cadM < N ? cadM : -9);
+L.reat.push(reat);
+L.resp.push(q[8] === undefined || q[8] === '' ? -1 : Number(q[8]));
+L.pnl.push(doPainel);
+[['faM', 5], ['foM', 6], ['fcM', 7]].forEach((p) => { const d = b(q[p[1]]); L[p[0]].push(d === null ? -9 : mesDoDia(d)); });
+}
+const loj = M.lojd.map((lst) => lst.map((x) => {
+const a = [];
+const hh = [];
+String(x[2]).split(',').forEach((t) => {
+if (!t) return;
+const q = t.split('.');
+a.push(parseInt(q[0], 36), parseInt(q[1] || '0', 36), hh.length);
+String(q[2] || '').split('-').forEach((h) => { if (h) hh.push(parseInt(h, 36)); });
+for (let j = 3; j < 8; j++) a.push(parseInt(q[j] || '0', 36));
+});
+return [x[0], x[1], a, hh];
+}));
+M._cli = { L: L, loj: loj };
+}
+const L = M._cli.L;
+const LOJ = M._cli.loj;
+const evBase = E.map((e) => evPassaF(e, F));
+const evOk = E.map((e, i) => evBase[i] && (ev < 0 || i === ev));
+const wlOk = (l) => !wl || L.wl[l] === wl;
+const ehNovo = (l, m) => L.novoM[l] === m && wlOk(l);
+const ehReat = (l, m) => ((L.reat[l] >>> m) & 1) === 1 && wlOk(l);
+const noGrupo = (l, m) => grupo === 'todos' || (grupo === 'novos' ? ehNovo(l, m) : ehReat(l, m));
+const respOk = (l) => resp === '' || (resp === 'nd' ? L.resp[l] < 0 : L.resp[l] === Number(resp));
+const junta = (m, pega) => {
+const u = {};
+LOJ[m].forEach((x) => {
+if (!evOk[x[0]] || !pega(x[1])) return;
+const a = x[2];
+const hh = x[3];
+for (let j = 0; j < a.length; j += 8) {
+const o = u[a[j]] || (u[a[j]] = [0, null, 0, 0, 0, 0, 0]);
+const mac = a[j + 1];
+if (mac) {
+if (!o[1]) { o[1] = []; for (let d = 0; d < 31; d++) o[1].push(0); }
+let k = a[j + 2];
+for (let d = 0; d < 31; d++) if (((mac >>> d) & 1) === 1) o[1][d] |= hh[k++] || 0;
+}
+o[0] |= mac; o[2] |= a[j + 3]; o[3] |= a[j + 4];
+o[4] += a[j + 5]; o[5] += a[j + 6]; o[6] += a[j + 7];
+}
+});
+return u;
+};
+const conta = (u, m, comGrupo, pega) => {
+const r = { ac: 0, of: 0, co: 0, lances: 0, compras: 0, valor: 0, nov: 0, rea: 0, ac1: 0, of1: 0, co1: 0 };
+Object.keys(u).forEach((k) => {
+const l = Number(k);
+if (comGrupo && !noGrupo(l, m)) return;
+if (pega && !pega(l)) return;
+const o = u[k];
+if (o[0]) { r.ac++; if (ehNovo(l, m)) r.nov++; if (ehReat(l, m)) r.rea++; if (L.faM[l] === m) r.ac1++; }
+if (o[2]) { r.of++; if (L.foM[l] === m) r.of1++; }
+if (o[3]) { r.co++; if (L.fcM[l] === m) r.co1++; }
+r.lances += o[4]; r.compras += o[5]; r.valor += o[6];
+});
+return r;
+};
+const doComit = (c) => comit < 0 || c === comit;
+const UNI = [];
+const meses = [];
+const total = [];
+const mesesR = [];
+const Rm = calculaMes(D, F);
+for (let m = 0; m < N; m++) {
+const u = junta(m, doComit);
+UNI.push(u);
+const r = conta(u, m, true);
+const todos = conta(u, m, false);
+r.lances_todos = todos.lances;
+r.veiculos = Rm.meses[m].veiculos;
+r.vendidos = Rm.meses[m].vendidos;
+meses.push(r);
+mesesR.push(resp === '' ? r : conta(u, m, true, respOk));
+total.push(comit < 0 ? r : conta(junta(m, () => true), m, true));
+}
+const u = UNI[ref];
+const tem = (l, i) => !!(u[l] && u[l][i]);
+const kpi = { novos: 0, aprovados: 0, n_ac: 0, n_of: 0, n_co: 0, reat: 0, r_ac: 0, r_of: 0, r_co: 0,
+nr_of: 0, nr_co: 0, nr_lances: 0, nr_compras: 0, nr_valor: 0 };
+const REGIAO = { SP: 'Sudeste', MG: 'Sudeste', RJ: 'Sudeste', ES: 'Sudeste', PR: 'Sul', SC: 'Sul', RS: 'Sul',
+BA: 'Nordeste', PE: 'Nordeste', CE: 'Nordeste', MA: 'Nordeste', PB: 'Nordeste', RN: 'Nordeste', AL: 'Nordeste', PI: 'Nordeste', SE: 'Nordeste',
+GO: 'Centro-Oeste', MT: 'Centro-Oeste', MS: 'Centro-Oeste', DF: 'Centro-Oeste',
+PA: 'Norte', AM: 'Norte', TO: 'Norte', RO: 'Norte', AP: 'Norte', AC: 'Norte', RR: 'Norte' };
+const reg = {};
+for (let l = 0; l < L.wl.length; l++) {
+const nv = ehNovo(l, ref);
+const rt = ehReat(l, ref);
+if (!nv && !rt) continue;
+const ac = tem(l, 0);
+const of = tem(l, 2);
+const co = tem(l, 3);
+if (nv) {
+kpi.novos++; if (L.sit[l] === 3) kpi.aprovados++;
+if (ac) kpi.n_ac++; if (of) kpi.n_of++; if (co) kpi.n_co++;
+} else {
+kpi.reat++;
+if (ac) kpi.r_ac++; if (of) kpi.r_of++; if (co) kpi.r_co++;
+}
+if (of) kpi.nr_of++;
+if (co) kpi.nr_co++;
+if (u[l]) { kpi.nr_lances += u[l][4]; kpi.nr_compras += u[l][5]; kpi.nr_valor += u[l][6]; }
+if ((grupo === 'novos' && !nv) || (grupo === 'reat' && !rt)) continue;
+const uf = L.uf[l] || '';
+const rg = REGIAO[uf] || 'Não identificada';
+const g = reg[rg] || (reg[rg] = { reg: rg, t: 0, ufs: {} });
+const x = g.ufs[uf || '—'] || (g.ufs[uf || '—'] = { uf: uf || '—', n: 0, r: 0, ac: 0, of: 0, co: 0 });
+g.t++;
+if (nv) x.n++; else x.r++;
+if (ac) x.ac++; if (of) x.of++; if (co) x.co++;
+}
+const regioes = Object.keys(reg).map((k) => {
+const g = reg[k];
+return { reg: g.reg, t: g.t, ufs: Object.keys(g.ufs).map((q) => g.ufs[q]).sort((a, b) => (b.n + b.r) - (a.n + a.r) || (a.uf < b.uf ? -1 : 1)) };
+}).sort((a, b) => (a.reg === 'Não identificada') - (b.reg === 'Não identificada') || b.t - a.t);
+const funil = [['Cadastrados', kpi.novos], ['Aprovados', kpi.aprovados], ['Acessaram', kpi.n_ac], ['Ofertaram', kpi.n_of], ['Compraram', kpi.n_co]];
+const nDias = Number(String(M.ult[ref] || '').slice(8, 10)) || 0;
+const dias = [];
+for (let k = 0; k < nDias; k++) dias.push({ k: k, tot: 0, nov: 0, rea: 0 });
+const horas = [];
+for (let h = 0; h < 24; h++) horas.push({ h: h, tot: 0, nov: 0, rea: 0 });
+Object.keys(u).forEach((k) => {
+const l = Number(k);
+const o = u[k];
+if (!o[0]) return;
+const nv = ehNovo(l, ref) && grupo !== 'reat';
+const rt = ehReat(l, ref) && grupo !== 'novos';
+for (let d = 0; d < nDias; d++) {
+if (((o[0] >>> d) & 1) === 0) continue;
+dias[d].tot++; if (nv) dias[d].nov++; if (rt) dias[d].rea++;
+}
+let hm = 0;
+if (diaSel >= 0) hm = o[1] ? o[1][diaSel] : 0;
+else if (o[1]) o[1].forEach((x) => { hm |= x; });
+for (let h = 0; h < 24; h++) {
+if (((hm >>> h) & 1) === 0) continue;
+horas[h].tot++; if (nv) horas[h].nov++; if (rt) horas[h].rea++;
+}
+});
+const porC = {};
+for (let m = 0; m <= ref; m++) {
+const linhasC = {};
+LOJ[m].forEach((x) => { if (x[1] >= 0 && evOk[x[0]]) (linhasC[x[1]] = linhasC[x[1]] || []).push(x); });
+Object.keys(linhasC).forEach((c) => {
+const uc = {};
+linhasC[c].forEach((x) => {
+const a = x[2];
+for (let j = 0; j < a.length; j += 8) {
+const o = uc[a[j]] || (uc[a[j]] = [0, null, 0, 0, 0, 0, 0]);
+o[0] |= a[j + 1]; o[2] |= a[j + 3]; o[3] |= a[j + 4]; o[6] += a[j + 7];
+}
+});
+(porC[c] = porC[c] || [])[m] = conta(uc, m, true);
+});
+}
+const porComit = Object.keys(porC).map(Number).filter((c) => {
+const r = porC[c][ref];
+return r && (r.ac || r.of || r.co);
+}).map((c) => {
+let eventos = 0;
+E.forEach((e, i) => { if (evOk[i] && e[3] <= ref && e[4] >= ref && e[6].indexOf(c) >= 0) eventos++; });
+const hist = [];
+for (let j = 11; j >= 0; j--) {
+const m = ref - j;
+hist.push(m < 0 ? null : Object.assign({ m: m }, porC[c][m] || conta({}, m, true)));
+}
+return Object.assign({ comit: c, eventos: eventos, hist: hist }, porC[c][ref]);
+});
+const LIM = [30, 60, 90, 180];
+const coorte = M.meses.map((r, m) => ({ m: m, cad: 0, f: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+inc: LIM.map((x) => HOJE - (Math.min(INI[m + 1], HOJE + 1) - 1) < x) }));
+for (let l = 0; l < L.wl.length; l++) {
+const m = L.novoM[l];
+if (m < 0 || m >= N || !wlOk(l)) continue;
+const g = coorte[m];
+g.cad++;
+const q = String(C.lojas[l]).split('.');
+[5, 6, 7].forEach((p, i) => {
+if (q[p] === '' || q[p] === undefined) return;
+const dd = parseInt(q[p], 36) - L.cad[l];
+const fx = dd <= 30 ? 0 : dd <= 60 ? 1 : dd <= 90 ? 2 : dd <= 180 ? 3 : -1;
+if (fx >= 0) g.f[i][fx]++;
+});
+}
+const NC = (D.consultores || []).length;
+const consult = [];
+for (let i = 0; i <= NC; i++) consult.push({ r: i < NC ? i : -1, ac: 0, of: 0, co: 0, cart: 0, cart_ac: 0 });
+const ci = (l) => (L.resp[l] >= 0 && L.resp[l] < NC ? L.resp[l] : NC);
+Object.keys(u).forEach((k) => {
+const l = Number(k);
+if (!noGrupo(l, ref)) return;
+const o = u[k];
+const c = consult[ci(l)];
+if (o[0]) c.ac++;
+if (o[2]) c.of++;
+if (o[3]) c.co++;
+});
+for (let l = 0; l < L.wl.length; l++) {
+if (L.resp[l] < 0 || L.resp[l] >= NC || !L.pnl[l] || !wlOk(l)) continue;
+const c = consult[L.resp[l]];
+c.cart++;
+if (u[l] && u[l][0]) c.cart_ac++;
+}
+const ranking = [];
+Object.keys(u).forEach((k) => {
+const l = Number(k);
+const o = u[k];
+if (!(o[0] || o[2] || o[3]) || !noGrupo(l, ref) || !respOk(l)) return;
+let dias = 0;
+for (let d = 0; d < 31; d++) if (((o[0] >>> d) & 1) === 1) dias++;
+ranking.push({ l: l, wl: L.wl[l], uf: L.uf[l], resp: L.resp[l], tipo: ehNovo(l, ref) ? 'n' : ehReat(l, ref) ? 'r' : '',
+dias: dias, lances: o[4], compras: o[5], valor: o[6] });
+});
+ranking.sort((a, b) => b.valor - a.valor || b.compras - a.compras || b.lances - a.lances || b.dias - a.dias || a.l - b.l);
+ranking.forEach((x, i) => { x.pos = i + 1; });
+return { ref: ref, dia: diaSel >= 0 && diaSel < nDias ? diaSel : -1, kpi: kpi, funil: funil, regioes: regioes, dias: dias, horas: horas, meses: meses, total: total,
+meses_r: mesesR, consult: consult, ranking: ranking, por_comit: porComit, coorte: coorte, dias_acesso: M.dias_acesso };
+}
+const chip = (k) => '<span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONE[k] + '</svg></span>';
+const kpiCard = (ic, rot, idVal, meio, pe, idRot) =>
+'<article class="cartao"><div class="cartao-topo">' + chip(ic) + '<span class="kpi-rot"' + (idRot ? ' id="' + idRot + '"' : '') + '>' + rot + '</span></div>' +
+(meio.indexOf('id="' + idVal + '-meta"') >= 0 ? '<div class="kpi-duo"><p class="kpi-val num" id="' + idVal + '">—</p>' +
+'<p class="kpi-val num kpi-meta" id="' + idVal + '-mv" hidden></p></div>' : '<p class="kpi-val num" id="' + idVal + '">—</p>') + meio +
+'<dl class="kpi-pe">' + pe.map((p) => '<div><dt>' + p[0] + '</dt><dd class="num" id="' + p[1] + '">—</dd></div>').join('') +
+'</dl></article>';
+const meioPc = (idTxt, idBar, idMeta) => '<div class="kpi-pc">' + (idMeta ? '<div class="kpi-linha">' : '') +
+'<span class="txt num" id="' + idTxt + '">—</span>' +
+(idMeta ? '<span class="meta-txt" id="' + idMeta + '" hidden></span></div>' : '') + '<span id="' + idBar + '"></span></div>';
+const topoCartao = (ic, titulo, idN, extra) => '<div class="cartao-topo">' + chip(ic) + '<h2>' + titulo + '</h2>' +
+'<span class="dir">' + (extra || '') + '<span class="tag" id="' + idN + '">—</span></span></div>';
+const seg = (id, rot, opcoes, ativo) => '<span class="seg" id="' + id + '" role="group" aria-label="' + rot + '">' +
+opcoes.map((o) => '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (o[0] === ativo) + '">' + o[1] + '</button>').join('') +
+'</span>';
+const filtro = (id, rotulo) => '<div class="fg"><label for="' + id + '">' + rotulo + '</label>' +
+'<select class="ctrl" id="' + id + '"></select></div>';
+const data = (id, rotulo) => '<div class="fg"><label for="' + id + '">' + rotulo + '</label>' +
+'<input class="ctrl" type="date" id="' + id + '"></div>';
+const CORPO =
+'<header class="topo"><div class="topo-in">' +
+'<span class="marca"><img class="logo logo-extensa" id="logo" src="" alt="Cars2You">' +
+'<img class="logo logo-curta" id="logo-curta" src="" alt="Cars2You"></span>' +
+'<div class="topo-tit"><h1>Painel de Eventos</h1></div>' +
+'<div class="topo-acoes"><span class="grupo-ind">' +
+seg('seg-aba', 'Aba', [['mes', 'Eventos'], ['cli', 'Clientes']], 'mes') + '</span>' +
+'</div></div></header><div id="dica-g" hidden></div><div id="dica-lk" hidden></div>' +
+'<button id="aba" class="aba" type="button" aria-expanded="false" aria-controls="gaveta">' +
+'<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.filtros + '</svg><span class="rot">Filtros</span>' +
+'<span class="n" id="aba-n" hidden></span></button>' +
+'<div id="veu" class="veu" hidden></div>' +
+'<aside id="gaveta" class="gaveta" aria-label="Filtros"><div class="cartao">' +
+'<div class="cartao-topo">' + chip('filtros') + '<h2>Filtros</h2>' +
+'<button id="fecha" class="fechar" type="button" aria-label="Fechar filtros">×</button></div>' +
+'<div class="filtros" id="fil-dia" hidden>' +
+filtro('f-wl', 'Whitelabel') +
+filtro('f-comit', 'Comitente') +
+filtro('f-cat', 'Categoria') +
+filtro('f-ev', 'Evento') +
+filtro('f-resp', 'Responsável da carteira comercial') +
+'<div class="fg2">' + filtro('f-de', 'Data: de') + filtro('f-ate', 'até') + '</div>' +
+'<p class="nota"><b>Whitelabel</b>, <b>comitente</b> e <b>evento</b> recortam os veículos, e tudo que nasce deles acompanha. ' +
+'<b>Responsável</b> recorta as lojas: os cartões e as barras de veículos não mudam com ele. ' +
+'<b>Data</b> escolhe os dias dos gráficos e da tabela; os cartões mostram o dia do Até.</p>' +
+'</div>' +
+'<div class="filtros" id="fil-mes">' +
+filtro('f-m-wl', 'Whitelabel') +
+filtro('f-m-comit', 'Comitente') +
+filtro('f-m-cat', 'Categoria') +
+filtro('f-m-mes', 'Mês de referência') +
+filtro('f-m-ev', 'Evento') +
+filtro('f-m-resp', 'Consultor (carteira comercial)') +
+'<div class="fg2">' + data('f-m-ini-de', 'Início do evento: de') + data('f-m-ini-ate', 'até') + '</div>' +
+'<div class="fg2">' + data('f-m-fim-de', 'Fim do evento: de') + data('f-m-fim-ate', 'até') + '</div>' +
+'<p class="nota"><b>Whitelabel</b> e as <b>datas</b>, com a situação escolhida no topo (Ativos, Finalizados ou Todos), escolhem os eventos: cada veículo conta pelo evento mais recente dele no mês. ' +
+'<b>Evento</b> mostra os veículos do evento escolhido. <b>Comitente</b> e <b>categoria</b> recortam os veículos. <b>Mês de referência</b> escolhe o mês dos cartões, ' +
+'das tabelas e dos gráficos dia a dia. Finalizado = o sistema encerrou o evento e o fim já passou.</p>' +
+'</div>' +
+'<div class="filtros"><div class="fg"><button class="ctrl" id="limpar" type="button">Limpar filtros</button></div></div>' +
+'</div></aside>' +
+'<main class="area">' +
+'<div class="barra-ind"><span class="grupo-ind" id="g-kpi"><span class="rot-ind" id="seg-kpi-rot">Indicador</span>' +
+seg('seg-kpi', 'Indicador', [['acesso', 'Com acesso'], ['oferta', 'Com oferta'], ['venda', 'Vendidos']], 'venda') + '</span>' +
+'<span class="grupo-ind" id="g-kpi-c" hidden><span class="rot-ind">Indicador</span>' +
+seg('seg-kpi-c', 'Indicador dos clientes', [['acesso', 'Acessaram'], ['oferta', 'Ofertaram'], ['compra', 'Compraram']], 'acesso') + '</span>' +
+'<span class="grupo-ind"><span class="rot-ind">Eventos</span>' +
+seg('seg-sit', 'Situação dos eventos', [['at', 'Ativos'], ['fin', 'Finalizados'], ['', 'Todos']], '') + '</span>' +
+'<span class="grupo-ind" id="g-modo"><span class="rot-ind" id="seg-modo-rot">Veículos</span>' +
+seg('seg-modo', 'Veículos', [['todos', 'Todos'], ['novos', 'Novos']], 'todos') + '</span>' +
+'<span class="grupo-ind" id="g-cli" hidden><span class="rot-ind">Clientes</span>' +
+seg('seg-cli', 'Clientes', [['todos', 'Todos'], ['novos', 'Novos'], ['reat', 'Reativados']], 'todos') + '</span>' +
+'<span class="grupo-ind canto-tema">' +
+'<button class="ctrl so-icone" id="b-tema" type="button" aria-label="Mudar o tema"></button></span></div>' +
+'<div id="v-dia" hidden>' +
+'<section class="g4 g5" aria-label="Eventos ativos no dia">' +
+kpiCard('evento', 'Eventos ativos hoje', 'k-ev', '<div class="kpi-pc"><span class="txt" id="k-ev-dia">—</span></div>',
+[['Veículos', 'k-ev-veic'], ['Comitentes', 'k-ev-com']], 'k-ev-rot') +
+kpiCard('oferta', 'Com oferta', 'k-co', meioPc('k-co-pc', 'k-co-bar', 'k-co-meta'),
+[['Abertos', 'k-co-ab'], ['Em análise', 'k-co-an'], ['Encerrados', 'k-co-en']]) +
+kpiCard('alvo', 'VMV atingido', 'k-vm', meioPc('k-vm-pc', 'k-vm-bar'),
+[['Abertos', 'k-vm-ab'], ['Em análise', 'k-vm-an'], ['Encerrados', 'k-vm-en']]) +
+kpiCard('vendido', 'Vendidos', 'k-vd', meioPc('k-vd-pc', 'k-vd-bar', 'k-vd-meta'),
+[['Aguardando pgto.', 'k-vd-ag'], ['Vendido', 'k-vd-vd'], ['Valor', 'k-vd-rs']]) +
+kpiCard('removido', 'Removidos', 'k-rm', meioPc('k-rm-pc', 'k-rm-bar'),
+[['Cancelados', 'k-rm-can'], ['Suspensos', 'k-rm-sus']]) +
+'</section>' +
+'<section class="comitentes" aria-labelledby="comit-rot">' +
+'<div class="barra-comit"><span class="rot-comit" id="comit-rot">Comitentes com evento ativo hoje</span>' +
+'<span class="nota-comit" id="comit-nota"></span></div>' +
+'<div class="g-comit" id="g-comit"></div></section>' +
+'<details class="cartao gloss lista-ev" id="dobra-ev"><summary class="cartao-topo">' + chip('evento') + '<h2 id="ev-rot">Eventos ativos hoje</h2>' +
+'<span class="dir"><span class="dim clique">clique numa linha para filtrar</span><span class="tag" id="n-evlista">—</span>' +
+'<span class="seta" aria-hidden="true">▾</span></span></summary>' +
+'<div class="rolo-ev"><div class="lin cab" id="cab-ev"></div><div id="g-ev"></div></div></details>' +
+'<article class="cartao">' + topoCartao('grafico', 'Veículos ativos por dia', 'n-ativos') +
+'<div class="legenda"><span id="leg-a"><span class="amostra serie-b"></span>Já em evento</span>' +
+'<span><span class="amostra serie-a"></span>Novos no dia</span>' +
+'<span><span class="amostra traco linha-kpi"></span><span id="leg-linha">% com oferta</span> (eixo da direita)</span>' +
+'<span id="leg-meta" hidden><span class="amostra traco linha-meta"></span>Meta</span></div>' +
+'<div class="caixa-g" id="g-ativos" data-rot="Veículos ativos por dia, já em evento e novos, com o percentual do indicador escolhido"></div></article>' +
+'<article class="cartao">' + topoCartao('pessoa', 'Lojistas por dia', 'n-lojistas') +
+'<div class="legenda">' +
+'<span><span class="amostra traco s-ac"></span>Acessaram</span>' +
+'<span><span class="amostra traco s-of"></span>Ofertaram</span>' +
+'<span><span class="amostra traco s-co"></span>Compraram</span></div>' +
+'<div class="caixa-g" id="g-lojistas" data-rot="Lojas distintas por dia que acessaram, ofertaram e compraram"></div>' +
+'<div class="tot" id="tot-lojistas"></div></article>' +
+'<section class="cartao">' + topoCartao('lista', 'Veículos', 'n-veic',
+'<input class="ctrl busca" id="busca" type="search" placeholder="Buscar veículo, evento ou comitente" aria-label="Buscar veículo, evento ou comitente">') +
+'<div class="rolo alto"><table class="dens"><thead><tr id="th-veic"></tr></thead><tbody id="tb-veic"></tbody></table></div>' +
+'<button class="ctrl mais" id="mais-veic" type="button" hidden></button></section>' +
+'</div>' +
+'<div id="v-mes">' +
+'<section class="g4 g6" aria-label="Eventos e status no mês">' +
+kpiCard('evento', 'Eventos no mês', 'km-ev', '<div class="kpi-pc"><span class="txt" id="km-ev-mes">—</span></div>',
+[['Veículos', 'km-ev-veic'], ['Comitentes', 'km-ev-com']], 'km-ev-rot') +
+kpiCard('veiculo', 'Ativos', 'km-at', meioPc('km-at-pc', 'km-at-bar'), []) +
+kpiCard('relogio', 'Em análise', 'km-an', meioPc('km-an-pc', 'km-an-bar'),
+[['Comprador', 'km-an-comp'], ['Vendedor', 'km-an-vend']]) +
+kpiCard('vendido', 'Vendidos', 'km-vd', meioPc('km-vd-pc', 'km-vd-bar', 'km-vd-meta'),
+[['Aguardando pgto.', 'km-vd-ag'], ['Vendido', 'km-vd-vd']]) +
+kpiCard('oferta', 'Valor vendido', 'km-vr', '<div class="kpi-pc"><span class="txt num" id="km-vr-pc">—</span></div>',
+[['Diferença', 'km-vr-dif']]) +
+kpiCard('naovendido', 'Não vendidos', 'km-nv', meioPc('km-nv-pc', 'km-nv-bar'),
+[['Sem ofertas', 'km-nv-sem'], ['Rejeitados', 'km-nv-rej'], ['Venda cancelada', 'km-nv-vc'], ['Outros', 'km-nv-out']]) +
+'</section>' +
+'<section class="comitentes" aria-labelledby="comit-rot-m">' +
+'<div class="barra-comit"><span class="rot-comit" id="comit-rot-m">Comitentes com evento no mês</span>' +
+'<span class="nota-comit" id="comit-nota-m"></span></div>' +
+'<div class="g-comit" id="g-comit-m"></div></section>' +
+'<details class="cartao gloss lista-ev" id="dobra-ev-m"><summary class="cartao-topo">' + chip('evento') + '<h2 id="ev-rot-m">Eventos no mês</h2>' +
+'<span class="dir"><span class="tag tag-aj" id="aj-m" hidden></span><span class="dim clique">clique numa linha para filtrar</span><span class="tag" id="n-evlista-m">—</span>' +
+'<span class="seta" aria-hidden="true">▾</span></span></summary>' +
+'<div class="rolo-ev"><div class="lin lin-m cab" id="cab-ev-m"></div><div id="g-ev-m"></div></div></details>' +
+'<article class="cartao">' + topoCartao('grafico', '<span id="tit-at-m">Veículos ativos por mês</span>', 'n-ativos-m',
+seg('seg-vis-at', 'Escala do gráfico', [['mes', '12 meses'], ['dia', 'Dias do mês']], 'mes')) +
+'<div class="legenda"><span id="leg-a-m"><span class="amostra serie-b"></span>Já em evento antes</span>' +
+'<span id="leg-b-m"><span class="amostra serie-a"></span>Novos no mês</span>' +
+'<span><span class="amostra traco linha-kpi"></span><span id="leg-linha-m">% com oferta</span> (eixo da direita)</span>' +
+'<span id="leg-meta-m" hidden><span class="amostra traco linha-meta"></span>Meta</span></div>' +
+'<div class="caixa-g" id="g-ativos-m" data-rot="Veículos ativos por mês, já em evento e novos, com o percentual do indicador escolhido"></div>' +
+'<p class="nota-ac" id="nota-ac-m" hidden></p></article>' +
+'<article class="cartao">' + topoCartao('pessoa', '<span id="tit-lj-m">Lojistas por mês</span>', 'n-lojistas-m',
+seg('seg-vis-lj', 'Escala do gráfico', [['mes', '12 meses'], ['dia', 'Dias do mês']], 'mes')) +
+'<div class="legenda">' +
+'<span><span class="amostra traco s-ac"></span>Acessaram</span>' +
+'<span><span class="amostra traco s-of"></span>Ofertaram</span>' +
+'<span><span class="amostra traco s-co"></span>Compraram</span></div>' +
+'<div class="caixa-g" id="g-lojistas-m" data-rot="Lojas distintas por mês que acessaram, ofertaram e compraram"></div>' +
+'<div class="tot" id="tot-lojistas-m"></div><p class="nota-ac" id="nota-ac-lm" hidden></p></article>' +
+'<section class="cartao">' + topoCartao('lista', '<span id="tit-veic-m">Veículos</span>', 'n-veic-m',
+'<input class="ctrl busca" id="busca-m" type="search" placeholder="Buscar veículo, evento ou comitente" aria-label="Buscar veículo, evento ou comitente">' +
+'<button class="ctrl" id="exporta-m" type="button" title="Baixa as linhas da tabela (com a busca, na ordem dela) num CSV que abre no Excel">Exportar CSV</button>') +
+'<p class="nota-ac" id="nota-veic-m" hidden></p>' +
+'<div class="rolo alto"><table class="dens"><thead><tr id="th-veic-m"></tr></thead><tbody id="tb-veic-m"></tbody></table></div>' +
+'<button class="ctrl mais" id="mais-veic-m" type="button" hidden></button></section>' +
+'</div>' +
+'<div id="v-cli" hidden>' +
+'<section class="g4" aria-label="Clientes no mês">' +
+kpiCard('pessoa', 'Novos cadastros', 'kc-nov', meioPc('kc-nov-pc', 'kc-nov-bar'),
+[['Acessaram', 'kc-nov-ac'], ['Ofertaram', 'kc-nov-of'], ['Compraram', 'kc-nov-co']]) +
+kpiCard('volta', 'Reativados', 'kc-rea', meioPc('kc-rea-pc', 'kc-rea-bar'),
+[['Acessaram', 'kc-rea-ac'], ['Ofertaram', 'kc-rea-of'], ['Compraram', 'kc-rea-co']]) +
+kpiCard('oferta', 'Ofertaram (novos + reativados)', 'kc-of', meioPc('kc-of-pc', 'kc-of-bar'),
+[['Lances', 'kc-of-l'], ['Lances por lojista', 'kc-of-ll']]) +
+kpiCard('vendido', 'Compraram (novos + reativados)', 'kc-co', meioPc('kc-co-pc', 'kc-co-bar'),
+[['Veículos', 'kc-co-v'], ['Valor comprado', 'kc-co-r']]) +
+'</section>' +
+'<section class="comitentes" aria-labelledby="comit-rot-c">' +
+'<div class="barra-comit"><span class="rot-comit" id="comit-rot-c">Comitentes</span></div>' +
+'<div class="g-comit" id="g-comit-c"></div></section>' +
+'<section class="g2i">' +
+'<article class="cartao c-flex">' + topoCartao('funil', 'Funil de ativação dos novos cadastros', 'n-funil-c') + '<div class="funil-g" id="funil-c"></div></article>' +
+'<article class="cartao c-flex">' + topoCartao('mapa', 'Novos e reativados por região', 'n-reg-c') + '<div class="reg-lista" id="g-reg-c"></div></article>' +
+'</section>' +
+'<article class="cartao">' + topoCartao('grafico', 'Acessos únicos por dia', 'n-dia-c') +
+'<div class="legenda"><span><span class="amostra traco linha-kpi"></span>Total de lojistas (eixo da direita)</span>' +
+'<span><span class="amostra bc-nov"></span>Novos</span><span><span class="amostra bc-rea"></span>Reativados</span></div>' +
+'<div class="caixa-g" id="g-dia-c" data-rot="Lojistas que abriram anúncio por dia: novos e reativados nas barras, o total na linha"></div></article>' +
+'<article class="cartao">' + topoCartao('relogio', 'Acessos por hora', 'n-hora-c') +
+'<div class="legenda"><span><span class="amostra traco linha-kpi"></span>Total de lojistas (eixo da direita)</span>' +
+'<span><span class="amostra bc-nov"></span>Novos</span><span><span class="amostra bc-rea"></span>Reativados</span></div>' +
+'<div class="caixa-g" id="g-hora-c" data-rot="Lojistas que abriram anúncio em cada hora do dia, no mês"></div></article>' +
+'<article class="cartao">' + topoCartao('raio', 'Velocidade de ativação por coorte', 'n-coorte-c') +
+'<div class="coorte" id="coorte-c"></div></article>' +
+'<article class="cartao">' + topoCartao('oferta', 'Média de ofertas por anúncio', 'n-ofan-c') +
+'<div class="legenda"><span><span class="amostra bc-cin"></span>Veículos</span><span><span class="amostra bc-ven"></span>Vendidos</span>' +
+'<span><span class="amostra traco linha-kpi"></span>Lances por veículo (eixo da direita)</span></div>' +
+'<div class="caixa-g" id="g-ofan-c" data-rot="Veículos e vendidos por mês, com os lances por veículo"></div></article>' +
+'<section class="g-cons" id="sec-cons-c">' +
+'<article class="cartao">' + topoCartao('pessoa', 'Lojistas por consultor', 'n-cons-c') +
+'<div class="legenda"><span><span class="amostra s-ac"></span>Acessaram</span><span><span class="amostra s-of"></span>Ofertaram</span>' +
+'<span><span class="amostra s-co"></span>Compraram</span></div>' +
+'<div class="cons-lista" id="g-cons-c"></div></article>' +
+'<article class="cartao c-flex">' + topoCartao('alvo', 'Carteira com acesso', 'n-cart-c') +
+'<p class="cart-quem" id="t-cart-c"></p><div class="cart-g" id="g-cart-c"></div><div class="cart-num" id="v-cart-c"></div></article>' +
+'</section>' +
+'<section class="g3c">' +
+[['g-nr-ac-c', 'Acessos — novos vs recorrentes', 'Novos (1º anúncio)'], ['g-nr-of-c', 'Ofertas — novos vs recorrentes', 'Novos (1º lance)'],
+['g-nr-co-c', 'Compras — novos vs recorrentes', 'Novos (1ª compra)']].map((p) => '<article class="cartao">' + topoCartao('pessoa', p[1], p[0] + '-n') +
+'<div class="legenda"><span><span class="amostra bc-nov"></span>' + p[2] + '</span><span><span class="amostra bc-cin"></span>Recorrentes</span></div>' +
+'<div class="caixa-g" id="' + p[0] + '" data-rot="' + p[1] + ', por mês"></div></article>').join('') +
+'</section>' +
+'<section class="cartao">' + topoCartao('lista', 'Ranking de lojistas', 'n-lj-c') +
+'<div class="rolo alto"><table class="dens"><thead><tr id="th-lj-c"></tr></thead><tbody id="tb-lj-c"></tbody></table></div>' +
+'<button class="ctrl mais" id="mais-lj-c" type="button" hidden></button></section>' +
+'</div>' +
+'<details class="cartao gloss" id="gloss"><summary class="cartao-topo">' + chip('gloss') + '<h2>Glossário</h2>' +
+'<span class="dir"><span class="tag" id="gloss-n">—</span><span class="seta" aria-hidden="true">▾</span></span>' +
+'</summary><dl id="gloss-lista"></dl></details>' +
+'<p class="rodape">Atualizado em <span id="gerado">—</span> · <span id="base"></span></p>' +
+'';
+return [{ json: { GLOSSARIO_TXT: GLOSSARIO_TXT, TEXTO_AVISO: TEXTO_AVISO, CLI: calculaCli.toString(), CORPO: CORPO } }];
 ` }
   }
 });
@@ -1794,7 +2741,7 @@ cols: [['id', 's.id'], ['nome', 's.name']]
 ];
 const MESES = 12;
 const DIAS_MAX_EVENTO = 31;
-const PARTES_LOJD = 3;
+const PARTES_LOJD = 5;
 const PARTES_EVENTOS = 3;
 const MES = [];
 for (let k = MESES - 1; k >= 0; k--) {
@@ -1920,21 +2867,26 @@ const noMes = (col) => col + " >= '" + m.ini + "' AND " + col + " < '" + m.fim +
 const bitDia = (col) => "(1 << (DAY(" + col + ") - 1))";
 const evs = "SELECT e.id, e.finish_date_event AS fim FROM events e WHERE" + EVENTO_MES(m) + " AND MOD(e.id, " + PARTES_LOJD + ") = " + p;
 const base = " FROM (" + evs + ") ev INNER JOIN advertisement_negotiations an ON an.event_id = ev.id AND an.deleted_at IS NULL" +
-" AND " + NAO_REMOVIDO('an.status') + " AND " + NEG_REAL('an');
-const acoes = "SELECT 1 AS t, al.shop_id AS l, ev.id AS eid, " + bitDia('al.created_at') + " AS b" + base +
+" AND " + NAO_REMOVIDO('an.status') + " AND " + NEG_REAL('an') +
+" INNER JOIN advertisements ad ON ad.id = an.advertisement_id";
+const acoes = "SELECT 1 AS t, al.shop_id AS l, ev.id AS eid, ad.shop_id AS c, " + bitDia('al.created_at') + " AS b," +
+" (1 << HOUR(al.created_at)) AS h, 0 AS v" + base +
 " INNER JOIN access_logs al ON al.advertisement_id = an.advertisement_id AND al.event_id = ev.id AND " + ACESSO +
 " AND " + noMes('al.created_at') +
-" UNION ALL SELECT 2, o.buyer_shop_id, ev.id, " + bitDia('o.created_at') + base +
+" UNION ALL SELECT 2, o.buyer_shop_id, ev.id, ad.shop_id, " + bitDia('o.created_at') + ", 0, 0" + base +
 " INNER JOIN offers o ON o.advs_negotiation_id = an.id AND " + LANCE + " AND " + noMes('o.created_at') +
-" UNION ALL SELECT 4, o.buyer_shop_id, ev.id, " + bitDia("GREATEST(o.created_at, '" + m.ini + "')") + base + " AND an.status IN (" + VENDA_IN + ")" +
+" UNION ALL SELECT 4, o.buyer_shop_id, ev.id, ad.shop_id, " + bitDia("GREATEST(o.created_at, '" + m.ini + "')") + ", 0, ROUND(o.price)" + base +
+" AND an.status IN (" + VENDA_IN + ")" +
 " INNER JOIN offers o ON o.id = an.offer_actual_id AND o.buyer_shop_id IS NOT NULL AND " + SEM_TESTE('o.buyer_shop_id') + " AND o.created_at < '" + m.fim + "'" +
 " AND ev.fim < '" + m.fim + "'";
-const pares = "SELECT x.eid, x.l, BIT_OR(IF(x.t = 1, x.b, 0)) AS mac, BIT_OR(IF(x.t = 2, x.b, 0)) AS mof," +
-" BIT_OR(IF(x.t = 4, x.b, 0)) AS mco FROM (" + acoes + ") x GROUP BY x.eid, x.l";
 const b36 = (c) => "LOWER(CONV(" + c + ", 10, 36))";
-const txt = "CONCAT(p.l, '.', " + b36('p.mac') + ", IF(p.mof > 0 OR p.mco > 0, CONCAT('.', " + b36('p.mof') +
-", IF(p.mco > 0, CONCAT('.', " + b36('p.mco') + "), '')), ''))";
-return " FROM (SELECT p.eid, JSON_ARRAYAGG(" + txt + ") AS ls FROM (" + pares + ") p GROUP BY p.eid) g";
+const porDia = "SELECT x.eid, x.c, x.l, x.b, BIT_OR(IF(x.t = 1, x.b, 0)) AS mac, BIT_OR(x.h) AS hd, BIT_OR(IF(x.t = 2, x.b, 0)) AS mof," +
+" BIT_OR(IF(x.t = 4, x.b, 0)) AS mco, SUM(x.t = 2) AS nl, SUM(x.t = 4) AS nc, SUM(x.v) AS vl FROM (" + acoes + ") x GROUP BY x.eid, x.c, x.l, x.b";
+const pares = "SELECT g.eid, g.c, g.l, BIT_OR(g.mac) AS mac, GROUP_CONCAT(IF(g.mac > 0, " + b36('g.hd') + ", NULL) ORDER BY g.b SEPARATOR '-') AS hrs," +
+" BIT_OR(g.mof) AS mof, BIT_OR(g.mco) AS mco, SUM(g.nl) AS nl, SUM(g.nc) AS nc, SUM(g.vl) AS vl FROM (" + porDia + ") g GROUP BY g.eid, g.c, g.l";
+const txt = "CONCAT(p.l, '.', " + b36('p.mac') + ", '.', IFNULL(p.hrs, ''), IF(p.mof > 0 OR p.mco > 0, CONCAT('.', " + b36('p.mof') +
+", '.', " + b36('p.mco') + ", '.', " + b36('p.nl') + ", '.', " + b36('p.nc') + ", '.', " + b36('p.vl') + "), ''))";
+return " FROM (SELECT p.eid, p.c, JSON_ARRAYAGG(" + txt + ") AS ls FROM (" + pares + ") p GROUP BY p.eid, p.c) g";
 };
 TABELAS.push(
 {
@@ -1954,7 +2906,7 @@ nome: 'mes_lojd',
 meses: true,
 partesMes: PARTES_LOJD,
 deMes: deMesLojd,
-cols: [['eid', 'g.eid'], ['ls', 'g.ls']]
+cols: [['eid', 'g.eid'], ['c', 'g.c'], ['ls', 'g.ls']]
 },
 {
 nome: 'mes_eventos',
@@ -2034,6 +2986,55 @@ de: " FROM shops s WHERE s.id IN (SELECT o.buyer_shop_id FROM events e" + NEG_DO
 cols: [['id', 's.id'], ['nome', 's.name']]
 }
 );
+const PARTES_CLI = 12;
+const DIA0 = '2020-01-01';
+const D36 = (col) => "IFNULL(LOWER(CONV(DATEDIFF(" + col + ", '" + DIA0 + "'), 10, 36)), '')";
+const MES_BASE = (() => {
+const a = new Date(Date.UTC(Number(MES[0].ini.slice(0, 4)), Number(MES[0].ini.slice(5, 7)) - 1 - 6, 1));
+return a.getUTCFullYear() * 100 + a.getUTCMonth() + 1;
+})();
+const UF_CASE = "CASE WHEN UPPER(TRIM(sa.state)) IN ('SP','MG','PR','SC','RJ','GO','RS','BA','MT','DF','CE','MS','ES','PE','PA','SE','AM','MA','RN','PB','AL','PI','RO','TO','AP','AC','RR')" +
+" THEN UPPER(TRIM(sa.state)) WHEN UPPER(TRIM(sa.state)) = 'S.P' THEN 'SP'" +
+" WHEN UPPER(TRIM(sa.state)) = 'RIO DE JANEIRO' THEN 'RJ' WHEN UPPER(TRIM(sa.state)) = 'MATO GROSSO DO SUL' THEN 'MS'" +
+" WHEN UPPER(TRIM(sa.state)) LIKE 'ESPIRITO%SANTO%' THEN 'ES' ELSE NULL END";
+const CART_CNPJ = (() => {
+let it = [];
+try { it = $('Ler Carteira').all(); } catch (e) { return []; }
+const j = it.length ? it[0].json : null;
+const c = j ? (j.carteira || j) : null;
+if (!c || !c.cnpj || typeof c.cnpj !== 'object') return [];
+const so = (x) => String(x).split('').filter((ch) => ch >= '0' && ch <= '9').join('');
+const u = {};
+Object.keys(c.cnpj).forEach((k) => { const d = so(k); if (d && d.length <= 14) u[d.padStart(14, '0')] = 1; });
+return Object.keys(u).sort();
+})();
+const CNPJ_DIG = "LPAD(REPLACE(REPLACE(REPLACE(REPLACE(TRIM(s.cnpj), '.', ''), '/', ''), '-', ''), ' ', ''), 14, '0')";
+TABELAS.push({
+nome: 'cli_carteira',
+de: " FROM (SELECT s.id AS id, s.whitelabel_id AS wl, " + CNPJ_DIG + " AS cc FROM shops s WHERE s.deleted_at IS NULL AND s.name NOT LIKE '%teste%'" +
+" AND s.cnpj IS NOT NULL AND " + (CART_CNPJ.length ? CNPJ_DIG + " IN (" + CART_CNPJ.map((x) => "'" + x + "'").join(',') + ")" : "1 = 0") + ") k",
+cols: [['id', 'k.id'], ['wl', 'k.wl'], ['cc', 'k.cc']]
+});
+const CLI_LOJA = "SELECT s.id, s.name AS nome, s.whitelabel_id AS wl, s.created_at AS cad, s.situation AS sit," +
+" (SELECT MIN(" + UF_CASE + ") FROM shop_addresses sa WHERE sa.shop_id = s.id AND sa.deleted_at IS NULL) AS uf," +
+" (SELECT CONCAT(LOWER(CONV(BIT_OR(IF(PERIOD_DIFF(DATE_FORMAT(al.created_at, '%Y%m'), " + MES_BASE + ") >= 0," +
+" 1 << PERIOD_DIFF(DATE_FORMAT(al.created_at, '%Y%m'), " + MES_BASE + "), 0)), 10, 36)), '.'," +
+" IFNULL(LOWER(CONV(MIN(IF(al.advertisement_id IS NOT NULL AND al.event_id IS NOT NULL, DATEDIFF(al.created_at, '" + DIA0 + "'), NULL)), 10, 36)), ''))" +
+" FROM access_logs al WHERE al.shop_id = s.id) AS ma," +
+" (SELECT MIN(o.created_at) FROM offers o WHERE o.buyer_shop_id = s.id AND o.deleted_at IS NULL) AS fo," +
+" (SELECT MIN(o.created_at) FROM offers o INNER JOIN advertisement_negotiations an ON an.id = o.advs_negotiation_id" +
+" AND an.offer_actual_id = o.id AND an.deleted_at IS NULL AND an.status IN (" + VENDA_IN + ") AND " + NEG_REAL('an') +
+" WHERE o.buyer_shop_id = s.id AND o.deleted_at IS NULL) AS fc" +
+" FROM shops s WHERE s.deleted_at IS NULL AND s.name NOT LIKE '%teste%' AND PARTE";
+TABELAS.push({
+nome: 'cli_lojas',
+partes: PARTES_CLI,
+parte: 's.id',
+de: " FROM (SELECT CONCAT_WS('.', LOWER(CONV(x.id, 10, 36)), IFNULL(x.wl, ''), " + D36('x.cad') + ", IFNULL(x.sit, ''), IFNULL(x.uf, '')," +
+" IFNULL(x.ma, '0.'), " + D36('x.fo') + ", " + D36('x.fc') + ") AS t, x.nome AS n" +
+" FROM (" + CLI_LOJA + ") x WHERE x.cad >= '" + MES_PISO + "' OR CONV(SUBSTRING_INDEX(IFNULL(x.ma, '0.'), '.', 1), 36, 10) + 0 >= 64 OR x.fo >= '" + MES_PISO + "' OR x.fc >= '" + MES_PISO + "') z",
+cols: [['t', 'z.t'], ['n', 'z.n']]
+});
 function temJanela(sql) {
 const u = String(sql).toUpperCase();
 return u.indexOf('OVER (') >= 0 || u.indexOf('OVER(') >= 0;
@@ -2062,7 +3063,8 @@ sql: sql,
 cols: cols.map((c) => c[0]),
 idx: itens.length,
 meta: { wls: WLS, dias: DIAS, piso: PISO, piso_dia: PISO_DIA, agora_br: AGORA_BR, partes: PARTES,
-meses: MES.map((m) => m.rot), meses_ult: MES.map((m) => m.ult), dias_max_evento: DIAS_MAX_EVENTO }
+meses: MES.map((m) => m.rot), meses_ult: MES.map((m) => m.ult), dias_max_evento: DIAS_MAX_EVENTO,
+mes_base: MES_BASE, dia0_cli: DIA0 }
 }
 });
 }
@@ -2467,6 +3469,11 @@ mesDia.push([num(g.m), num(g.k), e, comDoMes(g.c), catDe(g.cat), o, d]);
 const lojaMesIdx = {};
 let nLojasMes = 0;
 let paresLoj = 0;
+const liDe = (id) => {
+let li = lojaMesIdx[id];
+if (li === undefined) { li = nLojasMes++; lojaMesIdx[id] = li; }
+return li;
+};
 const mesLojd = MESES.map(() => []);
 T.mes_lojd.forEach((r) => {
 const e = evDoMes(r.eid, 'mes_ev_fora');
@@ -2475,15 +3482,44 @@ let ls = r.ls;
 if (typeof ls === 'string') ls = JSON.parse(ls);
 const partes = (ls || []).map((x) => {
 const q = String(x).split('.');
-const id = Number(q[0]);
-let li = lojaMesIdx[id];
-if (li === undefined) { li = nLojasMes++; lojaMesIdx[id] = li; }
-q[0] = li.toString(36);
+if (q.length !== 3 && q.length !== 8) throw new Error('mes_lojd: loja com ' + q.length + ' campos (esperados 3 ou 8): ' + x);
+q[0] = liDe(Number(q[0])).toString(36);
 return q.join('.');
 });
 paresLoj += partes.length;
-mesLojd[num(r.m)].push([e, partes.join(',')]);
+mesLojd[num(r.m)].push([e, num(r.c) === null ? -1 : comDoMes(r.c), partes.join(',')]);
 });
+const cliLojas = [];
+const cliVistas = {};
+const cliCart = { lojas: 0, cnpj_sem_consultor: 0, so_carteira: 0 };
+const consDaLoja = {};
+const wlDaLoja = {};
+T.cli_carteira.forEach((r) => {
+const i = respPorCnpj[cnpj14(r.cc)];
+if (i === undefined) { cliCart.cnpj_sem_consultor++; return; }
+consDaLoja[num(r.id)] = i;
+wlDaLoja[num(r.id)] = num(r.wl);
+});
+const cliNomes = [];
+T.cli_lojas.forEach((r) => {
+const q = String(r.t || '').split('.');
+if (q.length !== 9) throw new Error('cli_lojas: linha com ' + q.length + ' campos (esperados 9): ' + r.t);
+const id = parseInt(q[0], 36);
+if (cliVistas[id]) { marca('cli_loja_repetida'); return; }
+cliVistas[id] = 1;
+const cons = consDaLoja[id] === undefined ? '' : String(consDaLoja[id]);
+if (cons) cliCart.lojas++;
+cliLojas[liDe(id)] = q.slice(1, 9).join('.') + '.' + cons;
+cliNomes[liDe(id)] = String(r.n || '').trim() || ('loja ' + id);
+});
+Object.keys(consDaLoja).forEach((id) => {
+if (cliVistas[id]) return;
+cliVistas[id] = 1;
+cliCart.lojas++;
+cliCart.so_carteira++;
+cliLojas[liDe(Number(id))] = [wlDaLoja[id] === null ? '' : wlDaLoja[id], '', '', '', '', '', '', '', consDaLoja[id]].join('.');
+});
+for (let i = 0; i < nLojasMes; i++) if (cliLojas[i] === undefined) cliLojas[i] = '';
 const diasAc = {};
 T.mes_dias_acesso.forEach((r) => { diasAc[String(r.mes)] = num(r.dias); });
 const mesDiasAcesso = MESES.map((r, m) => {
@@ -2508,6 +3544,11 @@ mesVeics.push([v.marca || '', v.modelo || '', v.versao || '', num(v.ano), num(v.
 const mesLojas = [];
 const mlIdx = {};
 T.mes_lojas.forEach((l) => { mlIdx[num(l.id)] = mesLojas.length; mesLojas.push(String(l.nome || '').trim() || ('loja ' + l.id)); });
+Object.keys(lojaMesIdx).forEach((id) => {
+const li = lojaMesIdx[id];
+if (cliNomes[li] !== undefined) return;
+cliNomes[li] = mlIdx[id] !== undefined ? mesLojas[mlIdx[id]] : 'loja ' + id;
+});
 const b36 = (x) => (x === '' || x === undefined ? null : parseInt(x, 36));
 const mesPares = evMes.map(() => []);
 const paresDoVeic = {};
@@ -2588,7 +3629,8 @@ mes: { meses: MESES, ult: META.meses_ult, wls: META.wls, comitentes: comMes.map(
 eventos: evMes.map((e) => [e.nome, e.ini, e.fim, e.a, e.b, e.wls, e.cs, e.fin]),
 ev: mesEv, dia: mesDia, lojd: mesLojd, n_lojas: nLojasMes,
 pv: mesPv, veics: mesVeics, lojas: mesLojas,
-dias_max_evento: META.dias_max_evento, dias_acesso: mesDiasAcesso },
+dias_max_evento: META.dias_max_evento, dias_acesso: mesDiasAcesso,
+cli: { lojas: cliLojas, nomes: cliNomes, base: META.mes_base, dia0: META.dia0_cli } },
 metas: { dia: metasPorMes(comIdx), mes: metasPorMes(comMesIdx), abas: ABA_DO_MES }
 };
 function calcula(D, F) {
@@ -2925,10 +3967,10 @@ const ix = { cats: E.map(() => ({})), loj: [] };
 M.ev.forEach((r) => { ix.cats[r[1]][r[3]] = 1; });
 ix.loj = M.lojd.map((lst) => lst.map((x) => {
 const out = [];
-String(x[1]).split(',').forEach((t) => {
+String(x[2]).split(',').forEach((t) => {
 if (!t) return;
 const q = t.split('.');
-out.push(parseInt(q[0], 36), parseInt(q[1] || '0', 36), parseInt(q[2] || '0', 36), parseInt(q[3] || '0', 36));
+out.push(parseInt(q[0], 36), parseInt(q[1] || '0', 36), parseInt(q[3] || '0', 36), parseInt(q[4] || '0', 36));
 });
 return [x[0], out];
 }));
@@ -3116,166 +4158,15 @@ DADOS.glossario = GLOSSARIO_TXT.filter((par) => SO_DIARIO.indexOf(par[0]) < 0).m
 .split('{dias_max}').join(String(META.dias_max_evento)).split('{dias}').join(String(META.dias))));
 const CSS_PAINEL = PECAS.CSS_PAINEL;
 const ICONE = PECAS.ICONE;
-const chip = (k) => '<span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONE[k] + '</svg></span>';
-const kpiCard = (ic, rot, idVal, meio, pe, idRot) =>
-'<article class="cartao"><div class="cartao-topo">' + chip(ic) + '<span class="kpi-rot"' + (idRot ? ' id="' + idRot + '"' : '') + '>' + rot + '</span></div>' +
-(meio.indexOf('id="' + idVal + '-meta"') >= 0 ? '<div class="kpi-duo"><p class="kpi-val num" id="' + idVal + '">—</p>' +
-'<p class="kpi-val num kpi-meta" id="' + idVal + '-mv" hidden></p></div>' : '<p class="kpi-val num" id="' + idVal + '">—</p>') + meio +
-'<dl class="kpi-pe">' + pe.map((p) => '<div><dt>' + p[0] + '</dt><dd class="num" id="' + p[1] + '">—</dd></div>').join('') +
-'</dl></article>';
-const meioPc = (idTxt, idBar, idMeta) => '<div class="kpi-pc">' + (idMeta ? '<div class="kpi-linha">' : '') +
-'<span class="txt num" id="' + idTxt + '">—</span>' +
-(idMeta ? '<span class="meta-txt" id="' + idMeta + '" hidden></span></div>' : '') + '<span id="' + idBar + '"></span></div>';
-const topoCartao = (ic, titulo, idN, extra) => '<div class="cartao-topo">' + chip(ic) + '<h2>' + titulo + '</h2>' +
-'<span class="dir">' + (extra || '') + '<span class="tag" id="' + idN + '">—</span></span></div>';
-const seg = (id, rot, opcoes, ativo) => '<span class="seg" id="' + id + '" role="group" aria-label="' + rot + '">' +
-opcoes.map((o) => '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (o[0] === ativo) + '">' + o[1] + '</button>').join('') +
-'</span>';
-const filtro = (id, rotulo) => '<div class="fg"><label for="' + id + '">' + rotulo + '</label>' +
-'<select class="ctrl" id="' + id + '"></select></div>';
-const data = (id, rotulo) => '<div class="fg"><label for="' + id + '">' + rotulo + '</label>' +
-'<input class="ctrl" type="date" id="' + id + '"></div>';
+const CORPO = PTXT.CORPO;
 const dadosJs = JSON.stringify(DADOS).split('<').join(String.fromCharCode(92) + 'u003c');
 const logoJs = JSON.stringify(LOGO);
 const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta charset="utf-8">' +
 '<meta name="viewport" content="width=device-width, initial-scale=1">' +
 '<title>Painel de Eventos — Cars2You</title><style>' + CSS_TEMA + CSS_PAINEL + '</style></head><body>' +
-'<header class="topo"><div class="topo-in">' +
-'<span class="marca"><img class="logo logo-extensa" id="logo" src="" alt="Cars2You">' +
-'<img class="logo logo-curta" id="logo-curta" src="" alt="Cars2You"></span>' +
-'<div class="topo-tit"><h1>Painel de Eventos</h1></div>' +
-'<div class="topo-acoes"><span class="grupo-ind"><span class="rot-ind">Eventos</span>' +
-seg('seg-sit', 'Situação dos eventos', [['at', 'Ativos'], ['fin', 'Finalizados'], ['', 'Todos']], '') + '</span>' +
-'</div></div></header><div id="dica-g" hidden></div><div id="dica-lk" hidden></div>' +
-'<button id="aba" class="aba" type="button" aria-expanded="false" aria-controls="gaveta">' +
-'<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.filtros + '</svg><span class="rot">Filtros</span>' +
-'<span class="n" id="aba-n" hidden></span></button>' +
-'<div id="veu" class="veu" hidden></div>' +
-'<aside id="gaveta" class="gaveta" aria-label="Filtros"><div class="cartao">' +
-'<div class="cartao-topo">' + chip('filtros') + '<h2>Filtros</h2>' +
-'<button id="fecha" class="fechar" type="button" aria-label="Fechar filtros">×</button></div>' +
-'<div class="filtros" id="fil-dia" hidden>' +
-filtro('f-wl', 'Whitelabel') +
-filtro('f-comit', 'Comitente') +
-filtro('f-cat', 'Categoria') +
-filtro('f-ev', 'Evento') +
-filtro('f-resp', 'Responsável da carteira comercial') +
-'<div class="fg2">' + filtro('f-de', 'Data: de') + filtro('f-ate', 'até') + '</div>' +
-'<p class="nota"><b>Whitelabel</b>, <b>comitente</b> e <b>evento</b> recortam os veículos, e tudo que nasce deles acompanha. ' +
-'<b>Responsável</b> recorta as lojas: os cartões e as barras de veículos não mudam com ele. ' +
-'<b>Data</b> escolhe os dias dos gráficos e da tabela; os cartões mostram o dia do Até.</p>' +
-'</div>' +
-'<div class="filtros" id="fil-mes">' +
-filtro('f-m-wl', 'Whitelabel') +
-filtro('f-m-comit', 'Comitente') +
-filtro('f-m-cat', 'Categoria') +
-filtro('f-m-mes', 'Mês de referência') +
-filtro('f-m-ev', 'Evento') +
-'<div class="fg2">' + data('f-m-ini-de', 'Início do evento: de') + data('f-m-ini-ate', 'até') + '</div>' +
-'<div class="fg2">' + data('f-m-fim-de', 'Fim do evento: de') + data('f-m-fim-ate', 'até') + '</div>' +
-'<p class="nota"><b>Whitelabel</b> e as <b>datas</b>, com a situação escolhida no topo (Ativos, Finalizados ou Todos), escolhem os eventos: cada veículo conta pelo evento mais recente dele no mês. ' +
-'<b>Evento</b> mostra os veículos do evento escolhido. <b>Comitente</b> e <b>categoria</b> recortam os veículos. <b>Mês de referência</b> escolhe o mês dos cartões, ' +
-'das tabelas e dos gráficos dia a dia. Finalizado = o sistema encerrou o evento e o fim já passou.</p>' +
-'</div>' +
-'<div class="filtros"><div class="fg"><button class="ctrl" id="limpar" type="button">Limpar filtros</button></div></div>' +
-'</div></aside>' +
-'<main class="area">' +
-'<div class="barra-ind"><span class="grupo-ind"><span class="rot-ind" id="seg-kpi-rot">Indicador</span>' +
-seg('seg-kpi', 'Indicador', [['acesso', 'Com acesso'], ['oferta', 'Com oferta'], ['venda', 'Vendidos']], 'venda') + '</span>' +
-'<span class="grupo-ind"><span class="rot-ind" id="seg-modo-rot">Veículos</span>' +
-seg('seg-modo', 'Veículos', [['todos', 'Todos'], ['novos', 'Novos']], 'todos') + '</span>' +
-'<span class="grupo-ind canto-tema">' +
-'<button class="ctrl so-icone" id="b-tema" type="button" aria-label="Mudar o tema"></button></span></div>' +
-'<div id="v-dia" hidden>' +
-'<section class="g4 g5" aria-label="Eventos ativos no dia">' +
-kpiCard('evento', 'Eventos ativos hoje', 'k-ev', '<div class="kpi-pc"><span class="txt" id="k-ev-dia">—</span></div>',
-[['Veículos', 'k-ev-veic'], ['Comitentes', 'k-ev-com']], 'k-ev-rot') +
-kpiCard('oferta', 'Com oferta', 'k-co', meioPc('k-co-pc', 'k-co-bar', 'k-co-meta'),
-[['Abertos', 'k-co-ab'], ['Em análise', 'k-co-an'], ['Encerrados', 'k-co-en']]) +
-kpiCard('alvo', 'VMV atingido', 'k-vm', meioPc('k-vm-pc', 'k-vm-bar'),
-[['Abertos', 'k-vm-ab'], ['Em análise', 'k-vm-an'], ['Encerrados', 'k-vm-en']]) +
-kpiCard('vendido', 'Vendidos', 'k-vd', meioPc('k-vd-pc', 'k-vd-bar', 'k-vd-meta'),
-[['Aguardando pgto.', 'k-vd-ag'], ['Vendido', 'k-vd-vd'], ['Valor', 'k-vd-rs']]) +
-kpiCard('removido', 'Removidos', 'k-rm', meioPc('k-rm-pc', 'k-rm-bar'),
-[['Cancelados', 'k-rm-can'], ['Suspensos', 'k-rm-sus']]) +
-'</section>' +
-'<section class="comitentes" aria-labelledby="comit-rot">' +
-'<div class="barra-comit"><span class="rot-comit" id="comit-rot">Comitentes com evento ativo hoje</span>' +
-'<span class="nota-comit" id="comit-nota"></span></div>' +
-'<div class="g-comit" id="g-comit"></div></section>' +
-'<details class="cartao gloss lista-ev" id="dobra-ev"><summary class="cartao-topo">' + chip('evento') + '<h2 id="ev-rot">Eventos ativos hoje</h2>' +
-'<span class="dir"><span class="dim clique">clique numa linha para filtrar</span><span class="tag" id="n-evlista">—</span>' +
-'<span class="seta" aria-hidden="true">▾</span></span></summary>' +
-'<div class="rolo-ev"><div class="lin cab" id="cab-ev"></div><div id="g-ev"></div></div></details>' +
-'<article class="cartao">' + topoCartao('grafico', 'Veículos ativos por dia', 'n-ativos') +
-'<div class="legenda"><span id="leg-a"><span class="amostra serie-b"></span>Já em evento</span>' +
-'<span><span class="amostra serie-a"></span>Novos no dia</span>' +
-'<span><span class="amostra traco linha-kpi"></span><span id="leg-linha">% com oferta</span> (eixo da direita)</span>' +
-'<span id="leg-meta" hidden><span class="amostra traco linha-meta"></span>Meta</span></div>' +
-'<div class="caixa-g" id="g-ativos" data-rot="Veículos ativos por dia, já em evento e novos, com o percentual do indicador escolhido"></div></article>' +
-'<article class="cartao">' + topoCartao('pessoa', 'Lojistas por dia', 'n-lojistas') +
-'<div class="legenda">' +
-'<span><span class="amostra traco s-ac"></span>Acessaram</span>' +
-'<span><span class="amostra traco s-of"></span>Ofertaram</span>' +
-'<span><span class="amostra traco s-co"></span>Compraram</span></div>' +
-'<div class="caixa-g" id="g-lojistas" data-rot="Lojas distintas por dia que acessaram, ofertaram e compraram"></div>' +
-'<div class="tot" id="tot-lojistas"></div></article>' +
-'<section class="cartao">' + topoCartao('lista', 'Veículos', 'n-veic',
-'<input class="ctrl busca" id="busca" type="search" placeholder="Buscar veículo, evento ou comitente" aria-label="Buscar veículo, evento ou comitente">') +
-'<div class="rolo alto"><table class="dens"><thead><tr id="th-veic"></tr></thead><tbody id="tb-veic"></tbody></table></div>' +
-'<button class="ctrl mais" id="mais-veic" type="button" hidden></button></section>' +
-'</div>' +
-'<div id="v-mes">' +
-'<section class="g4 g6" aria-label="Eventos e status no mês">' +
-kpiCard('evento', 'Eventos no mês', 'km-ev', '<div class="kpi-pc"><span class="txt" id="km-ev-mes">—</span></div>',
-[['Veículos', 'km-ev-veic'], ['Comitentes', 'km-ev-com']], 'km-ev-rot') +
-kpiCard('veiculo', 'Ativos', 'km-at', meioPc('km-at-pc', 'km-at-bar'), []) +
-kpiCard('relogio', 'Em análise', 'km-an', meioPc('km-an-pc', 'km-an-bar'),
-[['Comprador', 'km-an-comp'], ['Vendedor', 'km-an-vend']]) +
-kpiCard('vendido', 'Vendidos', 'km-vd', meioPc('km-vd-pc', 'km-vd-bar', 'km-vd-meta'),
-[['Aguardando pgto.', 'km-vd-ag'], ['Vendido', 'km-vd-vd']]) +
-kpiCard('oferta', 'Valor vendido', 'km-vr', '<div class="kpi-pc"><span class="txt num" id="km-vr-pc">—</span></div>',
-[['Diferença', 'km-vr-dif']]) +
-kpiCard('naovendido', 'Não vendidos', 'km-nv', meioPc('km-nv-pc', 'km-nv-bar'),
-[['Sem ofertas', 'km-nv-sem'], ['Rejeitados', 'km-nv-rej'], ['Venda cancelada', 'km-nv-vc'], ['Outros', 'km-nv-out']]) +
-'</section>' +
-'<section class="comitentes" aria-labelledby="comit-rot-m">' +
-'<div class="barra-comit"><span class="rot-comit" id="comit-rot-m">Comitentes com evento no mês</span>' +
-'<span class="nota-comit" id="comit-nota-m"></span></div>' +
-'<div class="g-comit" id="g-comit-m"></div></section>' +
-'<details class="cartao gloss lista-ev" id="dobra-ev-m" open><summary class="cartao-topo">' + chip('evento') + '<h2 id="ev-rot-m">Eventos no mês</h2>' +
-'<span class="dir"><span class="tag tag-aj" id="aj-m" hidden></span><span class="dim clique">clique numa linha para filtrar</span><span class="tag" id="n-evlista-m">—</span>' +
-'<span class="seta" aria-hidden="true">▾</span></span></summary>' +
-'<div class="rolo-ev"><div class="lin lin-m cab" id="cab-ev-m"></div><div id="g-ev-m"></div></div></details>' +
-'<article class="cartao">' + topoCartao('grafico', '<span id="tit-at-m">Veículos ativos por mês</span>', 'n-ativos-m',
-seg('seg-vis-at', 'Escala do gráfico', [['mes', '12 meses'], ['dia', 'Dias do mês']], 'mes')) +
-'<div class="legenda"><span id="leg-a-m"><span class="amostra serie-b"></span>Já em evento antes</span>' +
-'<span id="leg-b-m"><span class="amostra serie-a"></span>Novos no mês</span>' +
-'<span><span class="amostra traco linha-kpi"></span><span id="leg-linha-m">% com oferta</span> (eixo da direita)</span>' +
-'<span id="leg-meta-m" hidden><span class="amostra traco linha-meta"></span>Meta</span></div>' +
-'<div class="caixa-g" id="g-ativos-m" data-rot="Veículos ativos por mês, já em evento e novos, com o percentual do indicador escolhido"></div>' +
-'<p class="nota-ac" id="nota-ac-m" hidden></p></article>' +
-'<article class="cartao">' + topoCartao('pessoa', '<span id="tit-lj-m">Lojistas por mês</span>', 'n-lojistas-m',
-seg('seg-vis-lj', 'Escala do gráfico', [['mes', '12 meses'], ['dia', 'Dias do mês']], 'mes')) +
-'<div class="legenda">' +
-'<span><span class="amostra traco s-ac"></span>Acessaram</span>' +
-'<span><span class="amostra traco s-of"></span>Ofertaram</span>' +
-'<span><span class="amostra traco s-co"></span>Compraram</span></div>' +
-'<div class="caixa-g" id="g-lojistas-m" data-rot="Lojas distintas por mês que acessaram, ofertaram e compraram"></div>' +
-'<div class="tot" id="tot-lojistas-m"></div><p class="nota-ac" id="nota-ac-lm" hidden></p></article>' +
-'<section class="cartao">' + topoCartao('lista', '<span id="tit-veic-m">Veículos</span>', 'n-veic-m',
-'<input class="ctrl busca" id="busca-m" type="search" placeholder="Buscar veículo, evento ou comitente" aria-label="Buscar veículo, evento ou comitente">' +
-'<button class="ctrl" id="exporta-m" type="button" title="Baixa as linhas da tabela (com a busca, na ordem dela) num CSV que abre no Excel">Exportar CSV</button>') +
-'<p class="nota-ac" id="nota-veic-m" hidden></p>' +
-'<div class="rolo alto"><table class="dens"><thead><tr id="th-veic-m"></tr></thead><tbody id="tb-veic-m"></tbody></table></div>' +
-'<button class="ctrl mais" id="mais-veic-m" type="button" hidden></button></section>' +
-'</div>' +
-'<details class="cartao gloss" id="gloss"><summary class="cartao-topo">' + chip('gloss') + '<h2>Glossário</h2>' +
-'<span class="dir"><span class="tag" id="gloss-n">—</span><span class="seta" aria-hidden="true">▾</span></span>' +
-'</summary><dl id="gloss-lista"></dl></details>' +
-'<p class="rodape">Atualizado em <span id="gerado">—</span> · <span id="base"></span></p>' +
+CORPO +
 '</main><script>' +
-calcula.toString() + calculaMes.toString() + evPassaF.toString() + PECAS.VEIC + $('Peças da Página').first().json.APP +
+calcula.toString() + calculaMes.toString() + evPassaF.toString() + PECAS.VEIC + PTXT.CLI + $('Peças da Página').first().json.APP + $('Peças da Página 2').first().json.APP +
 'APP(' + dadosJs + ',' + logoJs + ');' +
 '</script></body></html>';
 const todos = calcula(DADOS, {});
@@ -3284,7 +4175,7 @@ eventos: eventos.length, negociacoes: negs.length, veiculos: veics.length,
 ofertas: ofertas.length, acessos: acessos.length, vendas: vendas.length, logins: logins.length,
 lojas: lojas.length, comitentes: comitentes.length,
 carteira: { consultores: CART.consultores.length, cnpj: Object.keys(respPorCnpj).length, gerado_em: CART.gerado_em,
-sem_carteira: semCarteira, lojas: cartConta },
+sem_carteira: semCarteira, lojas: cartConta, cli: cliCart },
 kpi: todos.kpi,
 veiculos_periodo: todos.veiculos_periodo,
 hoje: todos.dias[todos.dias.length - 1],
@@ -3374,6 +4265,7 @@ export default workflow('painel-eventos-cars2you', 'Painel de Eventos Cars2You')
   .add(rodar)
   .to(pecasTema)
   .to(pecasPagina)
+  .to(pecasPagina2)
   .to(pecasTexto)
   .to(carteira)
   .to(lerMetas)

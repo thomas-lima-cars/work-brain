@@ -40,6 +40,16 @@ const pecasPagina = node({
   }
 });
 
+const pecasPagina2 = node({
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {
+    name: 'Peças da Página 2',
+    position: [504, 0],
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `return [{ json: { marcador: true } }];` }
+  }
+});
+
 const pecasTexto = node({
   type: 'n8n-nodes-base.code',
   version: 2,
@@ -294,7 +304,7 @@ cols: [['id', 's.id'], ['nome', 's.name']]
 ];
 const MESES = 12;
 const DIAS_MAX_EVENTO = 31;
-const PARTES_LOJD = 3;
+const PARTES_LOJD = 5;
 const PARTES_EVENTOS = 3;
 const MES = [];
 for (let k = MESES - 1; k >= 0; k--) {
@@ -420,21 +430,26 @@ const noMes = (col) => col + " >= '" + m.ini + "' AND " + col + " < '" + m.fim +
 const bitDia = (col) => "(1 << (DAY(" + col + ") - 1))";
 const evs = "SELECT e.id, e.finish_date_event AS fim FROM events e WHERE" + EVENTO_MES(m) + " AND MOD(e.id, " + PARTES_LOJD + ") = " + p;
 const base = " FROM (" + evs + ") ev INNER JOIN advertisement_negotiations an ON an.event_id = ev.id AND an.deleted_at IS NULL" +
-" AND " + NAO_REMOVIDO('an.status') + " AND " + NEG_REAL('an');
-const acoes = "SELECT 1 AS t, al.shop_id AS l, ev.id AS eid, " + bitDia('al.created_at') + " AS b" + base +
+" AND " + NAO_REMOVIDO('an.status') + " AND " + NEG_REAL('an') +
+" INNER JOIN advertisements ad ON ad.id = an.advertisement_id";
+const acoes = "SELECT 1 AS t, al.shop_id AS l, ev.id AS eid, ad.shop_id AS c, " + bitDia('al.created_at') + " AS b," +
+" (1 << HOUR(al.created_at)) AS h, 0 AS v" + base +
 " INNER JOIN access_logs al ON al.advertisement_id = an.advertisement_id AND al.event_id = ev.id AND " + ACESSO +
 " AND " + noMes('al.created_at') +
-" UNION ALL SELECT 2, o.buyer_shop_id, ev.id, " + bitDia('o.created_at') + base +
+" UNION ALL SELECT 2, o.buyer_shop_id, ev.id, ad.shop_id, " + bitDia('o.created_at') + ", 0, 0" + base +
 " INNER JOIN offers o ON o.advs_negotiation_id = an.id AND " + LANCE + " AND " + noMes('o.created_at') +
-" UNION ALL SELECT 4, o.buyer_shop_id, ev.id, " + bitDia("GREATEST(o.created_at, '" + m.ini + "')") + base + " AND an.status IN (" + VENDA_IN + ")" +
+" UNION ALL SELECT 4, o.buyer_shop_id, ev.id, ad.shop_id, " + bitDia("GREATEST(o.created_at, '" + m.ini + "')") + ", 0, ROUND(o.price)" + base +
+" AND an.status IN (" + VENDA_IN + ")" +
 " INNER JOIN offers o ON o.id = an.offer_actual_id AND o.buyer_shop_id IS NOT NULL AND " + SEM_TESTE('o.buyer_shop_id') + " AND o.created_at < '" + m.fim + "'" +
 " AND ev.fim < '" + m.fim + "'";
-const pares = "SELECT x.eid, x.l, BIT_OR(IF(x.t = 1, x.b, 0)) AS mac, BIT_OR(IF(x.t = 2, x.b, 0)) AS mof," +
-" BIT_OR(IF(x.t = 4, x.b, 0)) AS mco FROM (" + acoes + ") x GROUP BY x.eid, x.l";
 const b36 = (c) => "LOWER(CONV(" + c + ", 10, 36))";
-const txt = "CONCAT(p.l, '.', " + b36('p.mac') + ", IF(p.mof > 0 OR p.mco > 0, CONCAT('.', " + b36('p.mof') +
-", IF(p.mco > 0, CONCAT('.', " + b36('p.mco') + "), '')), ''))";
-return " FROM (SELECT p.eid, JSON_ARRAYAGG(" + txt + ") AS ls FROM (" + pares + ") p GROUP BY p.eid) g";
+const porDia = "SELECT x.eid, x.c, x.l, x.b, BIT_OR(IF(x.t = 1, x.b, 0)) AS mac, BIT_OR(x.h) AS hd, BIT_OR(IF(x.t = 2, x.b, 0)) AS mof," +
+" BIT_OR(IF(x.t = 4, x.b, 0)) AS mco, SUM(x.t = 2) AS nl, SUM(x.t = 4) AS nc, SUM(x.v) AS vl FROM (" + acoes + ") x GROUP BY x.eid, x.c, x.l, x.b";
+const pares = "SELECT g.eid, g.c, g.l, BIT_OR(g.mac) AS mac, GROUP_CONCAT(IF(g.mac > 0, " + b36('g.hd') + ", NULL) ORDER BY g.b SEPARATOR '-') AS hrs," +
+" BIT_OR(g.mof) AS mof, BIT_OR(g.mco) AS mco, SUM(g.nl) AS nl, SUM(g.nc) AS nc, SUM(g.vl) AS vl FROM (" + porDia + ") g GROUP BY g.eid, g.c, g.l";
+const txt = "CONCAT(p.l, '.', " + b36('p.mac') + ", '.', IFNULL(p.hrs, ''), IF(p.mof > 0 OR p.mco > 0, CONCAT('.', " + b36('p.mof') +
+", '.', " + b36('p.mco') + ", '.', " + b36('p.nl') + ", '.', " + b36('p.nc') + ", '.', " + b36('p.vl') + "), ''))";
+return " FROM (SELECT p.eid, p.c, JSON_ARRAYAGG(" + txt + ") AS ls FROM (" + pares + ") p GROUP BY p.eid, p.c) g";
 };
 TABELAS.push(
 {
@@ -454,7 +469,7 @@ nome: 'mes_lojd',
 meses: true,
 partesMes: PARTES_LOJD,
 deMes: deMesLojd,
-cols: [['eid', 'g.eid'], ['ls', 'g.ls']]
+cols: [['eid', 'g.eid'], ['c', 'g.c'], ['ls', 'g.ls']]
 },
 {
 nome: 'mes_eventos',
@@ -534,6 +549,55 @@ de: " FROM shops s WHERE s.id IN (SELECT o.buyer_shop_id FROM events e" + NEG_DO
 cols: [['id', 's.id'], ['nome', 's.name']]
 }
 );
+const PARTES_CLI = 12;
+const DIA0 = '2020-01-01';
+const D36 = (col) => "IFNULL(LOWER(CONV(DATEDIFF(" + col + ", '" + DIA0 + "'), 10, 36)), '')";
+const MES_BASE = (() => {
+const a = new Date(Date.UTC(Number(MES[0].ini.slice(0, 4)), Number(MES[0].ini.slice(5, 7)) - 1 - 6, 1));
+return a.getUTCFullYear() * 100 + a.getUTCMonth() + 1;
+})();
+const UF_CASE = "CASE WHEN UPPER(TRIM(sa.state)) IN ('SP','MG','PR','SC','RJ','GO','RS','BA','MT','DF','CE','MS','ES','PE','PA','SE','AM','MA','RN','PB','AL','PI','RO','TO','AP','AC','RR')" +
+" THEN UPPER(TRIM(sa.state)) WHEN UPPER(TRIM(sa.state)) = 'S.P' THEN 'SP'" +
+" WHEN UPPER(TRIM(sa.state)) = 'RIO DE JANEIRO' THEN 'RJ' WHEN UPPER(TRIM(sa.state)) = 'MATO GROSSO DO SUL' THEN 'MS'" +
+" WHEN UPPER(TRIM(sa.state)) LIKE 'ESPIRITO%SANTO%' THEN 'ES' ELSE NULL END";
+const CART_CNPJ = (() => {
+let it = [];
+try { it = $('Ler Carteira').all(); } catch (e) { return []; }
+const j = it.length ? it[0].json : null;
+const c = j ? (j.carteira || j) : null;
+if (!c || !c.cnpj || typeof c.cnpj !== 'object') return [];
+const so = (x) => String(x).split('').filter((ch) => ch >= '0' && ch <= '9').join('');
+const u = {};
+Object.keys(c.cnpj).forEach((k) => { const d = so(k); if (d && d.length <= 14) u[d.padStart(14, '0')] = 1; });
+return Object.keys(u).sort();
+})();
+const CNPJ_DIG = "LPAD(REPLACE(REPLACE(REPLACE(REPLACE(TRIM(s.cnpj), '.', ''), '/', ''), '-', ''), ' ', ''), 14, '0')";
+TABELAS.push({
+nome: 'cli_carteira',
+de: " FROM (SELECT s.id AS id, s.whitelabel_id AS wl, " + CNPJ_DIG + " AS cc FROM shops s WHERE s.deleted_at IS NULL AND s.name NOT LIKE '%teste%'" +
+" AND s.cnpj IS NOT NULL AND " + (CART_CNPJ.length ? CNPJ_DIG + " IN (" + CART_CNPJ.map((x) => "'" + x + "'").join(',') + ")" : "1 = 0") + ") k",
+cols: [['id', 'k.id'], ['wl', 'k.wl'], ['cc', 'k.cc']]
+});
+const CLI_LOJA = "SELECT s.id, s.name AS nome, s.whitelabel_id AS wl, s.created_at AS cad, s.situation AS sit," +
+" (SELECT MIN(" + UF_CASE + ") FROM shop_addresses sa WHERE sa.shop_id = s.id AND sa.deleted_at IS NULL) AS uf," +
+" (SELECT CONCAT(LOWER(CONV(BIT_OR(IF(PERIOD_DIFF(DATE_FORMAT(al.created_at, '%Y%m'), " + MES_BASE + ") >= 0," +
+" 1 << PERIOD_DIFF(DATE_FORMAT(al.created_at, '%Y%m'), " + MES_BASE + "), 0)), 10, 36)), '.'," +
+" IFNULL(LOWER(CONV(MIN(IF(al.advertisement_id IS NOT NULL AND al.event_id IS NOT NULL, DATEDIFF(al.created_at, '" + DIA0 + "'), NULL)), 10, 36)), ''))" +
+" FROM access_logs al WHERE al.shop_id = s.id) AS ma," +
+" (SELECT MIN(o.created_at) FROM offers o WHERE o.buyer_shop_id = s.id AND o.deleted_at IS NULL) AS fo," +
+" (SELECT MIN(o.created_at) FROM offers o INNER JOIN advertisement_negotiations an ON an.id = o.advs_negotiation_id" +
+" AND an.offer_actual_id = o.id AND an.deleted_at IS NULL AND an.status IN (" + VENDA_IN + ") AND " + NEG_REAL('an') +
+" WHERE o.buyer_shop_id = s.id AND o.deleted_at IS NULL) AS fc" +
+" FROM shops s WHERE s.deleted_at IS NULL AND s.name NOT LIKE '%teste%' AND PARTE";
+TABELAS.push({
+nome: 'cli_lojas',
+partes: PARTES_CLI,
+parte: 's.id',
+de: " FROM (SELECT CONCAT_WS('.', LOWER(CONV(x.id, 10, 36)), IFNULL(x.wl, ''), " + D36('x.cad') + ", IFNULL(x.sit, ''), IFNULL(x.uf, '')," +
+" IFNULL(x.ma, '0.'), " + D36('x.fo') + ", " + D36('x.fc') + ") AS t, x.nome AS n" +
+" FROM (" + CLI_LOJA + ") x WHERE x.cad >= '" + MES_PISO + "' OR CONV(SUBSTRING_INDEX(IFNULL(x.ma, '0.'), '.', 1), 36, 10) + 0 >= 64 OR x.fo >= '" + MES_PISO + "' OR x.fc >= '" + MES_PISO + "') z",
+cols: [['t', 'z.t'], ['n', 'z.n']]
+});
 function temJanela(sql) {
 const u = String(sql).toUpperCase();
 return u.indexOf('OVER (') >= 0 || u.indexOf('OVER(') >= 0;
@@ -562,7 +626,8 @@ sql: sql,
 cols: cols.map((c) => c[0]),
 idx: itens.length,
 meta: { wls: WLS, dias: DIAS, piso: PISO, piso_dia: PISO_DIA, agora_br: AGORA_BR, partes: PARTES,
-meses: MES.map((m) => m.rot), meses_ult: MES.map((m) => m.ult), dias_max_evento: DIAS_MAX_EVENTO }
+meses: MES.map((m) => m.rot), meses_ult: MES.map((m) => m.ult), dias_max_evento: DIAS_MAX_EVENTO,
+mes_base: MES_BASE, dia0_cli: DIA0 }
 }
 });
 }
@@ -671,6 +736,7 @@ export default workflow('painel-eventos-cars2you', 'Painel de Eventos Cars2You')
   .add(rodar)
   .to(pecasTema)
   .to(pecasPagina)
+  .to(pecasPagina2)
   .to(pecasTexto)
   .to(carteira)
   .to(lerMetas)

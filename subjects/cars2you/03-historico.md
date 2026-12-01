@@ -414,3 +414,12 @@ precificar.
 - Veículos que faltam para a meta: ▼ -x / ▲ +y nos cartões por comitente e coluna Faltam na tabela de eventos.
 - Só a meta de vendas; painel abre em Vendidos e em Todos; sem o mês anterior nos cartões.
 - Quarto nó Peças do Texto (teto de 56 KB). Publicada `a0888812`, rodada 71843 ✅. Voltar atrás: `a5f6f596`.
+
+### 2026-12-01 — Aba Clientes, consultores e ranking (versão `d29e48f2`)
+- Pedido do Thomas: aba Clientes com novos cadastros e reativações, visuais do Mega Evento Fenauto IGA e da Análise de
+  Base; mockup aprovado; no ar na `270e74d3` (run 72053) e, com o clique no dia filtrando as horas, na `d08d5d8c` (run 72068).
+- Metas de dezembro: aba `2026-12` copiada de novembro, subida no SharePoint pelo Thomas.
+- À noite: lojistas por consultor da carteira comercial, rosca da carteira com acesso, filtro Consultor, ranking de
+  lojistas ordenável, sem texto explicativo fora do glossário, tabela de eventos nasce fechada.
+- A `8ad1b148` caiu por tempo no MCP (run 72165) com a lista de CNPJ nas 12 partes do `cli_lojas`; a lista foi para a
+  consulta `cli_carteira`, publicada a `d29e48f2`, run 72175 ✅. Voltar atrás: `d08d5d8c`.

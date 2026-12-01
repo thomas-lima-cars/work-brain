@@ -335,6 +335,97 @@ de loja.
 - 🔵 Os canais 48, 62 e 65 não tinham evento em 28/10: aparecem no filtro só
   pelo login.
 
+## 01/12 — a aba Clientes
+
+Pedido do Thomas: "Vamos incluir uma aba de Clientes no painel de eventos cars2you. A página deve ter novos
+cadastros no mês e reativações (não acessaram nos últimos 6 meses), quantos acessaram, ofertaram e compraram".
+Os visuais vêm de dois projetos:
+- do Mega Evento Fenauto IGA: o funil de ativação, os lojistas por região e os acessos únicos por dia e por hora;
+- da Análise de Base: a velocidade de ativação, as ofertas por anúncio e os novos vs recorrentes.
+
+Mockup aprovado no mesmo dia (`mockup-aba-clientes.html`, números ilustrativos), com três pedidos no caminho:
+- os filtros iguais aos da aba Eventos;
+- a situação dos eventos (Ativos · Finalizados · Todos) na barra, antes de Veículos;
+- cartões de resumo por comitente com os mini-gráficos em **volume**, contando todo lojista que acessou.
+
+| | |
+|---|---|
+| **Abas** | **Eventos · Clientes** no cabeçalho; a página nasce em Eventos (o Mensal de sempre). A barra de baixo: Indicador · **Eventos** (a situação, que desceu do cabeçalho) · Veículos, na aba Eventos; Indicador (Acessaram · Ofertaram · Compraram) · Eventos · **Clientes** (Todos · Novos · Reativados), na aba Clientes. A gaveta é a mesma, e o estado dos filtros é um só para as duas abas |
+| **Novo cadastro** | loja cadastrada no mês (`shops.created_at`), num dos seis canais, sem "teste" no nome |
+| **Reativado** | loja cadastrada antes do mês, com acesso à plataforma no mês (qualquer linha do `access_logs`, de qualquer canal) e em nenhum dos 6 meses anteriores |
+| **Acessou / ofertou / comprou** | o `mes_lojd`, a regra dos Lojistas por mês: abriu anúncio, deu lance ou tem a oferta vencedora nos eventos do mês que passam nos filtros |
+| **Comitente** | pelo ANÚNCIO: a loja conta para o comitente cujo anúncio abriu (o `mes_lojd` passou a vir por evento e comitente). O Mensal da aba Eventos segue juntando pelo evento, e a conta dele não muda (prova) |
+| **Categoria** | não recorta lojistas, como no Mensal; a nota da página avisa |
+| **Cartões por comitente** | volume (Thomas): a rosca tem no centro os lojistas que acessaram (ou ofertaram, ou compraram) nos anúncios do comitente, e o arco é a parte dele no total do painel no mês; a linha tem o mesmo volume nos 12 meses; embaixo, a diferença em lojistas contra o mês anterior. Ordem pelo indicador. **(minha)**: o arco como parte do total; a tabela com Novos e Reativados entre os que acessaram |
+| **Funil** | só os novos cadastros: cadastrados → aprovados (situação 3) → acessaram → ofertaram → compraram |
+| **Regiões** | novos e reativados pela UF do endereço do cadastro (`shop_addresses`, a normalização da Análise de Base), um pedaço por UF; segue o botão Clientes |
+| **Por dia e por hora** | lojas distintas que abriram anúncio no dia, e em cada hora do dia ao longo do mês. **(minha)**: o total vira linha com eixo próprio (com ~400 lojas por dia, as barras de novos e reativados sumiriam), e "por hora" conta lojistas, não cliques — o `mes_lojd` leva a máscara das horas por loja |
+| **Clique no dia** (01/12, tarde) | Thomas: "clicar no acessos únicos no mês deve filtrar acessos por hora". O dia clicado fica destacado e o gráfico por hora mostra só ele; clicar de novo (ou trocar o mês) solta. Para isso o `mes_lojd` leva as horas de cada dia com acesso ("h1-h2-...", na ordem dos dias), não mais uma máscara do mês: o maior pacote foi de 84 para 90,5 KB, nas mesmas 5 partes. Os cartões, o gráfico por dia e o resto da aba não mudam com o dia (prova) |
+| **Velocidade de ativação** | os novos cadastros de cada mês e a faixa (até 30, 31–60, 61–90, 91–180 dias) da 1ª vez que abriram anúncio, deram lance e compraram — em qualquer evento; * = a coorte não completou a faixa |
+| **Ofertas por anúncio** | os veículos e os vendidos do Mensal e todos os lances do mês nos eventos do recorte, por veículo |
+| **Novos vs recorrentes** | lojistas que acessaram, ofertaram e compraram no mês, separados pela 1ª vez na vida |
+| ⚠️ **access_logs** | começa em **31/08/2025** (medido em 01/12) e não tem 06/02 a 11/03/2026: a reativação (6 meses para trás) e o "1º anúncio aberto" dos primeiros meses podem sair a mais. A página avisa |
+
+**As consultas** (medidas em 01/12, conexão direta):
+- `cli_lojas` é nova, em 12 partes pelo id da loja, uma linha por loja em base 36 (canal, cadastro, situação, UF,
+  máscara dos meses com acesso desde 6 meses antes do 1º mês, 1º anúncio, 1º lance e 1ª compra).
+  - O acesso vai loja a loja pelo índice de `shop_id`: a passada inteira no `access_logs` leva 22,7 s, acima do prazo de ~16 s do MCP.
+  - A compra vai pela negociação da própria oferta: `offer_actual_id` não tem índice, e pelo join direto passava de 2 minutos.
+  - Resultado: ~550 lojas e ~17 KB por parte, até 6,3 s.
+- `mes_lojd` passou a vir por evento E comitente, com a máscara das horas, os lances, as compras e o valor.
+  - Subiu para 5 partes por mês: com 3, out/26 chegava a 128,6 KB.
+  - Com 5, até 84 KB e 6 s.
+
+**Os nós**: o APP passou de 74 KB. São cinco nós agora:
+- **Peças do Tema**;
+- **Peças da Página** e **Peças da Página 2**, cada uma com metade do TEXTO do APP dentro de um comentário de bloco;
+- **Peças do Texto**: glossário, avisos, o texto da `calculaCli` e o `CORPO`, que é o HTML estático (ele saiu do Montar Painel);
+- **Montar Painel**.
+
+O `_divide.js` faz a divisão, e a prova "dividido" exige o mesmo HTML. A `calculaCli` roda só na página. O resumo
+do nó não a chama; as provas a tiram do `<script>`, como as outras.
+
+**No ar** com o ok do Thomas ("Pode mandar", "Publicar e rodar"):
+- **Envio:** os 6 envios de `n8n/_envio/` foram ao rascunho, um por subagente, em série. O `_confere_n8n.py` deu md5 idêntico nos 8 nós Code, com 15 nós.
+- **Versão:** `270e74d3` publicada em 01/12.
+- **Rodada manual:** 72053, sem erro, das 14h19 às 14h27 (7 min 56 s).
+- **Provas:** 125 de 136. As 11 que falham não são da aba: 10 vêm da virada para dezembro (sem a aba `2026-12` das metas e com o mês corrente no 1º dia) e 1 é do Diário escondido (1 veículo de diferença entre consultas de horários diferentes).
+- **Voltar atrás:** `restore_workflow_version` para a `a0888812`.
+
+**Tarde de 01/12, o clique no dia:** com o ok do Thomas ("Mandar, publicar e rodar").
+- **Envio:** 5 nós (Montar Consultas, Peças do Tema, Peças da Página, Peças da Página 2 e Peças do Texto), um por subagente, em série. md5 idêntico nos 8 nós Code.
+- **Versão:** `d08d5d8c` publicada.
+- **Rodada manual:** 72068, sem erro (7 min 55 s).
+- **Voltar atrás:** `270e74d3`.
+
+### Noite de 01/12 — os consultores da carteira
+
+Thomas: "os consultores que são os responsáveis na base de carteira do sharepoint. Inclua acima dos últimos 3 gráficos a quantidade de lojistas com acessos, ofertas e vendas por consultor e à sua direita um gráfico de rosca com o % de acessos vs total de lojistas (das carteiras). O gráfico de consultores deve filtrar esse gráfico de rosca e os 3 gráficos abaixo. Adicione também os consultores nos filtros".
+
+| Parte | Como ficou |
+|---|---|
+| **Consultor** | o mesmo `carteira-comercial.json` do Radar e do Diário (o Ler Carteira), pelo CNPJ da loja. O Montar Consultas lê a carteira e põe os ~1.436 CNPJ dela no `cli_lojas` (`IF(cnpj IN (...), cnpj, NULL)`, ~26 KB de SQL por parte); a loja da carteira entra mesmo sem ação nos 12 meses. O Montar Painel troca o CNPJ pelo índice do consultor: **o CNPJ não chega à página** (prova) |
+| **Lojistas por consultor** | uma linha por consultor, três barras (acessaram, ofertaram, compraram) no mês de referência, com os filtros da aba e o botão Clientes, do maior para o menor no Indicador. **(minha)**: "Fora da carteira" sai da escala e vira uma linha de texto embaixo, também clicável — em nov/26 são 955 lojas fora contra 40 a 171 por consultor, e achatava as barras |
+| **Carteira com acesso** | a rosca: lojas da carteira (do consultor escolhido, ou de todas) que abriram anúncio nos eventos do recorte no mês, sobre **todas as lojas da carteira nos canais do painel**, com ou sem ação. **(minha)**: conta lojas (shops), não CNPJ, como o resto da aba; não segue o botão Clientes (é a carteira inteira). Fora da carteira: sem total, a rosca mostra "—" |
+| **Filtro** | o clique num consultor e o filtro **Consultor** da gaveta são o mesmo estado (`FM.resp`). **(minha)**: recorta só a rosca e os três de novos vs recorrentes, como o pedido diz; os cartões, comitentes, funil, regiões, dias e horas não mudam (prova). O filtro só aparece na aba Clientes |
+
+**Ranking e sem texto explicativo** (mesma noite). Thomas: "Remova os textos explicativos fora do glossário e inclua uma tabela de ranking lojistas com colunas ordenáveis".
+- **Textos fora da aba Clientes:** a nota dos cartões por comitente e o "clique para filtrar", as instruções no gráfico por hora, a nota da coorte, o subtítulo "Da Análise de Base", a dica da legenda dos consultores, a nota da rosca e as notas do fim (categoria e registro de acessos). O que diziam foi para o glossário (Aba Clientes, Velocidade de ativação, Carteira com acesso). **(minha)**: só a aba Clientes; a aba Eventos e a nota da gaveta ficam. Os balões (passar o mouse) continuam.
+- **Ranking de lojistas:** no fim da aba, a tabela ordenável do Mensal (clique no título ordena, de novo inverte, 100 por vez). Uma linha por loja que abriu anúncio, deu lance ou comprou no mês: #, Lojista, Cliente (novo cadastro, reativado ou traço), Consultor, Canal, UF, Dias com acesso, Lances, Compras, Valor comprado. **(minha)**: # é a posição pelo valor comprado (depois compras, lances, dias); segue os filtros, o botão Clientes e o consultor escolhido. O nome da loja veio para o `cli_lojas` em coluna própria (até 34,1 KB e 4,5 s por parte); a loja sem linha lá leva o nome das compradoras ou "loja id".
+
+**Tabela de eventos fechada** (mesma noite). Thomas: "tabela de eventos deve nascer fechada". O `<details>` da tabela de eventos do Mensal perdeu o `open`; abre no clique do cabeçalho.
+
+**Envio e queda por tempo (rodada 72165).** Com o ok do Thomas ("depois pode mandar, publicar e rodar"):
+- os 6 nós foram ao n8n, um por subagente, em série, com md5 idêntico nos 8 nós Code; publicada a versão `8ad1b148`;
+- a rodada manual **72165 caiu** no MCP Consultas, na `cli_lojas_p0`, com "query failed: context deadline exceeded" (~16 s);
+- a causa provável é a lista da carteira dentro das 12 partes do `cli_lojas`: com a carteira do SharePoint (1.703 CNPJ, gerada em 01/12 às 6h), cada parte tinha ~31 KB de SQL. A mesma consulta, sem a lista, passou nas rodadas 72053 e 72068. Não deu para cronometrar o SQL do n8n no banco: a VPN caiu.
+
+**A correção (local):** a lista vai numa consulta só, a `cli_carteira` (id, canal e CNPJ das lojas da carteira, ~2 mil linhas, ~54 KB), e o `cli_lojas` volta ao da manhã, só com o nome a mais (SQL de 2,1 KB por parte). O Montar Painel junta as duas pelo id da loja; a loja da carteira sem linha no `cli_lojas` entra com o canal e o consultor (conta no total da carteira). Os números dos consultores ficaram iguais aos da versão com a lista. Mudam 2 nós (Montar Consultas e Montar Painel).
+
+**No ar** com o ok do Thomas ("Mandar e rodar"): os 2 nós por subagente, md5 idêntico nos 8 nós Code; o rascunho rodou à mão antes de publicar, **run manual 72175 ✅** (8 min 11 s); publicada a **`d29e48f2`**. Voltar atrás: `d08d5d8c` (sem consultores nem ranking). A `cli_carteira` ainda não foi cronometrada no banco direto (a VPN caiu); no MCP passou dentro do prazo.
+
+**Estado:** local, coleta real de 01/12 (noite): 141 de 143 provas, as 2 de sempre. O `cli_lojas` com a lista saiu com até 21,7 KB e 2,9 s por parte. Números em `context/banco-de-dados/projetos/painel-eventos-cars2you/indicadores.md`. Falta o ok do Thomas para o envio (6 nós em `n8n/_envio/`).
+
 ## 19/11 — o Mensal por evento
 
 Pedido do Thomas: "Mudanças na visão mensal do painel de eventos cars2you:

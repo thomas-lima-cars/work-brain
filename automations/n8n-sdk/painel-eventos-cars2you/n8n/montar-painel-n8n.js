@@ -368,6 +368,11 @@ mesDia.push([num(g.m), num(g.k), e, comDoMes(g.c), catDe(g.cat), o, d]);
 const lojaMesIdx = {};
 let nLojasMes = 0;
 let paresLoj = 0;
+const liDe = (id) => {
+let li = lojaMesIdx[id];
+if (li === undefined) { li = nLojasMes++; lojaMesIdx[id] = li; }
+return li;
+};
 const mesLojd = MESES.map(() => []);
 T.mes_lojd.forEach((r) => {
 const e = evDoMes(r.eid, 'mes_ev_fora');
@@ -376,15 +381,44 @@ let ls = r.ls;
 if (typeof ls === 'string') ls = JSON.parse(ls);
 const partes = (ls || []).map((x) => {
 const q = String(x).split('.');
-const id = Number(q[0]);
-let li = lojaMesIdx[id];
-if (li === undefined) { li = nLojasMes++; lojaMesIdx[id] = li; }
-q[0] = li.toString(36);
+if (q.length !== 3 && q.length !== 8) throw new Error('mes_lojd: loja com ' + q.length + ' campos (esperados 3 ou 8): ' + x);
+q[0] = liDe(Number(q[0])).toString(36);
 return q.join('.');
 });
 paresLoj += partes.length;
-mesLojd[num(r.m)].push([e, partes.join(',')]);
+mesLojd[num(r.m)].push([e, num(r.c) === null ? -1 : comDoMes(r.c), partes.join(',')]);
 });
+const cliLojas = [];
+const cliVistas = {};
+const cliCart = { lojas: 0, cnpj_sem_consultor: 0, so_carteira: 0 };
+const consDaLoja = {};
+const wlDaLoja = {};
+T.cli_carteira.forEach((r) => {
+const i = respPorCnpj[cnpj14(r.cc)];
+if (i === undefined) { cliCart.cnpj_sem_consultor++; return; }
+consDaLoja[num(r.id)] = i;
+wlDaLoja[num(r.id)] = num(r.wl);
+});
+const cliNomes = [];
+T.cli_lojas.forEach((r) => {
+const q = String(r.t || '').split('.');
+if (q.length !== 9) throw new Error('cli_lojas: linha com ' + q.length + ' campos (esperados 9): ' + r.t);
+const id = parseInt(q[0], 36);
+if (cliVistas[id]) { marca('cli_loja_repetida'); return; }
+cliVistas[id] = 1;
+const cons = consDaLoja[id] === undefined ? '' : String(consDaLoja[id]);
+if (cons) cliCart.lojas++;
+cliLojas[liDe(id)] = q.slice(1, 9).join('.') + '.' + cons;
+cliNomes[liDe(id)] = String(r.n || '').trim() || ('loja ' + id);
+});
+Object.keys(consDaLoja).forEach((id) => {
+if (cliVistas[id]) return;
+cliVistas[id] = 1;
+cliCart.lojas++;
+cliCart.so_carteira++;
+cliLojas[liDe(Number(id))] = [wlDaLoja[id] === null ? '' : wlDaLoja[id], '', '', '', '', '', '', '', consDaLoja[id]].join('.');
+});
+for (let i = 0; i < nLojasMes; i++) if (cliLojas[i] === undefined) cliLojas[i] = '';
 const diasAc = {};
 T.mes_dias_acesso.forEach((r) => { diasAc[String(r.mes)] = num(r.dias); });
 const mesDiasAcesso = MESES.map((r, m) => {
@@ -409,6 +443,11 @@ mesVeics.push([v.marca || '', v.modelo || '', v.versao || '', num(v.ano), num(v.
 const mesLojas = [];
 const mlIdx = {};
 T.mes_lojas.forEach((l) => { mlIdx[num(l.id)] = mesLojas.length; mesLojas.push(String(l.nome || '').trim() || ('loja ' + l.id)); });
+Object.keys(lojaMesIdx).forEach((id) => {
+const li = lojaMesIdx[id];
+if (cliNomes[li] !== undefined) return;
+cliNomes[li] = mlIdx[id] !== undefined ? mesLojas[mlIdx[id]] : 'loja ' + id;
+});
 const b36 = (x) => (x === '' || x === undefined ? null : parseInt(x, 36));
 const mesPares = evMes.map(() => []);
 const paresDoVeic = {};
@@ -489,7 +528,8 @@ mes: { meses: MESES, ult: META.meses_ult, wls: META.wls, comitentes: comMes.map(
 eventos: evMes.map((e) => [e.nome, e.ini, e.fim, e.a, e.b, e.wls, e.cs, e.fin]),
 ev: mesEv, dia: mesDia, lojd: mesLojd, n_lojas: nLojasMes,
 pv: mesPv, veics: mesVeics, lojas: mesLojas,
-dias_max_evento: META.dias_max_evento, dias_acesso: mesDiasAcesso },
+dias_max_evento: META.dias_max_evento, dias_acesso: mesDiasAcesso,
+cli: { lojas: cliLojas, nomes: cliNomes, base: META.mes_base, dia0: META.dia0_cli } },
 metas: { dia: metasPorMes(comIdx), mes: metasPorMes(comMesIdx), abas: ABA_DO_MES }
 };
 function calcula(D, F) {
@@ -826,10 +866,10 @@ const ix = { cats: E.map(() => ({})), loj: [] };
 M.ev.forEach((r) => { ix.cats[r[1]][r[3]] = 1; });
 ix.loj = M.lojd.map((lst) => lst.map((x) => {
 const out = [];
-String(x[1]).split(',').forEach((t) => {
+String(x[2]).split(',').forEach((t) => {
 if (!t) return;
 const q = t.split('.');
-out.push(parseInt(q[0], 36), parseInt(q[1] || '0', 36), parseInt(q[2] || '0', 36), parseInt(q[3] || '0', 36));
+out.push(parseInt(q[0], 36), parseInt(q[1] || '0', 36), parseInt(q[3] || '0', 36), parseInt(q[4] || '0', 36));
 });
 return [x[0], out];
 }));
@@ -1017,166 +1057,15 @@ DADOS.glossario = GLOSSARIO_TXT.filter((par) => SO_DIARIO.indexOf(par[0]) < 0).m
 .split('{dias_max}').join(String(META.dias_max_evento)).split('{dias}').join(String(META.dias))));
 const CSS_PAINEL = PECAS.CSS_PAINEL;
 const ICONE = PECAS.ICONE;
-const chip = (k) => '<span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONE[k] + '</svg></span>';
-const kpiCard = (ic, rot, idVal, meio, pe, idRot) =>
-'<article class="cartao"><div class="cartao-topo">' + chip(ic) + '<span class="kpi-rot"' + (idRot ? ' id="' + idRot + '"' : '') + '>' + rot + '</span></div>' +
-(meio.indexOf('id="' + idVal + '-meta"') >= 0 ? '<div class="kpi-duo"><p class="kpi-val num" id="' + idVal + '">—</p>' +
-'<p class="kpi-val num kpi-meta" id="' + idVal + '-mv" hidden></p></div>' : '<p class="kpi-val num" id="' + idVal + '">—</p>') + meio +
-'<dl class="kpi-pe">' + pe.map((p) => '<div><dt>' + p[0] + '</dt><dd class="num" id="' + p[1] + '">—</dd></div>').join('') +
-'</dl></article>';
-const meioPc = (idTxt, idBar, idMeta) => '<div class="kpi-pc">' + (idMeta ? '<div class="kpi-linha">' : '') +
-'<span class="txt num" id="' + idTxt + '">—</span>' +
-(idMeta ? '<span class="meta-txt" id="' + idMeta + '" hidden></span></div>' : '') + '<span id="' + idBar + '"></span></div>';
-const topoCartao = (ic, titulo, idN, extra) => '<div class="cartao-topo">' + chip(ic) + '<h2>' + titulo + '</h2>' +
-'<span class="dir">' + (extra || '') + '<span class="tag" id="' + idN + '">—</span></span></div>';
-const seg = (id, rot, opcoes, ativo) => '<span class="seg" id="' + id + '" role="group" aria-label="' + rot + '">' +
-opcoes.map((o) => '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (o[0] === ativo) + '">' + o[1] + '</button>').join('') +
-'</span>';
-const filtro = (id, rotulo) => '<div class="fg"><label for="' + id + '">' + rotulo + '</label>' +
-'<select class="ctrl" id="' + id + '"></select></div>';
-const data = (id, rotulo) => '<div class="fg"><label for="' + id + '">' + rotulo + '</label>' +
-'<input class="ctrl" type="date" id="' + id + '"></div>';
+const CORPO = PTXT.CORPO;
 const dadosJs = JSON.stringify(DADOS).split('<').join(String.fromCharCode(92) + 'u003c');
 const logoJs = JSON.stringify(LOGO);
 const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta charset="utf-8">' +
 '<meta name="viewport" content="width=device-width, initial-scale=1">' +
 '<title>Painel de Eventos — Cars2You</title><style>' + CSS_TEMA + CSS_PAINEL + '</style></head><body>' +
-'<header class="topo"><div class="topo-in">' +
-'<span class="marca"><img class="logo logo-extensa" id="logo" src="" alt="Cars2You">' +
-'<img class="logo logo-curta" id="logo-curta" src="" alt="Cars2You"></span>' +
-'<div class="topo-tit"><h1>Painel de Eventos</h1></div>' +
-'<div class="topo-acoes"><span class="grupo-ind"><span class="rot-ind">Eventos</span>' +
-seg('seg-sit', 'Situação dos eventos', [['at', 'Ativos'], ['fin', 'Finalizados'], ['', 'Todos']], '') + '</span>' +
-'</div></div></header><div id="dica-g" hidden></div><div id="dica-lk" hidden></div>' +
-'<button id="aba" class="aba" type="button" aria-expanded="false" aria-controls="gaveta">' +
-'<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.filtros + '</svg><span class="rot">Filtros</span>' +
-'<span class="n" id="aba-n" hidden></span></button>' +
-'<div id="veu" class="veu" hidden></div>' +
-'<aside id="gaveta" class="gaveta" aria-label="Filtros"><div class="cartao">' +
-'<div class="cartao-topo">' + chip('filtros') + '<h2>Filtros</h2>' +
-'<button id="fecha" class="fechar" type="button" aria-label="Fechar filtros">×</button></div>' +
-'<div class="filtros" id="fil-dia" hidden>' +
-filtro('f-wl', 'Whitelabel') +
-filtro('f-comit', 'Comitente') +
-filtro('f-cat', 'Categoria') +
-filtro('f-ev', 'Evento') +
-filtro('f-resp', 'Responsável da carteira comercial') +
-'<div class="fg2">' + filtro('f-de', 'Data: de') + filtro('f-ate', 'até') + '</div>' +
-'<p class="nota"><b>Whitelabel</b>, <b>comitente</b> e <b>evento</b> recortam os veículos, e tudo que nasce deles acompanha. ' +
-'<b>Responsável</b> recorta as lojas: os cartões e as barras de veículos não mudam com ele. ' +
-'<b>Data</b> escolhe os dias dos gráficos e da tabela; os cartões mostram o dia do Até.</p>' +
-'</div>' +
-'<div class="filtros" id="fil-mes">' +
-filtro('f-m-wl', 'Whitelabel') +
-filtro('f-m-comit', 'Comitente') +
-filtro('f-m-cat', 'Categoria') +
-filtro('f-m-mes', 'Mês de referência') +
-filtro('f-m-ev', 'Evento') +
-'<div class="fg2">' + data('f-m-ini-de', 'Início do evento: de') + data('f-m-ini-ate', 'até') + '</div>' +
-'<div class="fg2">' + data('f-m-fim-de', 'Fim do evento: de') + data('f-m-fim-ate', 'até') + '</div>' +
-'<p class="nota"><b>Whitelabel</b> e as <b>datas</b>, com a situação escolhida no topo (Ativos, Finalizados ou Todos), escolhem os eventos: cada veículo conta pelo evento mais recente dele no mês. ' +
-'<b>Evento</b> mostra os veículos do evento escolhido. <b>Comitente</b> e <b>categoria</b> recortam os veículos. <b>Mês de referência</b> escolhe o mês dos cartões, ' +
-'das tabelas e dos gráficos dia a dia. Finalizado = o sistema encerrou o evento e o fim já passou.</p>' +
-'</div>' +
-'<div class="filtros"><div class="fg"><button class="ctrl" id="limpar" type="button">Limpar filtros</button></div></div>' +
-'</div></aside>' +
-'<main class="area">' +
-'<div class="barra-ind"><span class="grupo-ind"><span class="rot-ind" id="seg-kpi-rot">Indicador</span>' +
-seg('seg-kpi', 'Indicador', [['acesso', 'Com acesso'], ['oferta', 'Com oferta'], ['venda', 'Vendidos']], 'venda') + '</span>' +
-'<span class="grupo-ind"><span class="rot-ind" id="seg-modo-rot">Veículos</span>' +
-seg('seg-modo', 'Veículos', [['todos', 'Todos'], ['novos', 'Novos']], 'todos') + '</span>' +
-'<span class="grupo-ind canto-tema">' +
-'<button class="ctrl so-icone" id="b-tema" type="button" aria-label="Mudar o tema"></button></span></div>' +
-'<div id="v-dia" hidden>' +
-'<section class="g4 g5" aria-label="Eventos ativos no dia">' +
-kpiCard('evento', 'Eventos ativos hoje', 'k-ev', '<div class="kpi-pc"><span class="txt" id="k-ev-dia">—</span></div>',
-[['Veículos', 'k-ev-veic'], ['Comitentes', 'k-ev-com']], 'k-ev-rot') +
-kpiCard('oferta', 'Com oferta', 'k-co', meioPc('k-co-pc', 'k-co-bar', 'k-co-meta'),
-[['Abertos', 'k-co-ab'], ['Em análise', 'k-co-an'], ['Encerrados', 'k-co-en']]) +
-kpiCard('alvo', 'VMV atingido', 'k-vm', meioPc('k-vm-pc', 'k-vm-bar'),
-[['Abertos', 'k-vm-ab'], ['Em análise', 'k-vm-an'], ['Encerrados', 'k-vm-en']]) +
-kpiCard('vendido', 'Vendidos', 'k-vd', meioPc('k-vd-pc', 'k-vd-bar', 'k-vd-meta'),
-[['Aguardando pgto.', 'k-vd-ag'], ['Vendido', 'k-vd-vd'], ['Valor', 'k-vd-rs']]) +
-kpiCard('removido', 'Removidos', 'k-rm', meioPc('k-rm-pc', 'k-rm-bar'),
-[['Cancelados', 'k-rm-can'], ['Suspensos', 'k-rm-sus']]) +
-'</section>' +
-'<section class="comitentes" aria-labelledby="comit-rot">' +
-'<div class="barra-comit"><span class="rot-comit" id="comit-rot">Comitentes com evento ativo hoje</span>' +
-'<span class="nota-comit" id="comit-nota"></span></div>' +
-'<div class="g-comit" id="g-comit"></div></section>' +
-'<details class="cartao gloss lista-ev" id="dobra-ev"><summary class="cartao-topo">' + chip('evento') + '<h2 id="ev-rot">Eventos ativos hoje</h2>' +
-'<span class="dir"><span class="dim clique">clique numa linha para filtrar</span><span class="tag" id="n-evlista">—</span>' +
-'<span class="seta" aria-hidden="true">▾</span></span></summary>' +
-'<div class="rolo-ev"><div class="lin cab" id="cab-ev"></div><div id="g-ev"></div></div></details>' +
-'<article class="cartao">' + topoCartao('grafico', 'Veículos ativos por dia', 'n-ativos') +
-'<div class="legenda"><span id="leg-a"><span class="amostra serie-b"></span>Já em evento</span>' +
-'<span><span class="amostra serie-a"></span>Novos no dia</span>' +
-'<span><span class="amostra traco linha-kpi"></span><span id="leg-linha">% com oferta</span> (eixo da direita)</span>' +
-'<span id="leg-meta" hidden><span class="amostra traco linha-meta"></span>Meta</span></div>' +
-'<div class="caixa-g" id="g-ativos" data-rot="Veículos ativos por dia, já em evento e novos, com o percentual do indicador escolhido"></div></article>' +
-'<article class="cartao">' + topoCartao('pessoa', 'Lojistas por dia', 'n-lojistas') +
-'<div class="legenda">' +
-'<span><span class="amostra traco s-ac"></span>Acessaram</span>' +
-'<span><span class="amostra traco s-of"></span>Ofertaram</span>' +
-'<span><span class="amostra traco s-co"></span>Compraram</span></div>' +
-'<div class="caixa-g" id="g-lojistas" data-rot="Lojas distintas por dia que acessaram, ofertaram e compraram"></div>' +
-'<div class="tot" id="tot-lojistas"></div></article>' +
-'<section class="cartao">' + topoCartao('lista', 'Veículos', 'n-veic',
-'<input class="ctrl busca" id="busca" type="search" placeholder="Buscar veículo, evento ou comitente" aria-label="Buscar veículo, evento ou comitente">') +
-'<div class="rolo alto"><table class="dens"><thead><tr id="th-veic"></tr></thead><tbody id="tb-veic"></tbody></table></div>' +
-'<button class="ctrl mais" id="mais-veic" type="button" hidden></button></section>' +
-'</div>' +
-'<div id="v-mes">' +
-'<section class="g4 g6" aria-label="Eventos e status no mês">' +
-kpiCard('evento', 'Eventos no mês', 'km-ev', '<div class="kpi-pc"><span class="txt" id="km-ev-mes">—</span></div>',
-[['Veículos', 'km-ev-veic'], ['Comitentes', 'km-ev-com']], 'km-ev-rot') +
-kpiCard('veiculo', 'Ativos', 'km-at', meioPc('km-at-pc', 'km-at-bar'), []) +
-kpiCard('relogio', 'Em análise', 'km-an', meioPc('km-an-pc', 'km-an-bar'),
-[['Comprador', 'km-an-comp'], ['Vendedor', 'km-an-vend']]) +
-kpiCard('vendido', 'Vendidos', 'km-vd', meioPc('km-vd-pc', 'km-vd-bar', 'km-vd-meta'),
-[['Aguardando pgto.', 'km-vd-ag'], ['Vendido', 'km-vd-vd']]) +
-kpiCard('oferta', 'Valor vendido', 'km-vr', '<div class="kpi-pc"><span class="txt num" id="km-vr-pc">—</span></div>',
-[['Diferença', 'km-vr-dif']]) +
-kpiCard('naovendido', 'Não vendidos', 'km-nv', meioPc('km-nv-pc', 'km-nv-bar'),
-[['Sem ofertas', 'km-nv-sem'], ['Rejeitados', 'km-nv-rej'], ['Venda cancelada', 'km-nv-vc'], ['Outros', 'km-nv-out']]) +
-'</section>' +
-'<section class="comitentes" aria-labelledby="comit-rot-m">' +
-'<div class="barra-comit"><span class="rot-comit" id="comit-rot-m">Comitentes com evento no mês</span>' +
-'<span class="nota-comit" id="comit-nota-m"></span></div>' +
-'<div class="g-comit" id="g-comit-m"></div></section>' +
-'<details class="cartao gloss lista-ev" id="dobra-ev-m" open><summary class="cartao-topo">' + chip('evento') + '<h2 id="ev-rot-m">Eventos no mês</h2>' +
-'<span class="dir"><span class="tag tag-aj" id="aj-m" hidden></span><span class="dim clique">clique numa linha para filtrar</span><span class="tag" id="n-evlista-m">—</span>' +
-'<span class="seta" aria-hidden="true">▾</span></span></summary>' +
-'<div class="rolo-ev"><div class="lin lin-m cab" id="cab-ev-m"></div><div id="g-ev-m"></div></div></details>' +
-'<article class="cartao">' + topoCartao('grafico', '<span id="tit-at-m">Veículos ativos por mês</span>', 'n-ativos-m',
-seg('seg-vis-at', 'Escala do gráfico', [['mes', '12 meses'], ['dia', 'Dias do mês']], 'mes')) +
-'<div class="legenda"><span id="leg-a-m"><span class="amostra serie-b"></span>Já em evento antes</span>' +
-'<span id="leg-b-m"><span class="amostra serie-a"></span>Novos no mês</span>' +
-'<span><span class="amostra traco linha-kpi"></span><span id="leg-linha-m">% com oferta</span> (eixo da direita)</span>' +
-'<span id="leg-meta-m" hidden><span class="amostra traco linha-meta"></span>Meta</span></div>' +
-'<div class="caixa-g" id="g-ativos-m" data-rot="Veículos ativos por mês, já em evento e novos, com o percentual do indicador escolhido"></div>' +
-'<p class="nota-ac" id="nota-ac-m" hidden></p></article>' +
-'<article class="cartao">' + topoCartao('pessoa', '<span id="tit-lj-m">Lojistas por mês</span>', 'n-lojistas-m',
-seg('seg-vis-lj', 'Escala do gráfico', [['mes', '12 meses'], ['dia', 'Dias do mês']], 'mes')) +
-'<div class="legenda">' +
-'<span><span class="amostra traco s-ac"></span>Acessaram</span>' +
-'<span><span class="amostra traco s-of"></span>Ofertaram</span>' +
-'<span><span class="amostra traco s-co"></span>Compraram</span></div>' +
-'<div class="caixa-g" id="g-lojistas-m" data-rot="Lojas distintas por mês que acessaram, ofertaram e compraram"></div>' +
-'<div class="tot" id="tot-lojistas-m"></div><p class="nota-ac" id="nota-ac-lm" hidden></p></article>' +
-'<section class="cartao">' + topoCartao('lista', '<span id="tit-veic-m">Veículos</span>', 'n-veic-m',
-'<input class="ctrl busca" id="busca-m" type="search" placeholder="Buscar veículo, evento ou comitente" aria-label="Buscar veículo, evento ou comitente">' +
-'<button class="ctrl" id="exporta-m" type="button" title="Baixa as linhas da tabela (com a busca, na ordem dela) num CSV que abre no Excel">Exportar CSV</button>') +
-'<p class="nota-ac" id="nota-veic-m" hidden></p>' +
-'<div class="rolo alto"><table class="dens"><thead><tr id="th-veic-m"></tr></thead><tbody id="tb-veic-m"></tbody></table></div>' +
-'<button class="ctrl mais" id="mais-veic-m" type="button" hidden></button></section>' +
-'</div>' +
-'<details class="cartao gloss" id="gloss"><summary class="cartao-topo">' + chip('gloss') + '<h2>Glossário</h2>' +
-'<span class="dir"><span class="tag" id="gloss-n">—</span><span class="seta" aria-hidden="true">▾</span></span>' +
-'</summary><dl id="gloss-lista"></dl></details>' +
-'<p class="rodape">Atualizado em <span id="gerado">—</span> · <span id="base"></span></p>' +
+CORPO +
 '</main><script>' +
-calcula.toString() + calculaMes.toString() + evPassaF.toString() + PECAS.VEIC + $('Peças da Página').first().json.APP +
+calcula.toString() + calculaMes.toString() + evPassaF.toString() + PECAS.VEIC + PTXT.CLI + $('Peças da Página').first().json.APP + $('Peças da Página 2').first().json.APP +
 'APP(' + dadosJs + ',' + logoJs + ');' +
 '</script></body></html>';
 const todos = calcula(DADOS, {});
@@ -1185,7 +1074,7 @@ eventos: eventos.length, negociacoes: negs.length, veiculos: veics.length,
 ofertas: ofertas.length, acessos: acessos.length, vendas: vendas.length, logins: logins.length,
 lojas: lojas.length, comitentes: comitentes.length,
 carteira: { consultores: CART.consultores.length, cnpj: Object.keys(respPorCnpj).length, gerado_em: CART.gerado_em,
-sem_carteira: semCarteira, lojas: cartConta },
+sem_carteira: semCarteira, lojas: cartConta, cli: cliCart },
 kpi: todos.kpi,
 veiculos_periodo: todos.veiculos_periodo,
 hoje: todos.dias[todos.dias.length - 1],

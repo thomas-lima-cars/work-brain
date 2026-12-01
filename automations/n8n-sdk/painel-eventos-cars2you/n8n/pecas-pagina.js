@@ -1,4 +1,4 @@
-function APP(D, LOGO) {
+function TXT() {/*function APP(D, LOGO) {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s === null || s === undefined ? '' : s)
 .split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
@@ -46,8 +46,8 @@ const FILTROS = ['wl', 'comit', 'cat', 'ev', 'resp', 'de', 'ate'];
 const CATEGORIAS = [['L', 'Leves (motos inclusive)'], ['P', 'Pesados'], ['E', 'Equipamentos'], ['N', 'Não informada']];
 const EV_CATS = D.eventos.map(() => ({}));
 D.negs.forEach((n) => { EV_CATS[n[0]][D.veics[n[1]][7]] = 1; });
-const FM = { wl: '', comit: '', cat: '', mes: '', ev: '', sit: '', ini_de: '', ini_ate: '', fim_de: '', fim_ate: '' };
-const FILTROS_M = ['wl', 'comit', 'cat', 'mes', 'ev', 'ini_de', 'ini_ate', 'fim_de', 'fim_ate'];
+const FM = { wl: '', comit: '', cat: '', mes: '', ev: '', resp: '', sit: '', ini_de: '', ini_ate: '', fim_de: '', fim_ate: '' };
+const FILTROS_M = ['wl', 'comit', 'cat', 'mes', 'ev', 'resp', 'ini_de', 'ini_ate', 'fim_de', 'fim_ate'];
 const DATAS_M = [['f-m-ini-de', 'ini_de'], ['f-m-ini-ate', 'ini_ate'], ['f-m-fim-de', 'fim_de'], ['f-m-fim-ate', 'fim_ate']];
 const EV_CATS_M = D.mes.eventos.map(() => ({}));
 D.mes.ev.forEach((r) => { EV_CATS_M[r[1]][r[3]] = 1; });
@@ -57,7 +57,7 @@ let kpi = 'venda';
 let modo = 'todos';
 let busca = '';
 const PASSO = 100;
-const ordem = { veic: { k: 'lances', dir: -1 }, 'veic-m': { k: 'lances', dir: -1 } };
+const ordem = { veic: { k: 'lances', dir: -1 }, 'veic-m': { k: 'lances', dir: -1 }, 'lj-c': { k: 'pos', dir: 1 } };
 const TABELAS = {};
 function tabela(id, cols, linhas) {
 const lim = TABELAS[id] ? TABELAS[id].lim : PASSO;
@@ -110,10 +110,10 @@ const k = b.getAttribute('data-k');
 const t = TABELAS[id];
 const c = t.cols.find((x) => x.k === k);
 if (ordem[id].k === k) ordem[id].dir = -ordem[id].dir;
-else { ordem[id].k = k; ordem[id].dir = c.n ? -1 : 1; }
+else { ordem[id].k = k; ordem[id].dir = c.n && !c.asc ? -1 : 1; }
 desenhaTabela(id);
 });
-['veic', 'veic-m'].forEach((id) => $('#mais-' + id).addEventListener('click', () => {
+['veic', 'veic-m', 'lj-c'].forEach((id) => $('#mais-' + id).addEventListener('click', () => {
 TABELAS[id].lim += PASSO;
 desenhaTabela(id);
 }));
@@ -306,7 +306,7 @@ F.de = opcoes('f-de', dias, 'Desde ' + rotDia(0), F.de);
 F.ate = opcoes('f-ate', dias.slice().reverse(), 'Até hoje (' + rotDia(D.hoje) + ')', F.ate);
 }
 function contaFiltros() {
-const n = aba === 'mes' ? FILTROS_M.filter((k) => FM[k] !== '').length : FILTROS.filter((k) => F[k] !== '').length;
+const n = aba !== 'dia' ? FILTROS_M.filter((k) => FM[k] !== '' && (k !== 'resp' || aba === 'cli')).length : FILTROS.filter((k) => F[k] !== '').length;
 const b = $('#aba-n');
 b.textContent = n ? String(n) : '';
 b.hidden = !n;
@@ -329,10 +329,10 @@ render();
 });
 });
 $('#limpar').addEventListener('click', () => {
-if (aba === 'mes') {
+if (aba !== 'dia') {
 FILTROS_M.forEach((k) => { FM[k] = ''; });
 montaFiltrosMes();
-renderMes();
+renderAba();
 return;
 }
 FILTROS.forEach((k) => { F[k] = ''; });
@@ -340,11 +340,11 @@ montaFiltros();
 if (TABELAS.veic) TABELAS.veic.lim = PASSO;
 render();
 });
-[['f-m-wl', 'wl'], ['f-m-comit', 'comit'], ['f-m-cat', 'cat'], ['f-m-mes', 'mes'], ['f-m-ev', 'ev']].concat(DATAS_M).forEach((p) => {
+[['f-m-wl', 'wl'], ['f-m-comit', 'comit'], ['f-m-cat', 'cat'], ['f-m-mes', 'mes'], ['f-m-ev', 'ev'], ['f-m-resp', 'resp']].concat(DATAS_M).forEach((p) => {
 $('#' + p[0]).addEventListener('change', (ev) => {
 FM[p[1]] = ev.target.value;
-if (p[1] !== 'ev') montaFiltrosMes();
-renderMes();
+if (p[1] !== 'ev' && p[1] !== 'resp') montaFiltrosMes();
+renderAba();
 });
 });
 $('#seg-sit').addEventListener('click', (ev) => {
@@ -352,7 +352,7 @@ const b = ev.target.closest('button[data-v]');
 if (!b) return;
 FM.sit = b.getAttribute('data-v');
 montaFiltrosMes();
-renderMes();
+renderAba();
 });
 [['seg-vis-at', 'at'], ['seg-vis-lj', 'lj']].forEach((p) => {
 $('#' + p[0]).addEventListener('click', (ev) => {
@@ -775,298 +775,6 @@ const rotMesEixo = (m) => rotMes(m) + (acIncompleto(m) ? ' ⚠' : '');
 const notaAc = (m) => (acIncompleto(m) ? 'acesso registrado em ' + D.mes.dias_acesso[m][0] + ' de ' + D.mes.dias_acesso[m][1] + ' dias' : '');
 function montaFiltrosMes() {
 FM.wl = opcoes('f-m-wl', D.canais.map((c) => [String(c[0]), c[1] + ' (' + c[0] + ')']), 'Todos os canais', FM.wl);
-FM.comit = opcoes('f-m-comit', D.mes.comitentes.map((c, i) => [String(i), c]), 'Todos os comitentes', FM.comit);
-FM.cat = opcoes('f-m-cat', CATEGORIAS, 'Todas as categorias', FM.cat);
-const ms = MESES_D.map((r, m) => [String(m), rotMesLongo(m)]).reverse();
-FM.mes = opcoes('f-m-mes', ms.slice(1), 'Mês corrente (' + rotMesLongo(ULT_M) + ')', FM.mes);
-const ref = FM.mes === '' ? ULT_M : Number(FM.mes);
-const evs = [];
-D.mes.eventos.forEach((e, i) => {
-if (e[3] > ref || e[4] < ref || !evPassaFM(e)) return;
-if (FM.comit !== '' && e[6].indexOf(Number(FM.comit)) < 0) return;
-if (FM.cat !== '' && !EV_CATS_M[i][FM.cat]) return;
-evs.push([String(i), e[0] + ' · ' + (e[7] ? 'finalizado' : 'ativo')]);
-});
-FM.ev = opcoes('f-m-ev', evs, 'Todos os eventos (' + nf(evs.length) + ')', FM.ev);
-DATAS_M.forEach((q) => { $('#' + q[0]).value = FM[q[1]]; });
-alterna('seg-sit', FM.sit);
-}
-const evPassaFM = (e) => evPassaF(e, FM);
-DATAS_M.forEach((q) => { $('#' + q[0]).min = MESES_D[0] + '-01'; $('#' + q[0]).max = D.agora.slice(0, 10); });
-const dataDiaM = (k) => new Date(Date.UTC(Number(MESES_D[RM.ref].slice(0, 4)), Number(MESES_D[RM.ref].slice(5, 7)) - 1, k + 1));
-const rotDiaM = (k) => String(k + 1).padStart(2, '0') + '/' + MESES_D[RM.ref].slice(5, 7);
-const rotDiaMLongo = (k) => SEMANA[dataDiaM(k).getUTCDay()] + ' ' + rotDiaM(k);
-function barraM(g, rot, longo, nota) {
-const novos = modo === 'novos';
-const base = novos ? g.novos : g.ativos;
-const hit = novos ? g[kpi + '_n'] : g[kpi];
-const linhaM = (k2, nome) => {
-const h = novos ? g[k2 + '_n'] : g[k2];
-return '<br>' + esc(nome) + ': ' + nf(h) + ' (' + (base ? pc(h / base) : '—') + ')';
-};
-const mt = metaDe(g);
-return {
-rot: rot,
-a: novos ? 0 : g.ativos - g.novos,
-b: g.novos,
-p: base ? hit / base : null,
-m: mt,
-dica: '<b>' + esc(longo) + '</b><br>' +
-(novos ? '' : '<span class="amostra serie-b"></span>Veículos ativos: ' + nf(g.ativos) + '<br>') +
-'<span class="amostra serie-a"></span>Novos: ' + nf(g.novos) +
-linhaM('acesso', 'Com acesso') + linhaM('oferta', 'Com oferta') + linhaM('venda', 'Vendidos') +
-(mt === null ? '' : '<br><span class="amostra traco linha-meta"></span>Meta do ' + esc(KPI[kpi].linha) + ': ' + pc(mt) +
-(notaCobertura(g) ? '<br><span class="dim">' + esc(notaCobertura(g)) + '</span>' : '')) +
-(nota ? '<br><span class="aviso-txt">⚠ ' + esc(nota) + ': com acesso a menos</span>' : '')
-};
-}
-function desenhaMes() {
-const novos = modo === 'novos';
-const porDia = VIS_M.at === 'dia';
-const grupos = porDia
-? RM.dias.map((g) => barraM(g, rotDiaM(g.k), rotDiaMLongo(g.k), ''))
-: RM.meses.map((g) => barraM(g, rotMesEixo(g.m), rotMesLongo(g.m), acIncompleto(g.m) ? notaAc(g.m) : ''));
-$('#tit-at-m').textContent = porDia ? 'Veículos ativos por dia em ' + rotMes(RM.ref) : 'Veículos ativos por mês';
-$('#leg-a-m').firstChild.nextSibling.textContent = porDia ? 'Já em evento' : 'Já em evento antes';
-$('#leg-b-m').lastChild.textContent = porDia ? 'Novos no dia' : 'Novos no mês';
-$('#n-ativos-m').textContent = porDia ? nf(RM.dias.length) + ' dias' : '12 meses';
-$('#leg-meta-m').hidden = !grupos.some((g) => g.m !== null);
-$('#leg-a-m').hidden = novos;
-$('#leg-linha-m').textContent = KPI[kpi].linha + (novos ? ' dos novos' : '');
-combo($('#g-ativos-m'), grupos);
-desenhaEventosMes();
-const sel = FM.comit === '' ? null : Number(FM.comit);
-$('#comit-rot-m').textContent = 'Comitentes com evento em ' + rotMesLongo(RM.ref) + ' · clique para filtrar';
-const comEv = FM.sit === 'at';
-$('#comit-nota-m').textContent = rotIndicador() + ': o mês na rosca, os 12 meses até ele na linha (meta ' + (comEv ? 'do evento ' : '') + 'tracejada), e a diferença para ' +
-(RM.ref > 0 ? rotMesLongo(RM.ref - 1) : 'o mês anterior') + ' · verde na meta ou acima, vermelho abaixo';
-$('#g-comit-m').innerHTML = RM.por_comit.length
-? RM.por_comit.map((c) => cartaoComit(c, D.mes.comitentes[c.comit], sel, 'data-cm', (g) => rotMesLongo(g.m), STATUS_C_MES,
-comEv ? (CAMPO_META[kpi] ? c.meta_ev[kpi] : null) : undefined)).join('')
-: '<p class="dim">Nenhum comitente com evento neste mês.</p>';
-}
-function renderMes() {
-contaFiltros();
-RM = calculaMes(D, FM);
-passado = RM.ref !== ULT_M;
-const k = RM.kpi;
-const a = RM.ant;
-const sobre = (x) => (k.veiculos ? x / k.veiculos : null);
-$('#km-ev-rot').textContent = 'Eventos em ' + rotMes(RM.ref);
-$('#km-ev').textContent = nf(k.eventos);
-$('#km-ev-mes').textContent = rotMesLongo(RM.ref);
-$('#km-ev-veic').textContent = nf(k.veiculos);
-$('#km-ev-com').textContent = nf(k.comitentes);
-[['at', 'st_ativo'], ['an', 'analise'], ['vd', 'vendidos'], ['nv', 'nao_vendidos']].forEach((s) => {
-$('#km-' + s[0]).textContent = nf(k[s[1]]);
-const x = sobre(k[s[1]]);
-$('#km-' + s[0] + '-pc').textContent = x === null ? '—' : pc(x) + ' dos veículos';
-$('#km-' + s[0] + '-bar').innerHTML = trilho(x);
-});
-$('#km-vr').textContent = rs(k.valor);
-const dv = a ? k.valor - a.valor : null;
-const pv = a && a.valor ? dv / a.valor : null;
-$('#km-vr-pc').innerHTML = pv === null ? (a ? 'sem venda em ' + rotMes(RM.ref - 1) : '—')
-: '<span class="' + (pv > 0 ? 'sobe' : pv < 0 ? 'desce' : 'dim') + '">' + (pv > 0 ? '▲ +' : pv < 0 ? '▼ ' : '') +
-pc(pv) + '</span> sobre ' + rotMes(RM.ref - 1);
-$('#km-vr-dif').textContent = dv === null ? '—' : (dv > 0 ? '+' : dv < 0 ? '−' : '') + rs(Math.abs(dv));
-[['an-comp', 'an_comprador'], ['an-vend', 'an_vendedor'], ['vd-ag', 'aguardando'], ['vd-vd', 'vendido'],
-['nv-sem', 'sem_ofertas'], ['nv-rej', 'rejeitados'], ['nv-vc', 'venda_cancelada'], ['nv-out', 'outros']].forEach((s) => { $('#km-' + s[0]).textContent = nf(k[s[1]]); });
-$('#km-nv-out').parentNode.hidden = !k.outros;
-metaCartao('km-vd', sobre(k.vendidos), metaDe(k, 'venda', true), k, FM.sit === 'at' ? RM.meta_ev.venda : null, k.veiculos);
-desenhaMes();
-RVM = calculaVeicMes(D, FM);
-if (TABELAS['veic-m']) TABELAS['veic-m'].lim = PASSO;
-desenhaVeicMes();
-const inc = MESES_D.map((r, m) => (acIncompleto(m) && m !== ULT_M ? rotMes(m) + ' (' + notaAc(m) + ')' : null)).filter((x) => x);
-const txtIncMes = inc.length ? '⚠ O registro de acessos tem buraco em ' + inc.join(', ') + ': nesses meses, com acesso e lojistas que acessaram saem a menos.' : '';
-const txtIncDia = acIncompleto(RM.ref) && RM.ref !== ULT_M
-? '⚠ O registro de acessos tem buraco em ' + rotMes(RM.ref) + ' (' + notaAc(RM.ref) + '): nos dias sem registro, com acesso e lojistas que acessaram saem a menos.' : '';
-const txtInc = (dia) => (dia ? txtIncDia : txtIncMes);
-const txtAt = txtInc(VIS_M.at === 'dia');
-$('#nota-ac-m').textContent = txtAt;
-$('#nota-ac-m').hidden = !txtAt;
-const txtLj = txtInc(VIS_M.lj === 'dia');
-const txtCat = FM.cat ? 'Os lojistas não seguem o filtro de categoria: a loja age no evento, não na categoria do veículo.' : '';
-$('#nota-ac-lm').textContent = [txtLj, txtCat].filter((x) => x).join(' ');
-$('#nota-ac-lm').hidden = !txtLj && !txtCat;
-const ljDia = VIS_M.lj === 'dia';
-$('#tit-lj-m').textContent = ljDia ? 'Lojistas por dia em ' + rotMes(RM.ref) : 'Lojistas por mês';
-linhas($('#g-lojistas-m'), ljDia
-? RM.lojistas_dias.map((g) => Object.assign({ rot: rotDiaM(g.k), longo: rotDiaMLongo(g.k) }, g))
-: RM.meses.map((g) => Object.assign({ rot: rotMesEixo(g.m),
-longo: rotMesLongo(g.m) + (acIncompleto(g.m) ? ' · ⚠ ' + notaAc(g.m) : '') }, g.lojistas)), [
-{ k: 'acessaram', nome: 'Acessaram', cls: 's-ac' },
-{ k: 'ofertaram', nome: 'Ofertaram', cls: 's-of' },
-{ k: 'compraram', nome: 'Compraram', cls: 's-co' }
-]);
-$('#n-lojistas-m').textContent = nf(k.lojistas.acessaram) + ' lojas acessaram em ' + rotMes(RM.ref);
-$('#tot-lojistas-m').innerHTML = [['Acessaram', 'acessaram'], ['Ofertaram', 'ofertaram'], ['Compraram', 'compraram']]
-.map((p) => '<span>' + p[0] + ' em ' + esc(rotMes(RM.ref)) + ' <b class="num">' + nf(k.lojistas[p[1]]) + '</b></span>').join('');
-}
-const STATUS_EV_M = [['veiculos', 'Veículos'], ['st_ativo', 'Ativos'], ['analise', 'Em análise'], ['vendidos', 'Vendidos'],
-['nao_vendidos', 'Não vendidos']];
-const dataCurta = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '—');
-const ordEvM = { k: '', dir: 1 };
-function desenhaEventosMes() {
-const E = D.mes.eventos;
-const k = CAMPO_META[kpi] ? kpi : null;
-const cols = [['nome', 'Evento'], ['fim', 'Fim']].concat(STATUS_EV_M.map((q) => [q[0], q[1], 1]),
-[['ind', rotIndicador() + ' no mês · meta do mês'], ['aj', 'Meta do evento', 1], ['fa', 'Faltam', 1]]);
-const fa = (c) => (k && c.meta_ev[k] !== null ? falta(c.veiculos ? c[k] / c.veiculos : null, c.meta_ev[k], c.veiculos) : null);
-const val = (c, q) => (q === 'nome' ? E[c.ev][0] : q === 'fim' ? E[c.ev][2] || null : q === 'ind' ? pctDe(c)
-: q === 'aj' ? (k ? c.meta_ev[k] : null) : q === 'fa' ? fa(c) : c[q]);
-const o = ordEvM;
-const lista = !o.k ? RM.eventos : RM.eventos.map((c, i) => [c, i]).sort((a, b) => {
-const x = val(a[0], o.k);
-const y = val(b[0], o.k);
-if (x === null || y === null || x === y) return x === y ? a[1] - b[1] : x === null ? 1 : -1;
-return o.dir * (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y);
-}).map((p) => p[0]);
-const sel = FM.ev === '' ? null : Number(FM.ev);
-$('#ev-rot-m').textContent = (FM.sit === 'at' ? 'Eventos ativos' : FM.sit === 'fin' ? 'Eventos finalizados' : 'Eventos') +
-' em ' + rotMesLongo(RM.ref);
-$('#n-evlista-m').textContent = nf(lista.length) + (lista.length === 1 ? ' evento' : ' eventos');
-const ML = RM.meta_ev_lista;
-const ma = k ? ML[k] : null;
-const tagAj = $('#aj-m');
-tagAj.hidden = ma === null;
-tagAj.textContent = ma === null ? '' : 'Meta do evento dos ativos: ' + pc(ma);
-tagAj.title = ma === null ? '' : 'Média pesada pelos veículos dos eventos ativos da lista' +
-(ML.fora[k] ? '; ' + nf(ML.fora[k]) + ' veículo(s) em grupos que não chegam mais à meta do mês (limitada a 100%)' : '');
-$('#cab-ev-m').innerHTML = cols.map((q) => {
-const at = q[0] === o.k;
-return '<span' + (q[2] || q[0] === 'fim' ? ' class="n"' : '') + '><button type="button" class="ord' + (at ? ' at' : '') + '" data-ok="' + q[0] +
-'" aria-label="Ordenar por ' + esc(q[1]) + '">' + esc(q[1]) + '<span class="seta-ord" aria-hidden="true">' + (at ? (o.dir > 0 ? '▲' : '▼') : '') + '</span></button></span>';
-}).join('');
-$('#g-ev-m').innerHTML = lista.length ? lista.map((c) => {
-const e = E[c.ev];
-const marcado = sel === c.ev;
-const x = pctDe(c);
-const m = metaDe(c);
-let aj = '<span class="dim">—</span>';
-if (k && c.meta_ev[k] !== null) {
-const lim = c[k === 'oferta' ? 'lim_of' : 'lim_ve'];
-aj = '<b class="' + (x === null ? '' : x >= c.meta_ev[k] ? 'sobe' : 'desce') + '">' + pc(c.meta_ev[k]) + '</b>' +
-(lim ? ' <span class="aviso-txt" title="' + esc(nf(lim) + ' veículo(s) em grupos que, com os finalizados, já não chegam à meta do mês: a meta do evento deles ficou em 100%') + '">⚠</span>' : '');
-}
-return '<button type="button" class="lin lin-m' + luzMeta(c) + (marcado ? ' marcada' : '') + (sel !== null && !marcado ? ' apagado' : '') +
-'" data-em="' + c.ev + '" aria-pressed="' + marcado + '" aria-label="' + esc((marcado ? 'Tirar o filtro do evento ' : 'Filtrar pelo evento ') + e[0]) + '">' +
-'<span class="c-nome"><b title="' + esc(e[0]) + '">' + esc(e[0]) + '</b><span class="dim sub">' +
-esc(e[6].map((j) => D.mes.comitentes[j]).join(', ') + ' · ' + dataCurta(e[1]) + ' a ' + dataCurta(e[2]) + ' · ' + (e[7] ? 'finalizado' : 'ativo')) +
-'</span></span>' +
-'<span class="n num" data-r="Fim">' + esc(dt(e[2])) + '</span>' +
-STATUS_EV_M.map((q) => '<span class="n num" data-r="' + q[1] + '">' + nf(c[q[0]]) + '</span>').join('') +
-'<span class="termo">' + trilho(x, m) + '<span class="pc num">' + (x === null ? '—' : pc(x)) + '</span>' +
-'<span class="de">' + (m === null ? '' : 'meta ' + pc(m)) + '</span></span>' +
-'<span class="n num aj" data-r="Meta do evento">' + aj + '</span>' +
-'<span class="n num" data-r="Faltam">' + (k && c.meta_ev[k] !== null ? nf(fa(c)) : '<span class="dim">—</span>') + '</span>' +
-'</button>';
-}).join('') : '<p class="dim">' + (FM.sit === 'at' && RM.ref !== ULT_M ? 'Nenhum evento ativo em ' + rotMesLongo(RM.ref) + ': evento ativo só no mês corrente.'
-: 'Nenhum evento neste mês com estes filtros.') + '</p>';
-}
-$('#cab-ev-m').addEventListener('click', (ev) => {
-const b = ev.target.closest('button[data-ok]');
-if (!b) return;
-const q = b.getAttribute('data-ok');
-if (ordEvM.k === q) ordEvM.dir = -ordEvM.dir;
-else { ordEvM.k = q; ordEvM.dir = ['nome', 'fim'].indexOf(q) < 0 ? -1 : 1; }
-desenhaEventosMes();
-});
-$('#g-ev-m').addEventListener('click', (ev) => {
-const b = ev.target.closest('button[data-em]');
-if (!b) return;
-const e = b.getAttribute('data-em');
-FM.ev = FM.ev === e ? '' : e;
-montaFiltrosMes();
-renderMes();
-});
-$('#g-comit-m').addEventListener('click', (ev) => {
-const b = ev.target.closest('button[data-cm]');
-if (!b) return;
-const c = b.getAttribute('data-cm');
-FM.comit = FM.comit === c ? '' : c;
-montaFiltrosMes();
-renderMes();
-});
-function trocaAba(a2) {
-aba = a2;
-alterna('seg-aba', aba);
-$('#v-dia').hidden = aba !== 'dia';
-$('#v-mes').hidden = aba !== 'mes';
-$('#fil-dia').hidden = aba !== 'dia';
-$('#fil-mes').hidden = aba !== 'mes';
-if (aba === 'mes') renderMes(); else render();
-}
-function redesenhaIndicador() {
-if (aba === 'mes') { desenhaMes(); return; }
-desenhaAtivos();
-desenhaComitentes();
-desenhaEventos();
-}
-let esperaLk = null;
-document.addEventListener('click', (ev) => {
-const a = ev.target.closest ? ev.target.closest('a[target="_blank"]') : null;
-if (!a) return;
-ev.preventDefault();
-const url = a.href;
-let w = null;
-try { w = window.open(url, '_blank'); if (w) w.opener = null; } catch (e) { w = null; }
-if (w) return;
-let copiou = false;
-try {
-const t = document.createElement('textarea');
-t.value = url;
-t.style.position = 'fixed';
-t.style.opacity = '0';
-document.body.appendChild(t);
-t.select();
-copiou = document.execCommand('copy');
-document.body.removeChild(t);
-} catch (e) { copiou = false; }
-const cx = $('#dica-lk');
-cx.innerHTML = '<b>' + (copiou ? 'Link copiado' : 'O navegador bloqueou a abertura') + '</b>' +
-'<span class="dim sub">Abra uma nova aba e cole o endereço:</span><span class="lk-url"></span>';
-cx.querySelector('.lk-url').textContent = url;
-cx.hidden = false;
-clearTimeout(esperaLk);
-esperaLk = setTimeout(() => { cx.hidden = true; }, 12000);
-});
-let espera = null;
-let largAnt = window.innerWidth;
-window.addEventListener('resize', () => {
-if (window.innerWidth === largAnt) return;
-largAnt = window.innerWidth;
-clearTimeout(espera);
-espera = setTimeout(() => { if (aba === 'mes') renderMes(); else { desenhaAtivos(); render(); } }, 150);
-});
-$('#gloss-lista').innerHTML = D.glossario.map((g) =>
-'<dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + '</dd>').join('');
-$('#gloss-n').textContent = D.glossario.length + ' termos';
-$('#gerado').textContent = dt(D.agora);
-$('#base').textContent = nf(D.eventos.length) + ' eventos dos canais ' + D.canais.map((c) => c[0]).join(', ') +
-' com fim desde ' + rotDia(0) + '/' + D.piso_dia.slice(0, 4) +
-(D.carteira_em ? ' · carteira comercial de ' + D.carteira_em.slice(8, 10) + '/' + D.carteira_em.slice(5, 7) + '/' + D.carteira_em.slice(0, 4) : '');
-const ICO = {
-claro: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-escuro: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'
-};
-function tema(t) {
-document.documentElement.dataset.tema = t;
-$('#logo').src = LOGO[t].extensa;
-$('#logo-curta').src = LOGO[t].curta;
-const alvo = t === 'escuro' ? 'claro' : 'escuro';
-const b = $('#b-tema');
-b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[alvo] + '</svg>';
-b.setAttribute('aria-label', 'Mudar para o tema ' + alvo);
-b.setAttribute('title', 'Tema ' + alvo);
-}
-tema(document.documentElement.dataset.tema || 'escuro');
-$('#b-tema').addEventListener('click', () =>
-tema(document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro'));
-gaveta(false);
-montaFiltros();
-montaFiltrosMes();
-trocaAba('mes');
-}
-return [{ json: { APP: APP.toString() } }];
+*/}
+const t = TXT.toString();
+return [{ json: { APP: t.slice(t.indexOf('/*') + 2, t.lastIndexOf('*/')) } }];

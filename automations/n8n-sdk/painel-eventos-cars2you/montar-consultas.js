@@ -307,7 +307,9 @@ const TABELAS = [
    ══════════════════════════════════════════════════════════════════════ */
 const MESES = 12;
 const DIAS_MAX_EVENTO = 31;
-const PARTES_LOJD = 3;
+/* 5 desde 01/12: com a hora, os lances e o comitente, 3 partes chegavam a
+   128,6 KB em out/26 (coleta de 01/12), no teto dos ~130 KB provados */
+const PARTES_LOJD = 5;
 const PARTES_EVENTOS = 3;
 const MES = [];
 for (let k = MESES - 1; k >= 0; k--) {
@@ -492,28 +494,48 @@ const deMesDia = (m) => {
    fim ficam de fora ("123.1f" = a loja 123 só acessou). Acessou = abriu um
    anúncio do evento; ofertou = deu lance; comprou = a oferta vencedora de
    uma venda (2, 3, 7), no dia dela. Partes pelo resto do id do evento */
+/* ── 01/12: o mes_lojd por EVENTO E COMITENTE, com a hora, os lances e as
+   compras (a aba Clientes, Thomas, 01/12). A linha virou [evento, comitente,
+   lojas]: o comitente é a loja que anuncia (a.shop_id), e os cartões por
+   comitente da aba Clientes contam as lojas que abriram os anúncios DELE, não
+   os do evento inteiro (num Outlet há vários comitentes). O Mensal da aba
+   Eventos segue juntando as lojas pelo evento (OR das máscaras), então a conta
+   dele não muda. Cada loja vira "loja.acessou.horas[.ofertou.comprou.lances.
+   compras.valor]" em base 36: "horas" é a máscara das horas do dia em que ela
+   abriu anúncio no mês (bit h = hora h, Brasília); lances é quantos deu no
+   mês, compras e valor as ofertas vencedoras (pela regra do "comprou"). A
+   loja que só acessou leva só as duas primeiras máscaras */
 const deMesLojd = (m, p) => {
   const noMes = (col) => col + " >= '" + m.ini + "' AND " + col + " < '" + m.fim + "'";
   const bitDia = (col) => "(1 << (DAY(" + col + ") - 1))";
   const evs = "SELECT e.id, e.finish_date_event AS fim FROM events e WHERE" + EVENTO_MES(m) + " AND MOD(e.id, " + PARTES_LOJD + ") = " + p;
   const base = " FROM (" + evs + ") ev INNER JOIN advertisement_negotiations an ON an.event_id = ev.id AND an.deleted_at IS NULL" +
-    " AND " + NAO_REMOVIDO('an.status') + " AND " + NEG_REAL('an');
-  const acoes = "SELECT 1 AS t, al.shop_id AS l, ev.id AS eid, " + bitDia('al.created_at') + " AS b" + base +
+    " AND " + NAO_REMOVIDO('an.status') + " AND " + NEG_REAL('an') +
+    " INNER JOIN advertisements ad ON ad.id = an.advertisement_id";
+  const acoes = "SELECT 1 AS t, al.shop_id AS l, ev.id AS eid, ad.shop_id AS c, " + bitDia('al.created_at') + " AS b," +
+    " (1 << HOUR(al.created_at)) AS h, 0 AS v" + base +
     " INNER JOIN access_logs al ON al.advertisement_id = an.advertisement_id AND al.event_id = ev.id AND " + ACESSO +
     " AND " + noMes('al.created_at') +
-    " UNION ALL SELECT 2, o.buyer_shop_id, ev.id, " + bitDia('o.created_at') + base +
+    " UNION ALL SELECT 2, o.buyer_shop_id, ev.id, ad.shop_id, " + bitDia('o.created_at') + ", 0, 0" + base +
     " INNER JOIN offers o ON o.advs_negotiation_id = an.id AND " + LANCE + " AND " + noMes('o.created_at') +
     /* comprou (Thomas, 27/11): só no mês em que o evento termina, como a
        venda do mes_ev; a oferta vencedora de antes do mês conta no dia 1 */
-    " UNION ALL SELECT 4, o.buyer_shop_id, ev.id, " + bitDia("GREATEST(o.created_at, '" + m.ini + "')") + base + " AND an.status IN (" + VENDA_IN + ")" +
+    " UNION ALL SELECT 4, o.buyer_shop_id, ev.id, ad.shop_id, " + bitDia("GREATEST(o.created_at, '" + m.ini + "')") + ", 0, ROUND(o.price)" + base +
+    " AND an.status IN (" + VENDA_IN + ")" +
     " INNER JOIN offers o ON o.id = an.offer_actual_id AND o.buyer_shop_id IS NOT NULL AND " + SEM_TESTE('o.buyer_shop_id') + " AND o.created_at < '" + m.fim + "'" +
     " AND ev.fim < '" + m.fim + "'";
-  const pares = "SELECT x.eid, x.l, BIT_OR(IF(x.t = 1, x.b, 0)) AS mac, BIT_OR(IF(x.t = 2, x.b, 0)) AS mof," +
-    " BIT_OR(IF(x.t = 4, x.b, 0)) AS mco FROM (" + acoes + ") x GROUP BY x.eid, x.l";
+  /* 01/12 (Thomas: "clicar no acessos únicos no mês deve filtrar acessos por
+     hora"): as horas vêm POR DIA. Primeiro por (evento, comitente, loja,
+     dia), depois por loja com as máscaras de hora de cada dia com acesso,
+     em ordem de dia, separadas por "-" (uma por bit ligado em "acessou") */
   const b36 = (c) => "LOWER(CONV(" + c + ", 10, 36))";
-  const txt = "CONCAT(p.l, '.', " + b36('p.mac') + ", IF(p.mof > 0 OR p.mco > 0, CONCAT('.', " + b36('p.mof') +
-    ", IF(p.mco > 0, CONCAT('.', " + b36('p.mco') + "), '')), ''))";
-  return " FROM (SELECT p.eid, JSON_ARRAYAGG(" + txt + ") AS ls FROM (" + pares + ") p GROUP BY p.eid) g";
+  const porDia = "SELECT x.eid, x.c, x.l, x.b, BIT_OR(IF(x.t = 1, x.b, 0)) AS mac, BIT_OR(x.h) AS hd, BIT_OR(IF(x.t = 2, x.b, 0)) AS mof," +
+    " BIT_OR(IF(x.t = 4, x.b, 0)) AS mco, SUM(x.t = 2) AS nl, SUM(x.t = 4) AS nc, SUM(x.v) AS vl FROM (" + acoes + ") x GROUP BY x.eid, x.c, x.l, x.b";
+  const pares = "SELECT g.eid, g.c, g.l, BIT_OR(g.mac) AS mac, GROUP_CONCAT(IF(g.mac > 0, " + b36('g.hd') + ", NULL) ORDER BY g.b SEPARATOR '-') AS hrs," +
+    " BIT_OR(g.mof) AS mof, BIT_OR(g.mco) AS mco, SUM(g.nl) AS nl, SUM(g.nc) AS nc, SUM(g.vl) AS vl FROM (" + porDia + ") g GROUP BY g.eid, g.c, g.l";
+  const txt = "CONCAT(p.l, '.', " + b36('p.mac') + ", '.', IFNULL(p.hrs, ''), IF(p.mof > 0 OR p.mco > 0, CONCAT('.', " + b36('p.mof') +
+    ", '.', " + b36('p.mco') + ", '.', " + b36('p.nl') + ", '.', " + b36('p.nc') + ", '.', " + b36('p.vl') + "), ''))";
+  return " FROM (SELECT p.eid, p.c, JSON_ARRAYAGG(" + txt + ") AS ls FROM (" + pares + ") p GROUP BY p.eid, p.c) g";
 };
 
 TABELAS.push(
@@ -534,7 +556,7 @@ TABELAS.push(
     meses: true,
     partesMes: PARTES_LOJD,
     deMes: deMesLojd,
-    cols: [['eid', 'g.eid'], ['ls', 'g.ls']]
+    cols: [['eid', 'g.eid'], ['c', 'g.c'], ['ls', 'g.ls']]
   },
   {
     /* os eventos dos 12 meses: nome, situação (status do sistema), abre,
@@ -648,6 +670,98 @@ TABELAS.push(
   }
 );
 
+/* ══ A ABA CLIENTES (Thomas, 01/12) ══════════════════════════════════════
+   "novos cadastros no mês e reativações (não acessaram nos últimos 6 meses),
+   quantos acessaram, ofertaram e compraram". O que a loja fez nos eventos
+   já vem do mes_lojd (por evento e comitente, com os dias e as horas). Aqui
+   vem o que é DA LOJA, uma linha por loja em texto base 36:
+
+     "id.canal.cadastro.situação.UF.meses.1º acesso.1º lance.1ª compra"
+
+   cadastro e as três "primeiras vezes" em dias desde 2020-01-01 (vazio =
+   nunca). "meses" é a máscara dos meses com QUALQUER acesso da loja à
+   plataforma (access_logs, todo canal): bit 0 = 6 meses antes do 1º mês do
+   painel, bit 6 = o 1º mês, bit 17 = o mês corrente. Reativado no mês m =
+   cadastrada antes dele, acessou nele e em nenhum dos 6 anteriores (a
+   página faz a conta). 1º acesso = o primeiro anúncio de evento que a loja
+   abriu (o "acessou" do painel); 1º lance e 1ª compra pela tabela inteira
+   de ofertas. ⚠️ O access_logs começa em 31/08/2025 (medido em 01/12): o
+   "1º acesso" e a janela de 6 meses dos primeiros meses do painel não têm
+   o que veio antes. A página avisa.
+   Só as lojas que importam para os 12 meses: cadastradas neles, com acesso
+   neles ou com a primeira vez neles. A loja que não está aqui e aparece
+   nos eventos é recorrente.
+   Medido em 01/12 (conexão direta), um oitavo das lojas: o acesso loja a
+   loja pelo índice de shop_id (a passada inteira no access_logs leva 22,7 s,
+   acima do prazo de ~16 s do MCP) — meses e 1º acesso numa subconsulta só,
+   3,5 s; lance 0,9 s; compra 1,1 s pela negociação da própria oferta
+   (offer_actual_id não tem índice: pelo join direto, mais de 2 minutos).
+   12 partes pelo id da loja */
+const PARTES_CLI = 12;
+const DIA0 = '2020-01-01';
+const D36 = (col) => "IFNULL(LOWER(CONV(DATEDIFF(" + col + ", '" + DIA0 + "'), 10, 36)), '')";
+const MES_BASE = (() => {
+  const a = new Date(Date.UTC(Number(MES[0].ini.slice(0, 4)), Number(MES[0].ini.slice(5, 7)) - 1 - 6, 1));
+  return a.getUTCFullYear() * 100 + a.getUTCMonth() + 1;
+})();
+const UF_CASE = "CASE WHEN UPPER(TRIM(sa.state)) IN ('SP','MG','PR','SC','RJ','GO','RS','BA','MT','DF','CE','MS','ES','PE','PA','SE','AM','MA','RN','PB','AL','PI','RO','TO','AP','AC','RR')" +
+  " THEN UPPER(TRIM(sa.state)) WHEN UPPER(TRIM(sa.state)) = 'S.P' THEN 'SP'" +
+  " WHEN UPPER(TRIM(sa.state)) = 'RIO DE JANEIRO' THEN 'RJ' WHEN UPPER(TRIM(sa.state)) = 'MATO GROSSO DO SUL' THEN 'MS'" +
+  " WHEN UPPER(TRIM(sa.state)) LIKE 'ESPIRITO%SANTO%' THEN 'ES' ELSE NULL END";
+/* a carteira comercial (Thomas, 01/12: "os consultores que são os responsáveis
+   na base de carteira do SharePoint"): as lojas cujo CNPJ está numa carteira,
+   numa consulta própria (cli_carteira, uma só), para o painel ter TODAS as
+   lojas da carteira, mesmo as que não fizeram nada nos 12 meses (o total de
+   lojistas da carteira na rosca). Devolve id, canal e CNPJ (14 dígitos), que
+   o Montar Painel troca pelo consultor. Sem carteira (o Ler Carteira falhou),
+   a consulta sai vazia e o painel avisa.
+   Por que não dentro do cli_lojas: com a lista nas 12 partes (~31 KB de SQL
+   cada, 1.703 CNPJ), a rodada 72165 (01/12) caiu no MCP por tempo
+   ("context deadline exceeded") na primeira parte, que no banco direto leva
+   2 a 4 s. A lista vai uma vez só, e o cli_lojas volta ao da manhã, que
+   passou nas rodadas 72053 e 72068 */
+const CART_CNPJ = (() => {
+  let it = [];
+  try { it = $('Ler Carteira').all(); } catch (e) { return []; }
+  const j = it.length ? it[0].json : null;
+  const c = j ? (j.carteira || j) : null;
+  if (!c || !c.cnpj || typeof c.cnpj !== 'object') return [];
+  const so = (x) => String(x).split('').filter((ch) => ch >= '0' && ch <= '9').join('');
+  const u = {};
+  Object.keys(c.cnpj).forEach((k) => { const d = so(k); if (d && d.length <= 14) u[d.padStart(14, '0')] = 1; });
+  return Object.keys(u).sort();
+})();
+const CNPJ_DIG = "LPAD(REPLACE(REPLACE(REPLACE(REPLACE(TRIM(s.cnpj), '.', ''), '/', ''), '-', ''), ' ', ''), 14, '0')";
+TABELAS.push({
+  nome: 'cli_carteira',
+  de: " FROM (SELECT s.id AS id, s.whitelabel_id AS wl, " + CNPJ_DIG + " AS cc FROM shops s WHERE s.deleted_at IS NULL AND s.name NOT LIKE '%teste%'" +
+      " AND s.cnpj IS NOT NULL AND " + (CART_CNPJ.length ? CNPJ_DIG + " IN (" + CART_CNPJ.map((x) => "'" + x + "'").join(',') + ")" : "1 = 0") + ") k",
+  cols: [['id', 'k.id'], ['wl', 'k.wl'], ['cc', 'k.cc']]
+});
+const CLI_LOJA = "SELECT s.id, s.name AS nome, s.whitelabel_id AS wl, s.created_at AS cad, s.situation AS sit," +
+  " (SELECT MIN(" + UF_CASE + ") FROM shop_addresses sa WHERE sa.shop_id = s.id AND sa.deleted_at IS NULL) AS uf," +
+  /* os meses e o 1º acesso numa passada só, já em base 36 ("meses.dia"):
+     devolvidos como data, o CONCAT vira binário e o DATEDIFF lê nulo */
+  " (SELECT CONCAT(LOWER(CONV(BIT_OR(IF(PERIOD_DIFF(DATE_FORMAT(al.created_at, '%Y%m'), " + MES_BASE + ") >= 0," +
+  " 1 << PERIOD_DIFF(DATE_FORMAT(al.created_at, '%Y%m'), " + MES_BASE + "), 0)), 10, 36)), '.'," +
+  " IFNULL(LOWER(CONV(MIN(IF(al.advertisement_id IS NOT NULL AND al.event_id IS NOT NULL, DATEDIFF(al.created_at, '" + DIA0 + "'), NULL)), 10, 36)), ''))" +
+  " FROM access_logs al WHERE al.shop_id = s.id) AS ma," +
+  " (SELECT MIN(o.created_at) FROM offers o WHERE o.buyer_shop_id = s.id AND o.deleted_at IS NULL) AS fo," +
+  " (SELECT MIN(o.created_at) FROM offers o INNER JOIN advertisement_negotiations an ON an.id = o.advs_negotiation_id" +
+  " AND an.offer_actual_id = o.id AND an.deleted_at IS NULL AND an.status IN (" + VENDA_IN + ") AND " + NEG_REAL('an') +
+  " WHERE o.buyer_shop_id = s.id AND o.deleted_at IS NULL) AS fc" +
+  " FROM shops s WHERE s.deleted_at IS NULL AND s.name NOT LIKE '%teste%' AND PARTE";
+TABELAS.push({
+  nome: 'cli_lojas',
+  partes: PARTES_CLI,
+  parte: 's.id',
+  de: " FROM (SELECT CONCAT_WS('.', LOWER(CONV(x.id, 10, 36)), IFNULL(x.wl, ''), " + D36('x.cad') + ", IFNULL(x.sit, ''), IFNULL(x.uf, '')," +
+      " IFNULL(x.ma, '0.'), " + D36('x.fo') + ", " + D36('x.fc') + ") AS t, x.nome AS n" +
+      " FROM (" + CLI_LOJA + ") x WHERE x.cad >= '" + MES_PISO + "' OR CONV(SUBSTRING_INDEX(IFNULL(x.ma, '0.'), '.', 1), 36, 10) + 0 >= 64 OR x.fo >= '" + MES_PISO + "' OR x.fc >= '" + MES_PISO + "') z",
+  /* o nome da loja (01/12, o ranking de lojistas) em coluna própria: tem ponto */
+  cols: [['t', 'z.t'], ['n', 'z.n']]
+});
+
 /* ── guardas ────────────────────────────────────────────────────────── */
 function temJanela(sql) {
   const u = String(sql).toUpperCase();
@@ -682,7 +796,8 @@ TABELAS.forEach((t) => {
         cols: cols.map((c) => c[0]),
         idx: itens.length,
         meta: { wls: WLS, dias: DIAS, piso: PISO, piso_dia: PISO_DIA, agora_br: AGORA_BR, partes: PARTES,
-          meses: MES.map((m) => m.rot), meses_ult: MES.map((m) => m.ult), dias_max_evento: DIAS_MAX_EVENTO }
+          meses: MES.map((m) => m.rot), meses_ult: MES.map((m) => m.ult), dias_max_evento: DIAS_MAX_EVENTO,
+          mes_base: MES_BASE, dia0_cli: DIA0 }
       }
     });
   }

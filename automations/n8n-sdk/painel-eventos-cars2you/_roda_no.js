@@ -34,6 +34,9 @@ function nosLocais(d, semMetas) {
 module.exports = { roda, nosLocais };
 
 if (require.main === module) {
-  const itens = roda(process.argv[2]);
+  /* o 3º argumento, se vier, é um JSON { 'Nome do Nó': [ {json} ] } (a carteira
+     que o Montar Consultas lê desde 01/12) */
+  const nos = process.argv[3] ? JSON.parse(fs.readFileSync(process.argv[3], 'utf8')) : undefined;
+  const itens = roda(process.argv[2], nos);
   process.stdout.write(JSON.stringify(itens));
 }

@@ -68,14 +68,20 @@ prova('nó enxuto: mesmo dado embutido', () => { igual(dadoDe(ENX.html), dadoDe(
 /* o Montar Painel DIVIDIDO para o n8n (_divide.js): Peças do Tema + Peças da
    Página + o resto — o mesmo HTML e o mesmo resumo do nó inteiro, e cada
    pedaço abaixo do teto de uma chamada da API */
-prova('dividido: os quatro nós do n8n dão o mesmo HTML e o mesmo resumo do Montar Painel inteiro', () => {
+prova('dividido: os cinco nós do n8n dão o mesmo HTML e o mesmo resumo do Montar Painel inteiro', () => {
   const tema = roda('n8n/pecas-tema.js', {});
   const pag = roda('n8n/pecas-pagina.js', {});
-  const txt = roda('n8n/pecas-texto.js', {});
-  const div = roda('n8n/montar-painel-n8n.js', Object.assign(nosLocais(dados), { 'Peças do Tema': tema, 'Peças da Página': pag, 'Peças do Texto': txt }))[0].json;
+  const pag2 = roda('n8n/pecas-pagina-2.js', {});
+  /* a Peças do Texto lê os ícones da Peças do Tema (01/12: o CORPO vai nela) */
+  const txt = roda('n8n/pecas-texto.js', { 'Peças do Tema': tema });
+  const div = roda('n8n/montar-painel-n8n.js', Object.assign(nosLocais(dados),
+    { 'Peças do Tema': tema, 'Peças da Página': pag, 'Peças da Página 2': pag2, 'Peças do Texto': txt }))[0].json;
   igual(div.html, ENX.html, 'html');
   igual(semBytes(div.resumo), semBytes(ENX.resumo), 'resumo');
-  ['pecas-tema.js', 'pecas-pagina.js', 'pecas-texto.js', 'montar-painel-n8n.js'].forEach((f) => {
+  /* o APP em duas metades de texto (01/12): juntas, o APP do nó inteiro */
+  verdade(pag[0].json.APP.length > 20000 && pag2[0].json.APP.length > 20000, 'as duas metades do APP');
+  verdade(ENX.html.indexOf(pag[0].json.APP + pag2[0].json.APP) > 0, 'o APP junto dentro do HTML');
+  ['pecas-tema.js', 'pecas-pagina.js', 'pecas-pagina-2.js', 'pecas-texto.js', 'montar-painel-n8n.js'].forEach((f) => {
     const t = ler(path.join('n8n', f));
     verdade(Buffer.byteLength(t) <= 56 * 1024, f + ' acima de 56 KB');
     verdade(t.indexOf(String.fromCharCode(92)) < 0 && t.indexOf('`') < 0 && t.indexOf('${') < 0, f + ': caractere que quebra o literal');
@@ -96,7 +102,7 @@ prova('toda consulta é um pacote só (COUNT + JSON_ARRAYAGG), sem função de j
 prova('o recorte usa os seis canais, 30 dias e o piso em hora de Brasília', () => {
   igual(meta.wls.join(','), '4,7,43,48,62,65');
   igual(meta.dias, 30);
-  verdade(itens.every((i) => i.json.sql.indexOf("finish_date_event >= '" + meta.piso + "'") >= 0 || ['canais', 'logins', 'lojas'].indexOf(i.json.tabela) >= 0 ||
+  verdade(itens.every((i) => i.json.sql.indexOf("finish_date_event >= '" + meta.piso + "'") >= 0 || ['canais', 'logins', 'lojas', 'cli_lojas', 'cli_carteira'].indexOf(i.json.tabela) >= 0 ||
     i.json.tabela.indexOf('mes_') === 0),
     'piso fora de alguma consulta de evento');
   verdade(itens.every((i) => i.json.sql.indexOf('NOW()') < 0 && i.json.sql.indexOf('CURDATE()') < 0), 'NOW/CURDATE no SQL');
@@ -547,8 +553,8 @@ prova('mensal: 12 meses seguidos, terminando no mês de agora', () => {
     igual(MD.meses[m], prox, 'mês ' + m);
   }
 });
-prova('mensal: uma consulta por mês em mes_ev e mes_dia, três por mês em mes_lojd, com os limites do mês e o índice na 1ª coluna', () =>
-  [['mes_ev', 1], ['mes_dia', 1], ['mes_lojd', 3]].forEach((q) => {
+prova('mensal: uma consulta por mês em mes_ev e mes_dia, cinco por mês em mes_lojd (01/12), com os limites do mês e o índice na 1ª coluna', () =>
+  [['mes_ev', 1], ['mes_dia', 1], ['mes_lojd', 5]].forEach((q) => {
     const t = q[0];
     igual(meta.partes[t], 12 * q[1], t);
     for (let p = 0; p < 12 * q[1]; p++) {
@@ -687,7 +693,8 @@ prova('mensal: eventos do mês refeitos da lista de eventos, com situação e da
   });
 });
 /* os lojistas: as lojas dos eventos que passam, juntadas — refeitas do cru
-   (o texto "loja.acessou.ofertou.comprou" de cada evento) */
+   (desde 01/12 a linha é [mês, evento, comitente, lojas] e cada loja
+   "loja.acessou.horas[.ofertou.comprou.lances.compras.valor]") */
 const CRU_LOJ = cruDe('mes_lojd');
 const lojasDe = (m, passa) => {
   const t = { ac: {}, of: {}, co: {} };
@@ -695,11 +702,11 @@ const lojasDe = (m, passa) => {
     if (Number(r[0]) !== m) return;
     const e = evIdxM[r[1]];
     if (!passa(e)) return;
-    r[2].forEach((s) => {
+    r[3].forEach((s) => {
       const q = String(s).split('.');
       if (parseInt(q[1] || '0', 36)) t.ac[q[0]] = 1;
-      if (parseInt(q[2] || '0', 36)) t.of[q[0]] = 1;
-      if (parseInt(q[3] || '0', 36)) t.co[q[0]] = 1;
+      if (parseInt(q[3] || '0', 36)) t.of[q[0]] = 1;
+      if (parseInt(q[4] || '0', 36)) t.co[q[0]] = 1;
     });
   });
   return [Object.keys(t.ac).length, Object.keys(t.of).length, Object.keys(t.co).length];
@@ -838,9 +845,12 @@ prova('mensal: o mês com buraco no access_logs vira aviso, e mês completo não
   sc.rows[0][0] = 12;
   verdade(!monta(d).resumo.avisos.some((a) => a.indexOf('access_logs') >= 0), 'aviso com todo mês completo');
 });
-prova('mensal: o Diário escondido, a situação no topo e os blocos e filtros do Mensal na página', () => {
-  /* 24/11: sem as abas; o Diário segue no HTML, escondido, e a página nasce no Mensal */
-  verdade(html.indexOf('id="seg-aba"') < 0, 'as abas saíram');
+prova('mensal: o Diário escondido, as abas Eventos e Clientes no topo, a situação na barra e os blocos e filtros do Mensal na página', () => {
+  /* 24/11: o Diário segue no HTML, escondido, e a página nasce no Mensal. 01/12: as abas
+     Eventos (o Mensal) e Clientes voltaram ao cabeçalho */
+  const ab = html.indexOf('id="seg-aba"');
+  verdade(ab > 0 && ab < html.indexOf('</header>'), 'as abas no cabeçalho');
+  verdade(html.indexOf('data-v="mes" aria-pressed="true">Eventos</button><button type="button" data-v="cli" aria-pressed="false">Clientes</button>') > 0, 'Eventos e Clientes, nasce em Eventos');
   verdade(html.indexOf('<div id="v-dia" hidden>') > 0 && html.indexOf('<div class="filtros" id="fil-dia" hidden>') > 0, 'Diário escondido');
   verdade(html.indexOf('<div id="v-mes">') > 0 && html.indexOf('<div class="filtros" id="fil-mes">') > 0, 'nasce no Mensal');
   ['g-comit-m', 'g-ev-m', 'cab-ev-m', 'aj-m', 'g-ativos-m', 'g-lojistas-m', 'seg-vis-at', 'seg-vis-lj', 'f-m-wl', 'f-m-comit', 'f-m-cat', 'f-m-mes', 'f-m-ev', 'seg-sit',
@@ -848,10 +858,12 @@ prova('mensal: o Diário escondido, a situação no topo e os blocos e filtros d
   /* a ordem: cartões por comitente, tabela de eventos, os dois gráficos, a tabela de veículos */
   const pos = ['g-comit-m', 'g-ev-m', 'g-ativos-m', 'g-lojistas-m', 'tb-veic-m'].map((id) => html.indexOf('id="' + id + '"'));
   pos.forEach((p, j) => verdade(j === 0 || p > pos[j - 1], 'ordem em ' + j));
-  verdade(html.indexOf('<details class="cartao gloss lista-ev" id="dobra-ev-m" open>') > 0, 'a tabela do mês nasce aberta');
-  /* situação no topo, antes da gaveta: Ativos, Finalizados, Todos, nasce em Todos (30/11) */
+  /* desde 01/12 nasce fechada (Thomas: "tabela de eventos deve nascer fechada") */
+  verdade(html.indexOf('<details class="cartao gloss lista-ev" id="dobra-ev-m">') > 0, 'a tabela do mês nasce fechada');
+  /* a situação (Ativos, Finalizados, Todos, nasce em Todos, 30/11) desceu para a barra em 01/12
+     (Thomas: "mova o filtro de eventos para baixo antes do filtro de veículos") */
   const sit = html.indexOf('id="seg-sit"');
-  verdade(sit > 0 && sit < html.indexOf('</header>'), 'a situação no cabeçalho');
+  verdade(sit > html.indexOf('</header>') && sit > html.indexOf('id="seg-kpi"') && sit < html.indexOf('id="seg-modo"'), 'a situação na barra, entre o Indicador e os Veículos');
   verdade(html.indexOf('data-v="at" aria-pressed="false">Ativos</button><button type="button" data-v="fin" aria-pressed="false">Finalizados</button>' +
     '<button type="button" data-v="" aria-pressed="true">Todos</button>') > 0, 'botões da situação');
   verdade(html.indexOf("sit: '', ini_de") > 0, 'estado nasce em Todos');
@@ -1245,7 +1257,12 @@ prova('metas: a planilha travada — só as metas e as linhas novas destravadas,
     "                  (ws.cell(ws.max_row, 6).border.bottom or 0) and ws.cell(ws.max_row, 6).border.bottom.style])",
     'print(json.dumps(o))'].join(String.fromCharCode(10))], { cwd: AQUI, encoding: 'utf8' });
   const o = JSON.parse(r.stdout);
-  igual(JSON.stringify(Object.keys(o)), JSON.stringify(MD.meses), 'as abas da planilha');
+  /* os 12 meses do Mensal têm aba, em ordem; aba de mês que saiu da janela
+     pode ficar (01/12: a aba 2026-12 entrou copiada da de novembro, e a
+     2025-12, que o painel não lê mais, ficou) */
+  const abas = Object.keys(o);
+  igual(JSON.stringify(abas.filter((a) => MD.meses.indexOf(a) >= 0)), JSON.stringify(MD.meses), 'as abas da planilha');
+  verdade(abas.every((a) => a <= MD.meses[MD.meses.length - 1]), 'aba de mês depois da janela');
   Object.keys(o).forEach((t) => {
     const x = o[t];
     verdade(x.sheet && x.ins === false && x.filtro === false && x.del_col !== false, t + ': proteção ' + JSON.stringify(x));
@@ -1506,6 +1523,380 @@ prova('faltam: a coluna na tabela de eventos e o termo no glossário', () => {
   verdade(html.indexOf("['fa', 'Faltam', 1]") > 0, 'coluna');
   verdade(html.indexOf('data-r="Faltam"') > 0, 'célula');
   verdade(D.glossario.some((g) => g[0] === 'Faltam'), 'glossário');
+});
+
+/* ── 8. a aba Clientes (Thomas, 01/12) ───────────────────────────────────
+   Cada conta refeita do cru da coleta (cli_lojas e mes_lojd), sem a
+   calculaCli: cadastro, reativação, o que as lojas fizeram, por dia e por
+   hora, por comitente, a primeira vez e a coorte */
+const calculaCli = new Function(html.slice(ini, html.indexOf('function APP(', ini)) + ' return calculaCli;')();
+const CC = (F) => calculaCli(D, F || {});
+const C0 = CC();
+const ULTM = NM - 1;
+const DIA0C = Date.UTC(2020, 0, 1);
+const dataB36 = (b) => (b === '' || b === undefined ? null : new Date(DIA0C + parseInt(b, 36) * 86400000).toISOString().slice(0, 10));
+const CLI = cruDe('cli_lojas').map((r) => {
+  const q = String(r[0]).split('.');
+  return { id: parseInt(q[0], 36), wl: Number(q[1]), cad: dataB36(q[2]), cadN: q[2] === '' ? null : parseInt(q[2], 36), sit: Number(q[3]), uf: q[4],
+    am: parseInt(q[5], 36), fa: dataB36(q[6]), fo: dataB36(q[7]), fc: dataB36(q[8]), q: q };
+});
+const CLI_ID = {};
+CLI.forEach((x) => { CLI_ID[x.id] = x; });
+const BASE_M = meta.mes_base;
+const kDe = (r) => Number(r.slice(0, 4)) * 12 + Number(r.slice(5, 7)) - (Math.floor(BASE_M / 100) * 12 + BASE_M % 100);
+const doPainel = (x) => meta.wls.indexOf(x.wl) >= 0;
+const novoEm = (x, m) => doPainel(x) && !!x.cad && x.cad.slice(0, 7) === MD.meses[m];
+const reatEm = (x, m) => {
+  const k = kDe(MD.meses[m]);
+  return doPainel(x) && ((x.am >>> k) & 1) === 1 && ((x.am >>> (k - 6)) & 63) === 0 && (!x.cad || x.cad < MD.meses[m] + '-01');
+};
+/* o que cada loja fez no mês, nas linhas que passam: [acessou, horas do mês, ofertou, comprou,
+   lances, valor, horas de cada dia]. Desde 01/12 as horas vêm por dia com acesso ("h1-h2-...") */
+const acoesDe = (m, passa) => {
+  const u = {};
+  CRU_LOJ.forEach((r) => {
+    if (Number(r[0]) !== m || (passa && !passa(r))) return;
+    r[3].forEach((t) => {
+      const q = String(t).split('.');
+      const o = u[q[0]] || (u[q[0]] = [0, 0, 0, 0, 0, 0, {}]);
+      const mac = parseInt(q[1] || '0', 36);
+      const hs = String(q[2] || '').split('-').filter((x) => x).map((x) => parseInt(x, 36));
+      let k = 0;
+      for (let d = 0; d < 31; d++) if (((mac >>> d) & 1) === 1) { o[6][d] = (o[6][d] || 0) | hs[k]; o[1] |= hs[k]; k++; }
+      if (k !== hs.length) throw new Error('loja ' + q[0] + ': ' + k + ' dias com acesso e ' + hs.length + ' máscaras de hora');
+      o[0] |= mac; o[2] |= parseInt(q[3] || '0', 36); o[3] |= parseInt(q[4] || '0', 36);
+      o[4] += parseInt(q[5] || '0', 36); o[5] += parseInt(q[7] || '0', 36);
+    });
+  });
+  return u;
+};
+const contaU = (u, i, filtro) => Object.keys(u).filter((l) => u[l][i] && (!filtro || filtro(Number(l)))).length;
+/* do índice de comitente da página para o id do banco: a lista do nó, em ordem de nome */
+const CRU_COM = cruDe('mes_comitentes').map((r) => ({ id: Number(r[0]), nome: String(r[1] || '').trim() || ('loja ' + r[0]) }))
+  .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+const idComit = (i) => CRU_COM[i].id;
+
+prova('clientes: as consultas — cli_lojas em 12 partes pelo id da loja, acesso loja a loja pelo índice, mes_lojd por evento e comitente', () => {
+  igual(meta.partes.cli_lojas, 12, 'partes');
+  itens.filter((i) => i.json.tabela === 'cli_lojas').forEach((i, p) => {
+    verdade(i.json.sql.indexOf('MOD(s.id, 12) = ' + p) > 0, i.json.queryName + ' sem a parte');
+    verdade(i.json.sql.indexOf('FROM access_logs al WHERE al.shop_id = s.id') > 0, i.json.queryName + ': acesso fora do índice de shop_id');
+    verdade(i.json.sql.indexOf("s.name NOT LIKE '%teste%'") > 0, i.json.queryName + ' com loja de teste');
+    /* a compra pela negociação da própria oferta: offer_actual_id não tem índice */
+    verdade(i.json.sql.indexOf('an.id = o.advs_negotiation_id AND an.offer_actual_id = o.id') > 0, i.json.queryName + ': compra fora do índice');
+  });
+  itens.filter((i) => i.json.tabela === 'mes_lojd').forEach((i) => {
+    verdade(i.json.sql.indexOf('GROUP BY p.eid, p.c') > 0, i.json.queryName + ' sem o comitente');
+    verdade(i.json.sql.indexOf('HOUR(al.created_at)') > 0, i.json.queryName + ' sem a hora');
+  });
+  const a = new Date(Date.UTC(Number(MD.meses[0].slice(0, 4)), Number(MD.meses[0].slice(5, 7)) - 7, 1));
+  igual(meta.mes_base, a.getUTCFullYear() * 100 + a.getUTCMonth() + 1, 'mes_base = 6 meses antes do 1º mês');
+});
+prova('clientes: novos cadastros, aprovados e reativados de cada mês refeitos do cru', () => {
+  let nTot = 0;
+  let rTot = 0;
+  for (let m = 0; m < NM; m++) {
+    const k = CC({ mes: String(m) }).kpi;
+    const nov = CLI.filter((x) => novoEm(x, m));
+    const rea = CLI.filter((x) => reatEm(x, m));
+    igual(k.novos, nov.length, MD.meses[m] + ' novos');
+    igual(k.aprovados, nov.filter((x) => x.sit === 3).length, MD.meses[m] + ' aprovados');
+    igual(k.reat, rea.length, MD.meses[m] + ' reativados');
+    nTot += nov.length; rTot += rea.length;
+  }
+  verdade(nTot > 100 && rTot > 50, 'poucos: ' + nTot + ' novos, ' + rTot + ' reativados');
+});
+prova('clientes: acessaram, ofertaram e compraram dos novos e reativados refeitos do cru', () => {
+  [ULTM, ULTM - 1, 3].forEach((m) => {
+    const k = CC({ mes: String(m) }).kpi;
+    const u = acoesDe(m);
+    const nv = (l) => CLI_ID[l] && novoEm(CLI_ID[l], m);
+    const rt = (l) => CLI_ID[l] && reatEm(CLI_ID[l], m);
+    igual(k.n_ac, contaU(u, 0, nv), MD.meses[m] + ' novos acessaram');
+    igual(k.n_of, contaU(u, 2, nv), MD.meses[m] + ' novos ofertaram');
+    igual(k.n_co, contaU(u, 3, nv), MD.meses[m] + ' novos compraram');
+    igual(k.r_ac, contaU(u, 0, rt), MD.meses[m] + ' reativados acessaram');
+    igual(k.r_of, contaU(u, 2, rt), MD.meses[m] + ' reativados ofertaram');
+    igual(k.nr_co, contaU(u, 3, (l) => nv(l) || rt(l)), MD.meses[m] + ' novos e reativados compraram');
+    igual(k.nr_lances, Object.keys(u).filter((l) => nv(l) || rt(l)).reduce((t, l) => t + u[l][4], 0), MD.meses[m] + ' lances');
+    igual(k.nr_valor, Object.keys(u).filter((l) => nv(l) || rt(l)).reduce((t, l) => t + u[l][5], 0), MD.meses[m] + ' valor');
+  });
+});
+prova('clientes: o funil é dos novos cadastros, e as regiões somam novos e reativados', () => {
+  igual(JSON.stringify(C0.funil.map((x) => x[1])), JSON.stringify([C0.kpi.novos, C0.kpi.aprovados, C0.kpi.n_ac, C0.kpi.n_of, C0.kpi.n_co]), 'funil');
+  igual(C0.regioes.reduce((t, g) => t + g.t, 0), C0.kpi.novos + C0.kpi.reat, 'regiões');
+  C0.regioes.forEach((g) => igual(g.ufs.reduce((t, x) => t + x.n + x.r, 0), g.t, g.reg));
+  igual(CC({ grupo: 'novos' }).regioes.reduce((t, g) => t + g.t, 0), C0.kpi.novos, 'regiões só dos novos');
+  igual(CC({ grupo: 'reat' }).regioes.reduce((t, g) => t + g.t, 0), C0.kpi.reat, 'regiões só dos reativados');
+  const sp = C0.regioes.reduce((t, g) => t + g.ufs.filter((x) => x.uf === 'SP').reduce((a, x) => a + x.n + x.r, 0), 0);
+  igual(sp, CLI.filter((x) => x.uf === 'SP' && (novoEm(x, ULTM) || reatEm(x, ULTM))).length, 'SP');
+});
+prova('clientes: filtros de evento não mexem em cadastro e reativação; o canal recorta as lojas pelo cadastro', () => {
+  [{ sit: 'at' }, { sit: 'fin' }, { comit: String(C0.por_comit[0].comit) }, { ev: '0' }].forEach((F) => {
+    const k = CC(F).kpi;
+    igual(k.novos, C0.kpi.novos, JSON.stringify(F) + ' novos');
+    igual(k.reat, C0.kpi.reat, JSON.stringify(F) + ' reativados');
+    verdade(k.n_ac <= C0.kpi.n_ac, JSON.stringify(F) + ' acessaram a mais');
+  });
+  const k7 = CC({ wl: '7' }).kpi;
+  igual(k7.novos, CLI.filter((x) => x.wl === 7 && novoEm(x, ULTM)).length, 'canal 7 novos');
+  igual(k7.reat, CLI.filter((x) => x.wl === 7 && reatEm(x, ULTM)).length, 'canal 7 reativados');
+});
+prova('clientes: acessos únicos por dia e por hora refeitos do cru, e as horas do dia escolhido', () => {
+  const u = acoesDe(ULTM);
+  const nv = (l) => CLI_ID[l] && novoEm(CLI_ID[l], ULTM);
+  const rt = (l) => CLI_ID[l] && reatEm(CLI_ID[l], ULTM);
+  C0.dias.forEach((g) => {
+    const comBit = (l) => ((u[l][0] >>> g.k) & 1) === 1;
+    igual(g.tot, Object.keys(u).filter(comBit).length, 'dia ' + (g.k + 1));
+    igual(g.nov, Object.keys(u).filter((l) => comBit(l) && nv(l)).length, 'dia ' + (g.k + 1) + ' novos');
+    igual(g.rea, Object.keys(u).filter((l) => comBit(l) && rt(l)).length, 'dia ' + (g.k + 1) + ' reativados');
+  });
+  C0.horas.forEach((g) => igual(g.tot, Object.keys(u).filter((l) => u[l][0] && ((u[l][1] >>> g.h) & 1) === 1).length, 'hora ' + g.h));
+  verdade(C0.horas.reduce((t, g) => t + g.tot, 0) >= C0.meses[ULTM].ac, 'cada loja acessa em alguma hora');
+  /* o dia escolhido (o clique no gráfico por dia, 01/12): as horas só daquele dia */
+  const dias = C0.dias.filter((g) => g.tot > 0).map((g) => g.k);
+  verdade(dias.length > 0, 'nenhum dia com acesso no mês corrente');
+  [dias[0], dias[dias.length - 1]].forEach((k) => {
+    const r = CC({ dia: String(k) });
+    igual(r.dia, k, 'o dia volta no resultado');
+    r.horas.forEach((g) => {
+      igual(g.tot, Object.keys(u).filter((l) => ((u[l][6][k] || 0) >>> g.h & 1) === 1).length, 'dia ' + (k + 1) + ' hora ' + g.h);
+      igual(g.nov, Object.keys(u).filter((l) => ((u[l][6][k] || 0) >>> g.h & 1) === 1 && nv(l)).length, 'dia ' + (k + 1) + ' hora ' + g.h + ' novos');
+    });
+    /* toda loja que acessou no dia aparece em alguma hora dele, e o dia não muda o resto */
+    verdade(r.horas.reduce((t, g) => t + g.tot, 0) >= C0.dias[k].tot, 'dia ' + (k + 1) + ': loja sem hora');
+    igual(JSON.stringify(r.dias), JSON.stringify(C0.dias), 'o gráfico por dia não muda com o dia');
+    igual(JSON.stringify(r.kpi), JSON.stringify(C0.kpi), 'os cartões não mudam com o dia');
+  });
+  igual(CC({ dia: '40' }).dia, -1, 'dia fora do mês não vale');
+  /* com Clientes = Novos, os reativados somem das barras e o total fica */
+  const n = CC({ grupo: 'novos' });
+  n.dias.forEach((g, k) => { igual(g.rea, 0, 'reativados com Novos'); igual(g.tot, C0.dias[k].tot, 'total com Novos'); });
+});
+prova('clientes: cartões por comitente refeitos do cru — as lojas dos anúncios do comitente, em volume', () => {
+  verdade(C0.por_comit.length > 5, 'poucos comitentes: ' + C0.por_comit.length);
+  C0.por_comit.slice(0, 4).concat(C0.por_comit.slice(-2)).forEach((c) => {
+    const id = idComit(c.comit);
+    const u = acoesDe(ULTM, (r) => Number(r[2]) === id);
+    igual(c.ac, contaU(u, 0), MD.comitentes[c.comit] + ' acessaram');
+    igual(c.of, contaU(u, 2), MD.comitentes[c.comit] + ' ofertaram');
+    igual(c.co, contaU(u, 3), MD.comitentes[c.comit] + ' compraram');
+    igual(c.nov, contaU(u, 0, (l) => CLI_ID[l] && novoEm(CLI_ID[l], ULTM)), MD.comitentes[c.comit] + ' novos');
+    igual(c.hist[11].ac, c.ac, 'o último ponto da linha é o mês');
+    const ant = acoesDe(ULTM - 1, (r) => Number(r[2]) === id);
+    igual(c.hist[10].ac, contaU(ant, 0), MD.comitentes[c.comit] + ' mês anterior');
+  });
+  /* com Clientes = Novos, o cartão conta só os novos: o "novos" do cartão de Todos */
+  const n = CC({ grupo: 'novos' });
+  n.por_comit.forEach((c) => {
+    const t = C0.por_comit.find((x) => x.comit === c.comit);
+    igual(c.ac, t ? t.nov : 0, MD.comitentes[c.comit] + ' com Novos');
+  });
+  /* o filtro de comitente: o recorte são as lojas dos anúncios dele; o total do painel não muda */
+  const c0 = C0.por_comit[0].comit;
+  const f = CC({ comit: String(c0) });
+  for (let m = 0; m < NM; m++) {
+    igual(f.meses[m].ac, contaU(acoesDe(m, (r) => Number(r[2]) === idComit(c0)), 0), 'filtro de comitente ' + MD.meses[m]);
+    igual(f.total[m].ac, C0.meses[m].ac, 'total do painel ' + MD.meses[m]);
+  }
+});
+prova('clientes: o mês inteiro = os lojistas do Mensal (a mesma regra, juntando os comitentes)', () => {
+  for (let m = 0; m < NM; m++) {
+    igual(C0.meses[m].ac, M0.meses[m].lojistas.acessaram, MD.meses[m] + ' acessaram');
+    igual(C0.meses[m].of, M0.meses[m].lojistas.ofertaram, MD.meses[m] + ' ofertaram');
+    igual(C0.meses[m].co, M0.meses[m].lojistas.compraram, MD.meses[m] + ' compraram');
+  }
+  const at = CC({ sit: 'at' });
+  const mat = CM({ sit: 'at' });
+  igual(at.meses[ULTM].ac, mat.meses[ULTM].lojistas.acessaram, 'com Ativos');
+});
+prova('clientes: novos vs recorrentes — a primeira vez na vida no mês, refeita do cru', () => {
+  for (let m = 0; m < NM; m++) {
+    const u = acoesDe(m);
+    const r = MD.meses[m];
+    const pri = (l, k) => CLI_ID[l] && CLI_ID[l][k] && CLI_ID[l][k].slice(0, 7) === r;
+    igual(C0.meses[m].ac1, contaU(u, 0, (l) => pri(l, 'fa')), r + ' 1º anúncio');
+    igual(C0.meses[m].of1, contaU(u, 2, (l) => pri(l, 'fo')), r + ' 1º lance');
+    igual(C0.meses[m].co1, contaU(u, 3, (l) => pri(l, 'fc')), r + ' 1ª compra');
+    verdade(C0.meses[m].ac1 <= C0.meses[m].ac, r + ' novos acima do total');
+  }
+});
+prova('clientes: velocidade de ativação refeita do cru — faixas exclusivas desde o cadastro', () => {
+  for (let m = 0; m < NM; m++) {
+    const g = C0.coorte[m];
+    const nov = CLI.filter((x) => novoEm(x, m));
+    igual(g.cad, nov.length, MD.meses[m] + ' cadastrados');
+    [6, 7, 8].forEach((p, i) => {
+      const fx = [0, 0, 0, 0];
+      nov.forEach((x) => {
+        if (x.q[p] === '') return;
+        const d = parseInt(x.q[p], 36) - x.cadN;
+        const f = d <= 30 ? 0 : d <= 60 ? 1 : d <= 90 ? 2 : d <= 180 ? 3 : -1;
+        if (f >= 0) fx[f]++;
+      });
+      igual(JSON.stringify(g.f[i]), JSON.stringify(fx), MD.meses[m] + ' faixas ' + i);
+      verdade(fx.reduce((t, v) => t + v, 0) <= g.cad, MD.meses[m] + ' mais na faixa que cadastrados');
+    });
+  }
+  /* o mês corrente não completou nenhuma faixa; o de 12 meses atrás completou até 180 dias */
+  igual(JSON.stringify(C0.coorte[ULTM].inc), '[true,true,true,true]', 'mês corrente');
+  igual(JSON.stringify(C0.coorte[0].inc), '[false,false,false,false]', 'o mais antigo');
+});
+prova('clientes: ofertas por anúncio — os veículos do Mensal e todos os lances do cru', () => {
+  for (let m = 0; m < NM; m++) {
+    igual(C0.meses[m].veiculos, M0.meses[m].veiculos, MD.meses[m] + ' veículos');
+    igual(C0.meses[m].vendidos, M0.meses[m].vendidos, MD.meses[m] + ' vendidos');
+    const u = acoesDe(m);
+    igual(C0.meses[m].lances_todos, Object.keys(u).reduce((t, l) => t + u[l][4], 0), MD.meses[m] + ' lances');
+  }
+  verdade(C0.meses[ULTM - 1].lances_todos > 1000, 'poucos lances');
+});
+/* os consultores da carteira comercial (Thomas, 01/12): o consultor de cada
+   loja pelo CNPJ que o cli_carteira devolve, refeito aqui da carteira da coleta */
+const CART_L = dados.carteira[0].json;
+const soDig = (x) => String(x || '').split('').filter((c) => c >= '0' && c <= '9').join('');
+const RESP_L = {};
+Object.keys(CART_L.cnpj).forEach((k) => { RESP_L[soDig(k).padStart(14, '0')] = Number(CART_L.cnpj[k]); });
+const CART_ID = {};
+cruDe('cli_carteira').forEach((r) => { CART_ID[Number(r[0])] = { wl: Number(r[1]), cc: String(r[2]) }; });
+const consId = (id) => { const k = CART_ID[Number(id)]; return k && RESP_L[k.cc] !== undefined ? RESP_L[k.cc] : -1; };
+/* a rodada 72165 (01/12) caiu por tempo no MCP com a lista nas 12 partes do
+   cli_lojas: a lista vai numa consulta só, e o cli_lojas fica sem ela */
+prova('consultores: a lista da carteira só no cli_carteira (uma consulta), o cli_lojas sem ela, e o CNPJ não chega à página', () => {
+  const com = roda('montar-consultas.js', { 'Ler Carteira': dados.carteira });
+  const sem = roda('montar-consultas.js');
+  const um = soDig(Object.keys(CART_L.cnpj)[0]).padStart(14, '0');
+  const cc = com.filter((i) => i.json.tabela === 'cli_carteira');
+  igual(cc.length, 1, 'cli_carteira numa consulta só');
+  verdade(cc[0].json.sql.indexOf("'" + um + "'") > 0, 'cli_carteira sem a lista');
+  verdade(com.filter((i) => i.json.sql.indexOf("'" + um + "'") > 0).length === 1, 'a lista em mais de uma consulta');
+  com.filter((i) => i.json.tabela === 'cli_lojas').forEach((i) => verdade(i.json.sql.length < 5000, i.json.queryName + ' com SQL longo'));
+  verdade(sem.find((i) => i.json.tabela === 'cli_carteira').json.sql.indexOf('1 = 0') > 0, 'sem carteira, o cli_carteira não sai vazio');
+  const ids = Object.keys(CART_ID);
+  verdade(ids.length > 500, 'poucas lojas na carteira da coleta');
+  const vazou = ids.slice(0, 400).filter((id) => html.indexOf(CART_ID[id].cc) >= 0);
+  igual(vazou.length, 0, 'CNPJ na página');
+  igual(R0.carteira.cli.lojas, ids.filter((id) => consId(id) >= 0).length, 'lojas da carteira no painel');
+  verdade(R0.carteira.cli.so_carteira > 0, 'nenhuma loja só da carteira (fora do cli_lojas)');
+  verdade(D.mes.cli.lojas.every((x) => x === '' || x.split('.').length === 9), 'linha de loja sem os 9 campos');
+});
+prova('consultores: lojistas que acessaram, ofertaram e compraram por consultor, e o tamanho da carteira, refeitos do cru', () => {
+  [ULTM, ULTM - 1].forEach((m) => {
+    const r = CC({ mes: String(m) });
+    const u = acoesDe(m);
+    const NC = D.consultores.length;
+    igual(r.consult.length, NC + 1, 'uma linha por consultor e a de fora');
+    let soma = 0;
+    r.consult.forEach((c) => {
+      const dele = (l) => consId(l) === c.r;
+      igual(c.ac, contaU(u, 0, dele), MD.meses[m] + ' ' + c.r + ' acessaram');
+      igual(c.of, contaU(u, 2, dele), MD.meses[m] + ' ' + c.r + ' ofertaram');
+      igual(c.co, contaU(u, 3, dele), MD.meses[m] + ' ' + c.r + ' compraram');
+      soma += c.ac;
+      if (c.r < 0) return;
+      const cart = Object.keys(CART_ID).filter((id) => meta.wls.indexOf(CART_ID[id].wl) >= 0 && consId(id) === c.r);
+      igual(c.cart, cart.length, MD.meses[m] + ' ' + c.r + ' carteira');
+      igual(c.cart_ac, cart.filter((id) => u[id] && u[id][0]).length, MD.meses[m] + ' ' + c.r + ' carteira com acesso');
+    });
+    igual(soma, r.meses[m].ac, MD.meses[m] + ': consultores + fora = o mês inteiro');
+  });
+});
+prova('consultores: o consultor recorta os três de novos vs recorrentes e não mexe no resto da aba', () => {
+  const r0 = CC({ mes: String(ULTM - 1) });
+  const c = r0.consult.filter((x) => x.r >= 0).sort((a, b) => b.ac - a.ac)[0];
+  ['nd', String(c.r)].forEach((k) => {
+    const r = CC({ mes: String(ULTM - 1), resp: k });
+    const alvo = k === 'nd' ? -1 : c.r;
+    for (let m = 0; m < NM; m++) {
+      const u = acoesDe(m);
+      const dele = (l) => consId(l) === alvo;
+      igual(r.meses_r[m].ac, contaU(u, 0, dele), MD.meses[m] + ' ' + k + ' acessaram');
+      igual(r.meses_r[m].of, contaU(u, 2, dele), MD.meses[m] + ' ' + k + ' ofertaram');
+      igual(r.meses_r[m].co, contaU(u, 3, dele), MD.meses[m] + ' ' + k + ' compraram');
+      verdade(r.meses_r[m].ac1 <= r.meses_r[m].ac, 'ac1 > ac');
+    }
+    igual(JSON.stringify([r.kpi, r.meses, r.consult, r.dias, r.por_comit]), JSON.stringify([r0.kpi, r0.meses, r0.consult, r0.dias, r0.por_comit]), k + ' mexeu no resto');
+  });
+  igual(JSON.stringify(r0.meses_r), JSON.stringify(r0.meses), 'sem consultor, os três = o mês inteiro');
+});
+/* o ranking de lojistas (Thomas, 01/12): cada loja do recorte refeita do cru */
+prova('ranking: as lojas que agiram no mês, com dias de acesso, lances, compras e valor refeitos do cru', () => {
+  [ULTM - 1, ULTM].forEach((m) => {
+    const r = CC({ mes: String(m) });
+    const u = acoesDe(m);
+    const agiu = Object.keys(u).filter((l) => u[l][0] || u[l][2] || u[l][3]);
+    igual(r.ranking.length, agiu.length, MD.meses[m] + ' lojas no ranking');
+    const porNome = {};
+    r.ranking.forEach((x) => { porNome[D.mes.cli.nomes[x.l] + '|' + x.lances + '|' + x.valor] = (porNome[D.mes.cli.nomes[x.l] + '|' + x.lances + '|' + x.valor] || 0) + 1; });
+    let dias = 0;
+    let lances = 0;
+    let valor = 0;
+    agiu.forEach((l) => {
+      for (let d = 0; d < 31; d++) if (((u[l][0] >>> d) & 1) === 1) dias++;
+      lances += u[l][4];
+      valor += u[l][5];
+    });
+    igual(r.ranking.reduce((t, x) => t + x.dias, 0), dias, MD.meses[m] + ' dias com acesso');
+    igual(r.ranking.reduce((t, x) => t + x.lances, 0), lances, MD.meses[m] + ' lances');
+    igual(r.ranking.reduce((t, x) => t + x.valor, 0), valor, MD.meses[m] + ' valor');
+    igual(r.ranking.filter((x) => x.compras > 0).length, contaU(u, 3), MD.meses[m] + ' compraram');
+    r.ranking.forEach((x, i) => {
+      igual(x.pos, i + 1, 'posição');
+      if (i) verdade(x.valor <= r.ranking[i - 1].valor, 'ranking fora da ordem do valor');
+    });
+  });
+  const r = CC({ mes: String(ULTM - 1) });
+  const c = r.consult.filter((x) => x.r >= 0).sort((a, b) => b.ac - a.ac)[0];
+  const rc = CC({ mes: String(ULTM - 1), resp: String(c.r) });
+  verdade(rc.ranking.every((x) => x.resp === c.r), 'o consultor não recorta o ranking');
+  igual(rc.ranking.filter((x) => x.dias > 0).length, c.ac, 'ranking do consultor = os que acessaram');
+  const rn = CC({ mes: String(ULTM - 1), grupo: 'novos' });
+  verdade(rn.ranking.length && rn.ranking.every((x) => x.tipo === 'n'), 'o botão Novos não recorta o ranking');
+});
+prova('ranking: todo lojista tem nome, e o nome vem do cli_lojas', () => {
+  igual(D.mes.cli.nomes.length, D.mes.n_lojas, 'um nome por índice');
+  verdade(D.mes.cli.nomes.every((n) => typeof n === 'string' && n.length > 0), 'loja sem nome');
+  const cru = {};
+  cruDe('cli_lojas').forEach((r) => { cru[parseInt(String(r[0]).split('.')[0], 36)] = String(r[1] || '').trim(); });
+  const amostra = CLI.slice(0, 200).filter((x) => cru[x.id]);
+  verdade(amostra.length > 100, 'poucos nomes no cru');
+  amostra.forEach((x) => verdade(D.mes.cli.nomes.indexOf(cru[x.id]) >= 0, 'nome fora: ' + x.id));
+});
+prova('aba Clientes sem texto explicativo fora do glossário (Thomas, 01/12)', () => {
+  const ini2 = html.indexOf('<div id="v-cli" hidden>');
+  const fim2 = html.indexOf('<details class="cartao gloss"', ini2);
+  const bloco = html.slice(ini2, fim2);
+  ['nota-ac', 'nota-comit', 'sub-sec', 'class="dim"', 'clique'].forEach((t) => verdade(bloco.indexOf(t) < 0, 'texto na aba: ' + t));
+  ['comit-nota-c', 'nota-cli', 'x-cart-c'].forEach((t) => verdade(html.indexOf("'" + t + "'") < 0 && html.indexOf('"' + t + '"') < 0, 'sobrou ' + t));
+  verdade(html.indexOf("' · clique para filtrar');\n    um('comit-nota-c'") < 0, 'comitentes com instrução');
+  ['Ranking de lojistas', 'Lojistas por consultor', 'Carteira com acesso', 'Aba Clientes'].forEach((t) => verdade(D.glossario.some((g) => g[0] === t), 'glossário: ' + t));
+  verdade(D.glossario.find((g) => g[0] === 'Aba Clientes')[1].indexOf('31/08/2025') > 0, 'o aviso do registro de acessos foi para o glossário');
+});
+prova('consultores: a página — o filtro na gaveta, o gráfico, a rosca e o glossário', () => {
+  verdade(html.indexOf('id="f-m-resp"') > 0, 'filtro na gaveta');
+  verdade(html.indexOf('<section class="g-cons" id="sec-cons-c">') > 0, 'seção dos consultores');
+  verdade(html.indexOf("$('#g-cons-c').addEventListener('click'") > 0, 'clique no consultor');
+  ['Lojistas por consultor', 'Carteira com acesso'].forEach((t) => verdade(D.glossario.some((g) => g[0] === t), 'glossário: ' + t));
+  igual(D.consultores.length, CART_L.consultores.length, 'consultores');
+});
+prova('clientes: a página — as abas, a barra, a aba Clientes escondida, os blocos na ordem e o glossário', () => {
+  verdade(html.indexOf('<div id="v-cli" hidden>') > 0, 'a aba nasce escondida');
+  verdade(html.indexOf('<span class="grupo-ind" id="g-kpi-c" hidden>') > 0 && html.indexOf('<span class="grupo-ind" id="g-cli" hidden>') > 0, 'botões da Clientes escondidos');
+  const pos = ['kc-nov', 'kc-rea', 'kc-of', 'kc-co', 'g-comit-c', 'funil-c', 'g-reg-c', 'g-dia-c', 'g-hora-c', 'coorte-c', 'g-ofan-c', 'g-cons-c', 'g-cart-c', 'g-nr-ac-c', 'g-nr-of-c', 'g-nr-co-c', 'tb-lj-c']
+    .map((id) => html.indexOf('id="' + id + '"'));
+  pos.forEach((p, j) => verdade(p > 0 && (j === 0 || p > pos[j - 1]), 'ordem em ' + j));
+  verdade(html.indexOf('data-v="acesso" aria-pressed="true">Acessaram</button>') > 0, 'indicador nasce em Acessaram');
+  verdade(html.indexOf('data-v="todos" aria-pressed="true">Todos</button><button type="button" data-v="novos" aria-pressed="false">Novos</button><button type="button" data-v="reat"') > 0, 'Clientes nasce em Todos');
+  verdade(html.indexOf('function calculaCli(') > 0, 'calculaCli no script');
+  /* o clique no dia (01/12): o alvo de cada dia leva o índice, e o gráfico escuta clique e Enter */
+  verdade(html.indexOf("$('#g-dia-c').addEventListener('click', escolheDia)") > 0 && html.indexOf("$('#g-dia-c').addEventListener('keydown'") > 0, 'clique no dia');
+  verdade(html.indexOf('" tabindex="0" data-i="') > 0, 'o índice no alvo');
+  /* volume nos cartões (Thomas, 01/12): o número de lojistas no centro da rosca */
+  verdade(html.indexOf('text-anchor="middle">\' + nf(v) + \'</text></svg>\'') > 0, 'rosca em volume');
+  ['Aba Clientes', 'Novo cadastro', 'Reativado', 'Funil de ativação', 'Velocidade de ativação', 'Novos vs recorrentes', 'Cartões por comitente (Clientes)'].forEach((t) =>
+    verdade(D.glossario.some((g) => g[0] === t), 'glossário: ' + t));
+  igual(D.mes.cli.lojas.length, D.mes.n_lojas, 'uma linha de loja por índice');
 });
 console.log('%d provas · %d ok%s', ok + falhas.length, ok, falhas.length ? '' : ' ✓');
 falhas.forEach((f) => console.log('  ✗ ' + f));

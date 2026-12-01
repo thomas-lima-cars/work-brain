@@ -603,3 +603,59 @@ que punha 2.649 × 2.643 entre os Ativos do Mensal e o Diário. Coleta de 30/11
 
 Segue parado em status 1 depois do fim, e fica no painel: 23717 "Úlltima Chance
 BTB Associados – 14/08/26 - evento cancelado", fim em 13/08.
+
+## A aba Clientes — coleta local de 2026-12-01 (não foi ao n8n)
+
+Coleta pela conexão direta, consultas de 01/12 (`mes_lojd` por evento e comitente, `cli_lojas` nova). Regras no
+README da pasta (seção de 01/12). Sem filtro, mês de referência escolhido:
+
+| | out/26 | nov/26 |
+|---|---:|---:|
+| Novos cadastros (6 canais, sem teste) | 553 | 906 |
+| — aprovados (situação 3) | 548 | 807 |
+| — abriram anúncio / ofertaram / compraram no mês | 267 / 61 / 24 | 351 / 56 / 28 |
+| Reativados (sem acesso nos 6 meses antes) | 131 | 190 |
+| — abriram anúncio / ofertaram / compraram | 66 / 16 / 5 | 111 / 25 / 9 |
+| Novos + reativados: lances / compras / valor | 976 / 70 / R$ 5.567.500 | 779 / 54 / R$ 4.515.100 |
+| Lojistas que abriram anúncio (= Lojistas por mês do Mensal) | 1.714 | 1.868 |
+| — deles, a 1ª vez na vida no mês | 353 | 465 |
+| Lances no mês (todos) / veículos do Mensal | 21.097 / 4.878 | 19.287 / 5.932 |
+| Comitentes com lojista no mês | 16 | 15 |
+
+Novos cadastros por mês, jan a dez/26 (dez só com o dia 1): 181, 144, 166, 213, 191, 316, 430, 327, 394, 553,
+906, 52. Novembro é o mês da Fenauto, com o pico de 11/11 nos acessos de novos.
+
+- **O `access_logs` começa em 31/08/2025** (`MIN(created_at)` em 01/12, 3.945.894 linhas até ali). A janela de
+  6 meses da reativação e o "1º anúncio aberto" dos primeiros meses não enxergam o que veio antes.
+- **6.652 lojas** no `cli_lojas`: cadastradas nos 12 meses, com acesso neles ou com a primeira vez neles.
+- **Tempos (01/12):**
+  - a passada inteira no `access_logs` por loja e mês leva **22,7 s**, e com corte por `MOD` 14,1 s (é varredura
+    inteira); loja a loja pelo índice de `shop_id`, um oitavo das lojas leva 2 s;
+  - a compra pelo `offer_actual_id`, sem índice, passou de 2 minutos; pela negociação da própria oferta, 1,1 s;
+  - na coleta inteira (293 consultas, 442 s no banco), `cli_lojas` saiu com até 7,6 s por parte e `mes_lojd` com até 6 s;
+  - com 3 partes, o `mes_lojd` de out/26 chegava a 128,6 KB; com 5, chega a 84 KB.
+
+## Os consultores na aba Clientes — coleta local de 2026-12-01 (noite, não foi ao n8n)
+
+Medido sobre a coleta local de 01/12 (noite), com a carteira da **cópia local do Radar, de 21/09/2026**
+(7 consultores, 1.436 CNPJ). No n8n vale a carteira atual do SharePoint: os números abaixo podem mudar.
+
+- **2.009 lojas** casam com um CNPJ da carteira (todas as whitelabels, sem teste e sem excluídas); **1.892**
+  estão nos canais do painel e formam o total da rosca. Há mais lojas que CNPJ porque um CNPJ pode ter loja
+  em mais de um canal.
+- O `cli_lojas` com a lista dos CNPJ: 12 partes de 577 a 613 lojas, **até 21,7 KB e 2,9 s** por parte.
+
+| Consultor | nov/26: acessaram · ofertaram · compraram | Carteira (lojas) | Carteira com acesso em nov/26 |
+|---|---|---|---|
+| Bianca | 124 · 79 · 52 | 318 | 39,0% |
+| Gabriela | 171 · 99 · 66 | 281 | 60,9% |
+| Isabella | 167 · 108 · 72 | 317 | 52,7% |
+| Larissa | 163 · 79 · 50 | 327 | 49,8% |
+| Patricia | 137 · 77 · 39 | 240 | 57,1% |
+| Renata | 111 · 53 · 35 | 297 | 37,4% |
+| Rodrigo Azevedo | 40 · 14 · 4 | 112 | 35,7% |
+| **Todas as carteiras** | 913 · 509 · 318 | 1.892 | **48,3%** |
+| Fora da carteira | 955 · 219 · 106 | — | — |
+
+Em nov/26, **mais da metade dos lojistas que acessaram (955 de 1.868) está fora das carteiras**. Em dez/26,
+só com o dia 1: 234 de 1.892 lojas da carteira acessaram (12,4%), e 156 de fora.

@@ -11,7 +11,7 @@
 | Teto de linhas | 50, silencioso | `--limite`, com aviso quando estoura |
 | Janelas / CTE | ⚠️ `ROW_NUMBER()` é rejeitada pelo validador | permitido |
 | `GROUP BY ... WITH ROLLUP` | ⚠️ rejeitado pelo validador ("syntax error near 'with'", run 68394 do Painel de Eventos Cars2You, 06/11): escrever cada subtotal num `GROUP BY` e unir com `UNION ALL` | permitido |
-| Prazo por consulta | ⚠️ ~16 s, e a consulta cai com "query failed: context deadline exceeded", mesmo com `timeout` de 60 s no nó (Rotina Fenauto, 13/11). Uma consulta que chega perto disso pela conexão direta não serve. O `access_logs` só tem índice por `event_id`, `shop_id` e `user_id`, nunca por data: filtre por um deles | sem prazo |
+| Prazo por consulta | ⚠️ ~16 s, e a consulta cai com "query failed: context deadline exceeded", mesmo com `timeout` de 60 s no nó (Rotina Fenauto, 13/11). Uma consulta que chega perto disso pela conexão direta não serve. O `access_logs` só tem índice por `event_id`, `shop_id` e `user_id`, nunca por data: filtre por um deles. Em 01/12, a `cli_lojas` do Painel de Eventos Cars2You caiu por tempo no MCP ao ganhar uma lista de 1.703 CNPJ (~31 KB de SQL em cada uma das 12 partes), embora levasse 2 a 4 s pela conexão direta; com a lista numa consulta só (`cli_carteira`), passou (run 72175). Não se mediu qual das duas pesou: o tamanho do SQL ou o custo da lista. Lista longa: mandar uma vez só | sem prazo |
 
 O nó MCP só aceita `{sql, database}` — **não tem campo de host**
 ([n8n-ambiente:120](../n8n-ambiente-cars2you.md)). Por isso a Dealers não cabia

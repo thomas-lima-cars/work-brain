@@ -64,10 +64,12 @@ CONSULTAS = js("montar-consultas.js")
 ABAS_METAS = js("abas-metas.js")
 PECAS_TEMA = js("pecas-tema.js")
 PECAS_PAGINA = js("pecas-pagina.js")
+# 01/12: o APP em dois nos de texto (ver _divide.js)
+PECAS_PAGINA2 = js("pecas-pagina-2.js")
 PECAS_TEXTO = js("pecas-texto.js")
 PAINEL = js("montar-painel-n8n.js")
 ARQUIVO = js("virar-arquivo.js")
-GRANDES = {"Peças do Tema": "pecas-tema.js", "Peças da Página": "pecas-pagina.js", "Peças do Texto": "pecas-texto.js",
+GRANDES = {"Peças do Tema": "pecas-tema.js", "Peças da Página": "pecas-pagina.js", "Peças da Página 2": "pecas-pagina-2.js", "Peças do Texto": "pecas-texto.js",
            "Montar Painel": "montar-painel-n8n.js"}
 
 MCP_CRED = ("MCP Cars2You Readonly - BD SQL", "Cc8CxzVDwvA3EysZ")
@@ -153,6 +155,8 @@ const agenda = trigger({{
 
 {no_code('pecasPagina', 'Peças da Página', 448, PECAS_PAGINA)}
 
+{no_code('pecasPagina2', 'Peças da Página 2', 504, PECAS_PAGINA2)}
+
 {no_code('pecasTexto', 'Peças do Texto', 560, PECAS_TEXTO)}
 
 /* a carteira comercial, EM SERIE e antes das consultas (ver build_wf.py) */
@@ -230,6 +234,7 @@ export default workflow('painel-eventos-cars2you', 'Painel de Eventos Cars2You')
   .add(rodar)
   .to(pecasTema)
   .to(pecasPagina)
+  .to(pecasPagina2)
   .to(pecasTexto)
   .to(carteira)
   .to(lerMetas)
@@ -250,20 +255,20 @@ with open(destino, "w", encoding="utf-8", newline=chr(10)) as f:
 
 print("gerado:", destino, "·", len(code), "bytes")
 assert code.count("mcpClient") == 1, "esperado 1 no MCP"
-assert code.count("n8n-nodes-base.code") == 7, "esperados 7 nos Code (Abas das Metas e o Montar Painel em quatro)"
+assert code.count("n8n-nodes-base.code") == 8, "esperados 8 nos Code (Montar Consultas, Abas das Metas, Virar Arquivo e o Montar Painel em cinco)"
 assert code.count("httpRequest") == 3, "esperados 3 HTTP: Ler Carteira, Ler Metas e Subir"
 assert code.count("extractFromFile") == 1, "esperado 1 Extract: o Metas, uma aba por item"
 assert "sheetName: expr('{{ $json.aba }}')" in code, "a aba do Metas vem do item"
 assert code.index("'Ler Metas'") < code.index("'Abas das Metas'") < code.index("name: 'Metas'") < code.index("'Montar Consultas'"), "metas em serie, antes das consultas"
 assert code.count("scheduleTrigger") == 1 and "'0 9-18 * * *'" in code, "a agenda: de hora em hora, 9h as 18h (ok do Thomas, 06/11)"
 assert "gmail" not in code.lower() and "microsoftOutlook" not in code, "sem e-mail"
-assert code.index("'Peças da Página'") < code.index("'Peças do Texto'") < code.index("'Ler Carteira'"), "pecas antes de tudo"
-print("checagens: 14 nos, 1 MCP, pecas, carteira e metas em serie, agenda 9h-18h de hora em hora, sem e-mail")
+assert code.index("'Peças da Página'") < code.index("'Peças da Página 2'") < code.index("'Peças do Texto'") < code.index("'Ler Carteira'"), "pecas antes de tudo"
+print("checagens: 15 nos, 1 MCP, pecas, carteira e metas em serie, agenda 9h-18h de hora em hora, sem e-mail")
 
 # o esqueleto (para create_workflow_from_code) e o envio de cada no grande
 MARCA = "`return [{ json: { marcador: true } }];`"
 esqueleto = code
-for lit in (PECAS_TEMA, PECAS_PAGINA, PECAS_TEXTO, PAINEL):
+for lit in (PECAS_TEMA, PECAS_PAGINA, PECAS_PAGINA2, PECAS_TEXTO, PAINEL):
     assert esqueleto.count(lit) == 1
     esqueleto = esqueleto.replace(lit, MARCA)
 with open(os.path.join(AQUI, "painel-eventos-cars2you.esqueleto.wf.ts"), "w", encoding="utf-8", newline=chr(10)) as f:

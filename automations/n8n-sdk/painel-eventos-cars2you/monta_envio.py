@@ -3,23 +3,23 @@
 
     python monta_envio.py      (depois do _enxuga.js, do _divide.js e do build_wf.py)
 
-Envio de 30/11 (os testes fora e os veiculos que faltam para a meta). Os tres
-nos do Montar Painel estavam no teto, e entra um QUARTO, a Pecas do Texto (o
-glossario e os textos dos avisos), entre a Pecas da Pagina e o Ler Carteira:
+Envio de 01/12 (noite): os consultores da carteira comercial na aba Clientes
+(o grafico por consultor, a rosca da carteira e o filtro). Sem mudanca de
+estrutura; seis nos:
 
-    n8n/_envio/ops-1-estrutura.json         tira Pecas da Pagina -> Ler Carteira, poe a
-                                            Pecas do Texto (com o jsCode, ~16 KB) e religa
-    n8n/_envio/ops-2-montar-consultas.json  o jsCode do Montar Consultas (~24 KB)
-    n8n/_envio/ops-3-pecas-tema.json        o jsCode da Pecas do Tema (~42 KB, agora com a calculaVeicMes)
-    n8n/_envio/ops-4-pecas-pagina.json      o jsCode da Pecas da Pagina (~56 KB)
-    n8n/_envio/ops-5-montar-painel-n8n.json o jsCode do Montar Painel (~57 KB)
+    n8n/_envio/ops-1-montar-consultas.json  o jsCode do Montar Consultas (os CNPJ da carteira no cli_lojas)
+    n8n/_envio/ops-2-pecas-tema.json        o jsCode da Pecas do Tema (o CSS dos consultores e da rosca)
+    n8n/_envio/ops-3-pecas-pagina.json      o jsCode da Pecas da Pagina (1a metade do APP)
+    n8n/_envio/ops-4-pecas-pagina-2.json    o jsCode da Pecas da Pagina 2 (2a metade do APP)
+    n8n/_envio/ops-5-pecas-texto.json       o jsCode da Pecas do Texto (calculaCli, glossario e CORPO)
+    n8n/_envio/ops-6-montar-painel-n8n.json o jsCode do Montar Painel (o CNPJ vira o consultor)
 
-Cada arquivo e o "operations" de UM update_workflow (o n8n grava no
-rascunho; a versao ativa segue rodando ate o publish_workflow). Os cinco vao
-antes de publicar: o Montar Painel novo le a Pecas do Texto e o VEIC do Tema.
-Depois: get_workflow_details salvo em arquivo e _confere_n8n.py (md5 dos 7
-nos Code). Voltar atras: restore_workflow_version para a a5f6f596.
+Depois: get_workflow_details salvo em arquivo e _confere_n8n.py (md5 dos 8
+nos Code). Voltar atras: restore_workflow_version para a d08d5d8c.
 
+O envio de 01/12 (tarde, o clique no dia) esta no commit desta sessao.
+O envio de 01/12 (manha, a aba Clientes, com a Pecas da Pagina 2) esta no commit desta sessao.
+O envio de 30/11 esta no commit ac68e95.
 O envio de 27/11 esta no commit 7231ca1.
 O envio de 19/11 esta no commit 05a22d7.
 O envio de 18/11 (tarde) esta no commit d78920f.
@@ -37,19 +37,10 @@ js = lambda f: (N8N / f).read_text(encoding="utf-8").replace(chr(13) + chr(10), 
 
 for velho in ENVIO.glob("ops-*.json"):
     velho.unlink()
-ESTRUTURA = [
-    {"type": "removeConnection", "source": "Peças da Página", "target": "Ler Carteira"},
-    {"type": "addNode", "node": {"name": "Peças do Texto", "type": "n8n-nodes-base.code", "typeVersion": 2,
-                                 "position": [560, 0],
-                                 "parameters": {"mode": "runOnceForAllItems", "language": "javaScript",
-                                                "jsCode": js("pecas-texto.js")}}},
-    {"type": "addConnection", "source": "Peças da Página", "target": "Peças do Texto"},
-    {"type": "addConnection", "source": "Peças do Texto", "target": "Ler Carteira"},
-]
-arquivos = [("ops-1-estrutura.json", ESTRUTURA)]
-NOS = [("Montar Consultas", "montar-consultas.js"), ("Peças do Tema", "pecas-tema.js"),
-       ("Peças da Página", "pecas-pagina.js"), ("Montar Painel", "montar-painel-n8n.js")]
-for i, (no, f) in enumerate(NOS, start=2):
+arquivos = []
+NOS = [("Montar Consultas", "montar-consultas.js"), ("Peças do Tema", "pecas-tema.js"), ("Peças da Página", "pecas-pagina.js"),
+       ("Peças da Página 2", "pecas-pagina-2.js"), ("Peças do Texto", "pecas-texto.js"), ("Montar Painel", "montar-painel-n8n.js")]
+for i, (no, f) in enumerate(NOS, start=1):
     arquivos.append(("ops-%d-%s.json" % (i, f[:-3]), [{"type": "setNodeParameter", "nodeName": no, "path": "/jsCode", "value": js(f)}]))
 for nome, ops in arquivos:
     t = json.dumps(ops, ensure_ascii=False)

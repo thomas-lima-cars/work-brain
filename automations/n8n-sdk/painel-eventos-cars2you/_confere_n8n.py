@@ -20,7 +20,7 @@ except Exception:
     pass
 
 PASTA = Path(__file__).resolve().parent / "n8n"
-NOS = {"Peças do Tema": "pecas-tema.js", "Peças da Página": "pecas-pagina.js", "Peças do Texto": "pecas-texto.js",
+NOS = {"Peças do Tema": "pecas-tema.js", "Peças da Página": "pecas-pagina.js", "Peças da Página 2": "pecas-pagina-2.js", "Peças do Texto": "pecas-texto.js",
        "Montar Consultas": "montar-consultas.js",
        "Montar Painel": "montar-painel-n8n.js", "Virar Arquivo": "virar-arquivo.js",
        "Abas das Metas": "abas-metas.js"}

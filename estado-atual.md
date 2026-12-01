@@ -1,7 +1,19 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-01 (o `/salve` da tarde de 30/11).
+> **Última atualização:** 2026-12-01 (noite).
+> - **Painel de Eventos Cars2You, versão `d29e48f2` publicada (01/12, noite), rodada manual 72175 ✅ (8 min 11 s).**
+>   **Aba Clientes** nova (pedido de 01/12, mockup aprovado): novos cadastros e reativados do mês, funil, regiões,
+>   acessos únicos por dia (clique no dia filtra as horas) e por hora, coorte, ofertas por anúncio, novos vs
+>   recorrentes, cartões por comitente em volume; **lojistas por consultor** da carteira comercial com a **rosca da
+>   carteira** e o filtro **Consultor** (recorta a rosca, os três de novos vs recorrentes e o ranking); **ranking de
+>   lojistas** ordenável; sem texto explicativo fora do glossário. Na aba Eventos, a **tabela de eventos nasce fechada**.
+>   A `8ad1b148` (mesma coisa, com a lista de 1.703 CNPJ nas 12 partes do `cli_lojas`) **caiu por tempo no MCP**
+>   (run 72165) e nunca rodou sozinha; a lista foi para a consulta `cli_carteira`, uma só. Voltar atrás: `d08d5d8c`.
+>   **Metas de dezembro:** aba `2026-12` (cópia de novembro) criada e subida no SharePoint pelo Thomas. 143 provas.
+>   Nov/26: 48,3% das lojas das carteiras acessaram, e 955 dos 1.868 lojistas que acessaram estão fora das carteiras.
+>
+> Em 30/11:
 > - **Painel de Eventos Cars2You, versão `a0888812` publicada (30/11), rodada 71843 ✅ (7 min 11 s):** **testes fora**
 >   de todas as consultas (loja e evento com "teste"; evento de treinamento e demonstração também), **só a meta de
 >   vendas** (no cartão Vendidos, na linha do volume), veículos que faltam como **▼ -x / ▲ +y** nos cartões por
@@ -121,6 +133,9 @@
   **30/11, versão `a0888812` no ar** (run 71843 ✅): testes fora (`LOJA_TESTE`, `NEG_REAL`, `EVENTO_REAL` no Montar
   Consultas; pesavam R$ 4,26 mi em 30 vendas, `indicadores.md`), só a meta de vendas (`CAMPO_META`), Faltam e ▼/▲ em
   veículos, abre em Vendidos e Todos. **Quatro nós** no Montar Painel: Tema, Página, **Texto** e Montar Painel. 124 provas.
+  **01/12, versão `d29e48f2` no ar** (run 72175 ✅): **aba Clientes** com consultores da carteira, rosca da carteira,
+  ranking de lojistas e filtro Consultor; tabela de eventos fechada. **Cinco nós** (mais a Peças da Página 2, o APP em
+  duas metades) e duas consultas novas: `cli_lojas` (12 partes, loja a loja pelo índice de `shop_id`) e `cli_carteira`.
 - **Rotina Fenauto** — 🧊 **DESLIGADA em 16/11** (Thomas: "cancele as próximas atualizações"). Wf
   **`9CNN9FjRohxaRUZq`**, pasta `automations/n8n-sdk/rotina-fenauto/`. Antes de desligar, os três painéis
   foram congelados em **09 a 13/11** (`JANELA_FIXA` no Montar Consultas: janela até 14/11 00:00 e "agora"
@@ -274,8 +289,14 @@
       — o prazo era sexta 30/10; confirmar se já foi
 - [ ] Projeção 2027: criar o **projeto no Claude** e compartilhar com Tuunelis e Mattera (pedido da reunião)
 - [ ] Projeção 2027: quando chegarem os fechamentos de out–dez/26, rodar `monta_projecao.py` de novo
-- [ ] 🔥 **Painel de Eventos Cars2You:** abrir no SharePoint (versão `a0888812`, rodada 71843 — daqui o acesso cai
-      no Conditional Access): abre em Vendidos e Todos, nenhum evento de teste; mandar o link a quem vai usar
+- [ ] 🔥 **Painel de Eventos Cars2You:** abrir no SharePoint (versão `d29e48f2`, rodada 72175 — daqui o acesso cai
+      no Conditional Access): a aba Clientes (consultores, rosca, ranking) e a tabela de eventos fechada; mandar o
+      link a quem vai usar
+- [ ] Painel de Eventos Cars2You, com VPN: cronometrar a `cli_carteira` no banco direto (no MCP passou; não se sabe
+      se a queda da 72165 foi o tamanho do SQL ou o custo da lista)
+- [ ] **Arquivos de outra frente sem commit** (não são da sessão de 01/12): `context/banco-de-dados/plataforma/acessos.md`
+      (o MCP do datalake), `context/banco-de-dados/README.md`, `context/banco-de-dados/dealersclub/`,
+      `context/banco-de-dados/projetos/vendas-dealersclub/` — commitar quando aquela frente fechar
 - [ ] **Validação com outubro:** salvar o fechamento de outubro em `Downloads/Relatórios_de_fechamento_2026`, ligar a
       VPN e rodar `valida_fechamentos.py --xlsx` (consultas e script já vão até outubro). **Refazer de todo jeito:**
       o `sql/banco-regras-do-painel.sql` ganhou a regra dos testes em 30/11
@@ -283,9 +304,6 @@
       o fechamento. Não medidos: Bradesco e BB zerados no banco até jul, Toyota Dealers até jun, Netcarros, Scania
 - [ ] Painel de Eventos Cars2You, com VPN: qual evento de ago/26 saiu do Mensal com o filtro de fechado (184 → 183)
       e se há outros eventos antigos presos em `status = 1`
-- [ ] **Metas do Painel de Eventos Cars2You em dezembro:** criar a aba `2026-12` na planilha nova (só mensal, por
-      whitelabel; copiar a de novembro e renomear)
-      ou rodar `gera_metas.py`; sem ela, dezembro usa a de novembro e avisa
 - [ ] **Fenauto:** abrir os três arquivos em `Fenauto_202611/` no SharePoint e ver a tela da semana fechada
       (rodada 69497, 16/11 15h16)
 - [ ] Fenauto 2027 (ou outra semana): `JANELA_FIXA`, `INICIO_CAMPANHA`, os grupos e `PASTA_RAIZ` no `_divide.js`

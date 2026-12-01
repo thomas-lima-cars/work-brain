@@ -20,6 +20,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -35,8 +36,19 @@ except Exception:
 
 TETO_KB = 130  # o maior pacote que o MCP ja provou passar
 
-saida = subprocess.run(["node", str(AQUI / "_roda_no.js"), "montar-consultas.js"],
-                       capture_output=True, text=True, encoding="utf-8", check=True)
+# a carteira: o literal do Radar, no formato do carteira-comercial.json. Vem
+# antes das consultas: desde 01/12 o Montar Consultas le os CNPJ dela
+radar = (AQUI.parent / "rel-veiculos" / "montar-html.js").read_text(encoding="utf-8")
+m = re.search(r"^const CARTEIRAS = (\{.*\});\s*$", radar, re.M)
+lit = json.loads(m.group(1))
+carteira = {"gerado_em": lit["gerado_em"], "origem": lit["origem"] + " (copia local do Radar)",
+            "consultores": lit["consultores"], "cnpj": lit["cnpj"]}
+
+with tempfile.TemporaryDirectory() as tmp:
+    nos = Path(tmp) / "nos.json"
+    nos.write_text(json.dumps({"Ler Carteira": [{"json": carteira}]}), encoding="utf-8")
+    saida = subprocess.run(["node", str(AQUI / "_roda_no.js"), "montar-consultas.js", str(nos)],
+                           capture_output=True, text=True, encoding="utf-8", check=True)
 itens = json.loads(saida.stdout)
 
 cx = conectar("cars2you")
@@ -66,13 +78,6 @@ cx.close()
 print("%d consultas, %.1fs no banco" % (len(itens), t_total))
 if grandes:
     print("⚠ acima de %d KB: %s — subir 'partes' no Montar Consultas" % (TETO_KB, ", ".join(grandes)))
-
-# a carteira: o literal do Radar, no formato do carteira-comercial.json
-radar = (AQUI.parent / "rel-veiculos" / "montar-html.js").read_text(encoding="utf-8")
-m = re.search(r"^const CARTEIRAS = (\{.*\});\s*$", radar, re.M)
-lit = json.loads(m.group(1))
-carteira = {"gerado_em": lit["gerado_em"], "origem": lit["origem"] + " (copia local do Radar)",
-            "consultores": lit["consultores"], "cnpj": lit["cnpj"]}
 
 destino = AQUI / "dados-local.json"
 destino.write_text(json.dumps({"consultas": itens, "mcp": respostas, "carteira": [{"json": carteira}]},
