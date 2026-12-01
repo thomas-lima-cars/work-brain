@@ -13,6 +13,9 @@
 --      O comitente e a categoria são os do dono
 --   5. vendido = o status da negociação dona é de venda (2, 3, 7) E o evento dela termina
 --      dentro do mês (a venda conta só no mês em que o evento termina, desde 27/11)
+--   6. os testes fora (desde 30/11): evento com "teste", "treinamento" ou "demonstra" no
+--      nome e negociação de anúncio
+--      de loja com "teste" no nome (o evento só com elas some junto)
 --
 --   parte  P = pesados (grupo de categoria 2 ou categoria 23), L = o resto
 --
@@ -45,6 +48,11 @@ FROM (
         INNER JOIN advertisements a ON a.id = an.advertisement_id
         WHERE an.deleted_at IS NULL
           AND an.status NOT IN (8, 10)
+          AND IFNULL(e.name, '') NOT LIKE '%teste%'
+          AND IFNULL(e.name, '') NOT LIKE '%treinamento%'
+          AND IFNULL(e.name, '') NOT LIKE '%demonstra%'
+          AND an.advertisement_id NOT IN (SELECT ta.id FROM advertisements ta WHERE ta.shop_id IN
+                                          (SELECT st.id FROM shops st WHERE st.name LIKE '%teste%'))
           AND DATEDIFF(e.finish_date_event, e.start_date_offer) <= 31
           AND EXISTS (SELECT 1 FROM event_whitelabels ew
                       WHERE ew.event_id = e.id AND ew.whitelabel_id IN (4, 7, 43, 48, 62, 65))

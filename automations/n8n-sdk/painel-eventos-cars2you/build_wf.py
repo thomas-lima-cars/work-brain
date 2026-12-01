@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Gera o SDK do Painel de Eventos Cars2You.
 
-    Rodar -> Pecas do Tema -> Pecas da Pagina -> Ler Carteira -> Ler Metas
+    Rodar -> Pecas do Tema -> Pecas da Pagina -> Pecas do Texto -> Ler Carteira -> Ler Metas
           -> Abas das Metas -> Metas -> Montar Consultas
           -> MCP Consultas -> Montar Painel -> Virar Arquivo -> Subir no SharePoint
 
@@ -9,7 +9,9 @@ O Montar Painel vai DIVIDIDO em tres nos Code (06/11, _divide.js): o
 workflow inteiro tem 164 KB e nenhuma chamada da API do n8n carrega isso sem
 trocar caractere. Pecas do Tema (CSS, logos, icones) e Pecas da Pagina (a
 funcao APP) sao texto que o Montar Painel le pelo nome; a prova exige o mesmo
-HTML e o mesmo resumo do no inteiro. Alem do .wf.ts completo, sai o
+HTML e o mesmo resumo do no inteiro. Desde 30/11 sao QUATRO: a Pecas do
+Texto (o glossario e os textos dos avisos) entrou porque os tres estavam no
+teto, e a calculaVeicMes foi da Pagina para o Tema. Alem do .wf.ts completo, sai o
 ESQUELETO (os tres nos grandes com um marcador, para criar o workflow) e, em
 n8n/_envio/, o jsCode de cada um em JSON, para preencher com update_workflow.
 
@@ -62,9 +64,11 @@ CONSULTAS = js("montar-consultas.js")
 ABAS_METAS = js("abas-metas.js")
 PECAS_TEMA = js("pecas-tema.js")
 PECAS_PAGINA = js("pecas-pagina.js")
+PECAS_TEXTO = js("pecas-texto.js")
 PAINEL = js("montar-painel-n8n.js")
 ARQUIVO = js("virar-arquivo.js")
-GRANDES = {"Peças do Tema": "pecas-tema.js", "Peças da Página": "pecas-pagina.js", "Montar Painel": "montar-painel-n8n.js"}
+GRANDES = {"Peças do Tema": "pecas-tema.js", "Peças da Página": "pecas-pagina.js", "Peças do Texto": "pecas-texto.js",
+           "Montar Painel": "montar-painel-n8n.js"}
 
 MCP_CRED = ("MCP Cars2You Readonly - BD SQL", "Cc8CxzVDwvA3EysZ")
 SP_CRED = ("Microsoft SharePoint Conta PowerBI/Automações", "AOTm9J6pFcF0DS6g")
@@ -149,6 +153,8 @@ const agenda = trigger({{
 
 {no_code('pecasPagina', 'Peças da Página', 448, PECAS_PAGINA)}
 
+{no_code('pecasTexto', 'Peças do Texto', 560, PECAS_TEXTO)}
+
 /* a carteira comercial, EM SERIE e antes das consultas (ver build_wf.py) */
 const carteira = node({{
   type: 'n8n-nodes-base.httpRequest',
@@ -224,6 +230,7 @@ export default workflow('painel-eventos-cars2you', 'Painel de Eventos Cars2You')
   .add(rodar)
   .to(pecasTema)
   .to(pecasPagina)
+  .to(pecasTexto)
   .to(carteira)
   .to(lerMetas)
   .to(abasMetas)
@@ -243,20 +250,20 @@ with open(destino, "w", encoding="utf-8", newline=chr(10)) as f:
 
 print("gerado:", destino, "·", len(code), "bytes")
 assert code.count("mcpClient") == 1, "esperado 1 no MCP"
-assert code.count("n8n-nodes-base.code") == 6, "esperados 6 nos Code (Abas das Metas e o Montar Painel em tres)"
+assert code.count("n8n-nodes-base.code") == 7, "esperados 7 nos Code (Abas das Metas e o Montar Painel em quatro)"
 assert code.count("httpRequest") == 3, "esperados 3 HTTP: Ler Carteira, Ler Metas e Subir"
 assert code.count("extractFromFile") == 1, "esperado 1 Extract: o Metas, uma aba por item"
 assert "sheetName: expr('{{ $json.aba }}')" in code, "a aba do Metas vem do item"
 assert code.index("'Ler Metas'") < code.index("'Abas das Metas'") < code.index("name: 'Metas'") < code.index("'Montar Consultas'"), "metas em serie, antes das consultas"
 assert code.count("scheduleTrigger") == 1 and "'0 9-18 * * *'" in code, "a agenda: de hora em hora, 9h as 18h (ok do Thomas, 06/11)"
 assert "gmail" not in code.lower() and "microsoftOutlook" not in code, "sem e-mail"
-assert code.index("'Peças da Página'") < code.index("'Ler Carteira'"), "pecas antes de tudo"
-print("checagens: 13 nos, 1 MCP, pecas, carteira e metas em serie, agenda 9h-18h de hora em hora, sem e-mail")
+assert code.index("'Peças da Página'") < code.index("'Peças do Texto'") < code.index("'Ler Carteira'"), "pecas antes de tudo"
+print("checagens: 14 nos, 1 MCP, pecas, carteira e metas em serie, agenda 9h-18h de hora em hora, sem e-mail")
 
 # o esqueleto (para create_workflow_from_code) e o envio de cada no grande
 MARCA = "`return [{ json: { marcador: true } }];`"
 esqueleto = code
-for lit in (PECAS_TEMA, PECAS_PAGINA, PAINEL):
+for lit in (PECAS_TEMA, PECAS_PAGINA, PECAS_TEXTO, PAINEL):
     assert esqueleto.count(lit) == 1
     esqueleto = esqueleto.replace(lit, MARCA)
 with open(os.path.join(AQUI, "painel-eventos-cars2you.esqueleto.wf.ts"), "w", encoding="utf-8", newline=chr(10)) as f:

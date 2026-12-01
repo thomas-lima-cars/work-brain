@@ -19,9 +19,13 @@ const AQUI = __dirname;
 const DESIGN = path.resolve(AQUI, '..', '..', '..', 'design');
 const ALVO = path.join(AQUI, 'montar-painel.js');
 
+/* 30/11: também sem o espaço depois de ":", ";", "," e "{", antes de "{" e
+   "}", e sem o ";" antes do "}" — os nós estavam no teto de 56 KB da API
+   (682 bytes a menos). O tema.css não tem content: com espaço */
 const compacta = (css) => css
   .split(/\/\*[\s\S]*?\*\//).join('')
-  .split(/\s*\n\s*/).filter(Boolean).join('');
+  .split(/\s*\n\s*/).filter(Boolean).join('')
+  .replace(/ {2,}/g, ' ').replace(/([:;,{]) /g, '$1').replace(/ ([{}])/g, '$1').split(';}').join('}');
 
 function recusa(txt, onde) {
   const achou = [];

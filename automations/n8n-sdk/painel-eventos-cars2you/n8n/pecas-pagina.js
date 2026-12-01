@@ -1,38 +1,3 @@
-function calculaVeicMes(D, F) {
-F = F || {};
-const M = D.mes;
-const vazio = (x) => x === undefined || x === null || x === '';
-const ref = vazio(F.mes) ? M.meses.length - 1 : Number(F.mes);
-const o = { ref: ref, linhas: [] };
-if (!M._pv) M._pv = [];
-const pares = (e) => M._pv[e] || (M._pv[e] = M.pv[e] ? M.pv[e].split(',').map((s) => s.split('.').map((x) => (x === '' ? null : parseInt(x, 36)))) : []);
-const noMes = (e) => M.eventos[e][3] <= ref && ref <= M.eventos[e][4];
-const ev = vazio(F.ev) ? -1 : Number(F.ev);
-const c = vazio(F.comit) ? -1 : Number(F.comit);
-const nEv = {};
-M.eventos.forEach((e, i) => { if (noMes(i)) pares(i).forEach((r) => { nEv[r[0]] = (nEv[r[0]] || 0) + 1; }); });
-M.eventos.forEach((e, i) => {
-if (!noMes(i) || (ev >= 0 && i !== ev) || !evPassaF(e, F)) return;
-pares(i).forEach((r) => {
-if (ev < 0 && !((r[11] >> ref) & 1)) return;
-if ((c >= 0 && r[1] !== c) || (!vazio(F.cat) && M.veics[r[0]][7] !== F.cat)) return;
-const vv = M.veics[r[0]];
-const sv = String(e[2]).slice(0, 7) > M.meses[ref] && [2, 3, 7].indexOf(r[2]) >= 0;
-const vend = !sv && r[9] !== null;
-let farol = 'sem';
-if (r[8] !== null) farol = r[3] !== null && r[8] >= r[3] ? 'atingiu' : 'abaixo';
-o.linhas.push({
-m: 1, v: r[0], nome: [vv[0], vv[1], vv[2]].filter((x) => x).join(' ') || '(sem modelo)',
-ev: i, n_ev: nEv[r[0]], comit: r[1], status: sv ? 1 : r[2],
-acessos: r[5], lances: r[6], ofertantes: r[7], maior: r[8], vmv: r[3], fipe: r[4],
-pvmv: r[8] !== null && r[3] ? r[8] / r[3] : null,
-pfipe: r[8] !== null && r[4] ? r[8] / r[4] : null,
-vendido: vend, sv: sv, comprador: sv ? null : r[9], venda: sv ? null : r[10], estreia: vv[5], farol: farol
-});
-});
-});
-return o;
-}
 function APP(D, LOGO) {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s === null || s === undefined ? '' : s)
@@ -81,14 +46,14 @@ const FILTROS = ['wl', 'comit', 'cat', 'ev', 'resp', 'de', 'ate'];
 const CATEGORIAS = [['L', 'Leves (motos inclusive)'], ['P', 'Pesados'], ['E', 'Equipamentos'], ['N', 'Não informada']];
 const EV_CATS = D.eventos.map(() => ({}));
 D.negs.forEach((n) => { EV_CATS[n[0]][D.veics[n[1]][7]] = 1; });
-const FM = { wl: '', comit: '', cat: '', mes: '', ev: '', sit: 'at', ini_de: '', ini_ate: '', fim_de: '', fim_ate: '' };
+const FM = { wl: '', comit: '', cat: '', mes: '', ev: '', sit: '', ini_de: '', ini_ate: '', fim_de: '', fim_ate: '' };
 const FILTROS_M = ['wl', 'comit', 'cat', 'mes', 'ev', 'ini_de', 'ini_ate', 'fim_de', 'fim_ate'];
 const DATAS_M = [['f-m-ini-de', 'ini_de'], ['f-m-ini-ate', 'ini_ate'], ['f-m-fim-de', 'fim_de'], ['f-m-fim-ate', 'fim_ate']];
 const EV_CATS_M = D.mes.eventos.map(() => ({}));
 D.mes.ev.forEach((r) => { EV_CATS_M[r[1]][r[3]] = 1; });
 const VIS_M = { at: 'mes', lj: 'mes' };
 let aba = 'dia';
-let kpi = 'oferta';
+let kpi = 'venda';
 let modo = 'todos';
 let busca = '';
 const PASSO = 100;
@@ -463,7 +428,7 @@ const STATUS_C_MES = [['veiculos', 'Veículos'], ['st_ativo', 'Ativos'],
 const baseDe = (g) => (g ? (modo === 'novos' ? g.novos : g.ativos) : 0);
 const acertoDe = (g) => (g ? (modo === 'novos' ? g[kpi + '_n'] : g[kpi]) : 0);
 const pctDe = (g) => (baseDe(g) ? acertoDe(g) / baseDe(g) : null);
-const CAMPO_META = { oferta: 'mo', venda: 'mv' };
+const CAMPO_META = { venda: 'mv' };
 const metaDe = (g, k, todos) => {
 const c = CAMPO_META[k || kpi];
 if (!g || !c) return null;
@@ -481,6 +446,16 @@ const d = Math.round(1000 * (x - m)) / 10;
 const cls = d > 0 ? 'sobe' : d < 0 ? 'desce' : 'dim';
 return '<span class="' + cls + '">' + (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '') + d.toFixed(1).replace('.', ',') + ' p.p.</span>';
 };
+let passado = false;
+const falta = (x, m, n) => (x === null || m === null || !n ? null : Math.max(0, Math.ceil((m - x) * n - 1e-6)));
+const difVeic = (x, m, n) => {
+if (x === null || m === null || !n) return '';
+const f = falta(x, m, n);
+const y = f ? -f : Math.floor((x - m) * n + 1e-6);
+return '<span class="' + (y < 0 ? 'desce">▼ -' : 'sobe">▲ +') + nf(Math.abs(y)) + '</span>';
+};
+const txtFalta = (f, curto) => (f === null ? '' : !f ? 'na meta' : (f > 1 ? (passado ? 'faltaram ' : 'faltam ') : passado ? 'faltou ' : 'falta ') +
+nf(f) + (curto ? '' : f > 1 ? ' veículos' : ' veículo'));
 const rotIndicador = () => KPI[kpi].linha + (modo === 'novos' ? ' dos novos' : '');
 const quandoRef = () => (R.ate === D.hoje ? 'hoje' : 'em ' + rotDia(R.ate));
 const contraAnt = () => (R.ate === D.hoje ? 'ontem' : rotDia(R.ate - 1));
@@ -573,13 +548,15 @@ const marcado = sel === c.comit;
 const x = pctDe(c.dia);
 const ev = me !== undefined;
 const m = ev ? me : metaDe(c.dia);
+const f = falta(x, m, baseDe(c.dia));
 const luz = !ev ? luzMeta(c.dia) : x === null || m === null ? '' : x >= m ? ' luz-sobe' : ' luz-desce';
 return '<button type="button" class="cartao comit' + luz + (sel !== null && !marcado ? ' apagado' : '') + '" ' + attr + '="' + c.comit + '"' +
 ' aria-pressed="' + marcado + '" aria-label="' + esc((marcado ? 'Tirar o filtro do comitente ' : 'Filtrar pelo comitente ') + nome) + '">' +
 '<span class="comit-topo"><span class="comit-nome">' + esc(nome) + '</span>' +
 '<span class="tag">' + nf(c.eventos) + (c.eventos === 1 ? ' evento' : ' eventos') + '</span></span>' +
-'<span class="comit-meio"><span class="comit-graf"><span class="comit-ind">' + esc(rotIndicador()) +
-(m === null ? '' : (ev ? ' · meta do evento ' : ' · meta ') + pc(m)) + '</span><span class="comit-minis">' +
+'<span class="comit-meio"><span class="comit-graf"><span class="comit-ind"' +
+(m === null ? '>' : ' title="' + esc((ev ? 'Meta do evento' : 'Meta do mês') + ' · ' + rotIndicador() + (f === null ? '' : ' · ' + txtFalta(f) + ' (▼ faltam, ▲ acima da meta)')) +
+'">meta <b class="num">' + pc(m) + '</b>' + (f === null ? '' : ' · ' + difVeic(x, m, baseDe(c.dia)))) + '</span><span class="comit-minis">' +
 '<span class="mini m-rosca">' + rosca(x, m) + '</span>' +
 '<span class="mini m-sem">' + areaSemana(c.hist, rotLongo, m) + '</span></span>' +
 '<span class="comit-num"><b class="num">' + nf(acertoDe(c.dia)) + ' de ' + nf(baseDe(c.dia)) +
@@ -726,19 +703,26 @@ a.click();
 document.body.removeChild(a);
 setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
-function metaCartao(id, x, m, g, me) {
+function metaCartao(id, x, m, g, me, n) {
 const el = $('#' + id + '-meta');
 const ev = me !== undefined && me !== null;
 const alvo = ev ? me : m;
+const f = falta(x, alvo, n);
+const mv = $('#' + id + '-mv');
 el.hidden = alvo === null;
-el.innerHTML = alvo === null ? '' : (ev ? 'Meta do evento' : 'Meta') + ' <b class="num">' + pc(alvo) + '</b> · ' + contraMeta(x, alvo) +
-(ev && m !== null ? ' · <span class="dim">do mês ' + pc(m) + '</span>' : '');
-el.title = alvo === null ? '' : notaCobertura(g, true);
+mv.hidden = alvo === null;
+mv.innerHTML = alvo === null ? '' : '<span class="kpi-meta-rot">meta</span>' + pc(alvo);
+el.innerHTML = alvo === null ? '' : contraMeta(x, alvo);
+const dica = alvo === null ? '' : (ev ? 'Meta do evento ' : 'Meta ') + pc(alvo) + (f === null ? '' : ' · ' + txtFalta(f)) +
+(ev && m !== null ? ' · do mês ' + pc(m) : '') + (notaCobertura(g, true) ? ' · ' + notaCobertura(g, true) : '');
+el.title = dica;
+mv.title = dica;
 $('#' + id + '-bar').innerHTML = trilho(x, alvo);
 }
 function render() {
 contaFiltros();
 R = calcula(D, F);
+passado = R.ate !== D.hoje;
 const k = R.kpi;
 const pcBar = (idTxt, idBar, x, rot) => {
 $(idTxt).textContent = x === null ? '—' : pc(x) + ' ' + rot;
@@ -761,8 +745,8 @@ s[2].forEach((p) => { $('#k-' + s[0] + '-' + p[0]).textContent = nf(k[p[1]]); })
 });
 $('#k-vd-rs').textContent = rs(k.valor);
 const gRef = R.dias[R.dias.length - 1];
-metaCartao('k-co', sobre(k.com_oferta), metaDe(gRef, 'oferta', true), gRef);
-metaCartao('k-vd', sobre(k.vendidos), metaDe(gRef, 'venda', true), gRef);
+metaCartao('k-co', sobre(k.com_oferta), metaDe(gRef, 'oferta', true), gRef, null, k.veiculos);
+metaCartao('k-vd', sobre(k.vendidos), metaDe(gRef, 'venda', true), gRef, null, k.veiculos);
 desenhaComitentes();
 desenhaEventos();
 dobraEventos();
@@ -864,6 +848,7 @@ comEv ? (CAMPO_META[kpi] ? c.meta_ev[kpi] : null) : undefined)).join('')
 function renderMes() {
 contaFiltros();
 RM = calculaMes(D, FM);
+passado = RM.ref !== ULT_M;
 const k = RM.kpi;
 const a = RM.ant;
 const sobre = (x) => (k.veiculos ? x / k.veiculos : null);
@@ -877,7 +862,6 @@ $('#km-' + s[0]).textContent = nf(k[s[1]]);
 const x = sobre(k[s[1]]);
 $('#km-' + s[0] + '-pc').textContent = x === null ? '—' : pc(x) + ' dos veículos';
 $('#km-' + s[0] + '-bar').innerHTML = trilho(x);
-$('#km-' + s[0] + '-ant').textContent = a ? nf(a[s[1]]) + (a.veiculos ? ' · ' + pc(a[s[1]] / a.veiculos) : '') : '—';
 });
 $('#km-vr').textContent = rs(k.valor);
 const dv = a ? k.valor - a.valor : null;
@@ -886,11 +870,10 @@ $('#km-vr-pc').innerHTML = pv === null ? (a ? 'sem venda em ' + rotMes(RM.ref - 
 : '<span class="' + (pv > 0 ? 'sobe' : pv < 0 ? 'desce' : 'dim') + '">' + (pv > 0 ? '▲ +' : pv < 0 ? '▼ ' : '') +
 pc(pv) + '</span> sobre ' + rotMes(RM.ref - 1);
 $('#km-vr-dif').textContent = dv === null ? '—' : (dv > 0 ? '+' : dv < 0 ? '−' : '') + rs(Math.abs(dv));
-$('#km-vr-ant').textContent = a ? rs(a.valor) : '—';
 [['an-comp', 'an_comprador'], ['an-vend', 'an_vendedor'], ['vd-ag', 'aguardando'], ['vd-vd', 'vendido'],
 ['nv-sem', 'sem_ofertas'], ['nv-rej', 'rejeitados'], ['nv-vc', 'venda_cancelada'], ['nv-out', 'outros']].forEach((s) => { $('#km-' + s[0]).textContent = nf(k[s[1]]); });
 $('#km-nv-out').parentNode.hidden = !k.outros;
-metaCartao('km-vd', sobre(k.vendidos), metaDe(k, 'venda', true), k, FM.sit === 'at' ? RM.meta_ev.venda : null);
+metaCartao('km-vd', sobre(k.vendidos), metaDe(k, 'venda', true), k, FM.sit === 'at' ? RM.meta_ev.venda : null, k.veiculos);
 desenhaMes();
 RVM = calculaVeicMes(D, FM);
 if (TABELAS['veic-m']) TABELAS['veic-m'].lim = PASSO;
@@ -929,9 +912,10 @@ function desenhaEventosMes() {
 const E = D.mes.eventos;
 const k = CAMPO_META[kpi] ? kpi : null;
 const cols = [['nome', 'Evento'], ['fim', 'Fim']].concat(STATUS_EV_M.map((q) => [q[0], q[1], 1]),
-[['ind', rotIndicador() + ' no mês · meta do mês'], ['aj', 'Meta do evento', 1]]);
+[['ind', rotIndicador() + ' no mês · meta do mês'], ['aj', 'Meta do evento', 1], ['fa', 'Faltam', 1]]);
+const fa = (c) => (k && c.meta_ev[k] !== null ? falta(c.veiculos ? c[k] / c.veiculos : null, c.meta_ev[k], c.veiculos) : null);
 const val = (c, q) => (q === 'nome' ? E[c.ev][0] : q === 'fim' ? E[c.ev][2] || null : q === 'ind' ? pctDe(c)
-: q === 'aj' ? (k ? c.meta_ev[k] : null) : c[q]);
+: q === 'aj' ? (k ? c.meta_ev[k] : null) : q === 'fa' ? fa(c) : c[q]);
 const o = ordEvM;
 const lista = !o.k ? RM.eventos : RM.eventos.map((c, i) => [c, i]).sort((a, b) => {
 const x = val(a[0], o.k);
@@ -976,6 +960,7 @@ STATUS_EV_M.map((q) => '<span class="n num" data-r="' + q[1] + '">' + nf(c[q[0]]
 '<span class="termo">' + trilho(x, m) + '<span class="pc num">' + (x === null ? '—' : pc(x)) + '</span>' +
 '<span class="de">' + (m === null ? '' : 'meta ' + pc(m)) + '</span></span>' +
 '<span class="n num aj" data-r="Meta do evento">' + aj + '</span>' +
+'<span class="n num" data-r="Faltam">' + (k && c.meta_ev[k] !== null ? nf(fa(c)) : '<span class="dim">—</span>') + '</span>' +
 '</button>';
 }).join('') : '<p class="dim">' + (FM.sit === 'at' && RM.ref !== ULT_M ? 'Nenhum evento ativo em ' + rotMesLongo(RM.ref) + ': evento ativo só no mês corrente.'
 : 'Nenhum evento neste mês com estes filtros.') + '</p>';
@@ -1084,4 +1069,4 @@ montaFiltros();
 montaFiltrosMes();
 trocaAba('mes');
 }
-return [{ json: { APP: calculaVeicMes.toString() + APP.toString() } }];
+return [{ json: { APP: APP.toString() } }];

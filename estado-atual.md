@@ -1,7 +1,14 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-11-30.
+> **Última atualização:** 2026-12-01 (o `/salve` da tarde de 30/11).
+> - **Painel de Eventos Cars2You, versão `a0888812` publicada (30/11), rodada 71843 ✅ (7 min 11 s):** **testes fora**
+>   de todas as consultas (loja e evento com "teste"; evento de treinamento e demonstração também), **só a meta de
+>   vendas** (no cartão Vendidos, na linha do volume), veículos que faltam como **▼ -x / ▲ +y** nos cartões por
+>   comitente e coluna **Faltam** na tabela de eventos, abre em **Vendidos** e em **Todos**, sem o mês anterior nos
+>   cartões. Quarto nó **Peças do Texto** (teto de 56 KB). 124 provas. Voltar atrás: `a5f6f596`. Não visto no SharePoint.
+>
+> Em 27/11:
 > - **Painel de Eventos Cars2You, versão `a5f6f596` publicada (27/11):** a **venda conta só no mês em que o evento
 >   termina** (antes contava nos dois meses quando o evento atravessava a virada: 161 veículos) e a **tabela de
 >   veículos do Mensal tem os 12 meses** (uma linha por veículo e evento; `ea0d18dd`, run 71310). Rodada 71403 ✅.
@@ -111,6 +118,9 @@
   **27/11, versão `a5f6f596` no ar** (run 71403 ✅): tabela de veículos do Mensal nos 12 meses (consultas próprias,
   pares em 100 partes, veículos em 45) e a venda só no mês do fim do evento (campo `sv` na tabela). 118 provas.
   Validação contra os fechamentos em `valida_fechamentos.py` (Creditas explicada pela venda direta; LM em parte).
+  **30/11, versão `a0888812` no ar** (run 71843 ✅): testes fora (`LOJA_TESTE`, `NEG_REAL`, `EVENTO_REAL` no Montar
+  Consultas; pesavam R$ 4,26 mi em 30 vendas, `indicadores.md`), só a meta de vendas (`CAMPO_META`), Faltam e ▼/▲ em
+  veículos, abre em Vendidos e Todos. **Quatro nós** no Montar Painel: Tema, Página, **Texto** e Montar Painel. 124 provas.
 - **Rotina Fenauto** — 🧊 **DESLIGADA em 16/11** (Thomas: "cancele as próximas atualizações"). Wf
   **`9CNN9FjRohxaRUZq`**, pasta `automations/n8n-sdk/rotina-fenauto/`. Antes de desligar, os três painéis
   foram congelados em **09 a 13/11** (`JANELA_FIXA` no Montar Consultas: janela até 14/11 00:00 e "agora"
@@ -205,6 +215,8 @@
 ## 🔥 Decisões em aberto
 - 🔴 **Radar passou do tamanho (25/11):** HTML de 11,9 MB e 27 pares ≥ 70 cortados pelo teto de 150, com a base
   dobrada (2.322 veículos). Subir o teto, baixar o mínimo de 30 por veículo ou aceitar?
+- 🔵 **Painel Cars2You, 30/11 — escolhas minhas:** "faltaram" em mês passado; ▲ +y verde na meta ou acima nos
+  comitentes; os que faltam saíram do cartão Vendidos (ficam no balão); a estreia do veículo olha a vida inteira dele.
 - 🔵 **Painel Cars2You, 25/11 — escolha minha:** removido sai pela negociação (o veículo segue pelas outras do mês),
   não pelo veículo. E: com as metas mantidas, o realizado sem removidos fica até ~3 p.p. acima do que a meta mediria.
 - 🔴 **Tuunelis recebe o WhatsApp da Análise de Base C6 todo dia** — o comentário do nó diz que
@@ -262,10 +274,11 @@
       — o prazo era sexta 30/10; confirmar se já foi
 - [ ] Projeção 2027: criar o **projeto no Claude** e compartilhar com Tuunelis e Mattera (pedido da reunião)
 - [ ] Projeção 2027: quando chegarem os fechamentos de out–dez/26, rodar `monta_projecao.py` de novo
-- [ ] 🔥 **Painel de Eventos Cars2You:** abrir no SharePoint (versão `a5f6f596`, rodada 71403 — daqui o acesso cai
-      no Conditional Access) e mandar o link a quem vai usar
+- [ ] 🔥 **Painel de Eventos Cars2You:** abrir no SharePoint (versão `a0888812`, rodada 71843 — daqui o acesso cai
+      no Conditional Access): abre em Vendidos e Todos, nenhum evento de teste; mandar o link a quem vai usar
 - [ ] **Validação com outubro:** salvar o fechamento de outubro em `Downloads/Relatórios_de_fechamento_2026`, ligar a
-      VPN e rodar `valida_fechamentos.py --xlsx` (consultas e script já vão até outubro)
+      VPN e rodar `valida_fechamentos.py --xlsx` (consultas e script já vão até outubro). **Refazer de todo jeito:**
+      o `sql/banco-regras-do-painel.sql` ganhou a regra dos testes em 30/11
 - [ ] Validação, LM: veículos sem oferta de ago e set no painel e em nenhum fechamento — perguntar a regra a quem monta
       o fechamento. Não medidos: Bradesco e BB zerados no banco até jul, Toyota Dealers até jun, Netcarros, Scania
 - [ ] Painel de Eventos Cars2You, com VPN: qual evento de ago/26 saiu do Mensal com o filtro de fechado (184 → 183)

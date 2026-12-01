@@ -68,13 +68,14 @@ prova('nó enxuto: mesmo dado embutido', () => { igual(dadoDe(ENX.html), dadoDe(
 /* o Montar Painel DIVIDIDO para o n8n (_divide.js): Peças do Tema + Peças da
    Página + o resto — o mesmo HTML e o mesmo resumo do nó inteiro, e cada
    pedaço abaixo do teto de uma chamada da API */
-prova('dividido: os três nós do n8n dão o mesmo HTML e o mesmo resumo do Montar Painel inteiro', () => {
+prova('dividido: os quatro nós do n8n dão o mesmo HTML e o mesmo resumo do Montar Painel inteiro', () => {
   const tema = roda('n8n/pecas-tema.js', {});
   const pag = roda('n8n/pecas-pagina.js', {});
-  const div = roda('n8n/montar-painel-n8n.js', Object.assign(nosLocais(dados), { 'Peças do Tema': tema, 'Peças da Página': pag }))[0].json;
+  const txt = roda('n8n/pecas-texto.js', {});
+  const div = roda('n8n/montar-painel-n8n.js', Object.assign(nosLocais(dados), { 'Peças do Tema': tema, 'Peças da Página': pag, 'Peças do Texto': txt }))[0].json;
   igual(div.html, ENX.html, 'html');
   igual(semBytes(div.resumo), semBytes(ENX.resumo), 'resumo');
-  ['pecas-tema.js', 'pecas-pagina.js', 'montar-painel-n8n.js'].forEach((f) => {
+  ['pecas-tema.js', 'pecas-pagina.js', 'pecas-texto.js', 'montar-painel-n8n.js'].forEach((f) => {
     const t = ler(path.join('n8n', f));
     verdade(Buffer.byteLength(t) <= 56 * 1024, f + ' acima de 56 KB');
     verdade(t.indexOf(String.fromCharCode(92)) < 0 && t.indexOf('`') < 0 && t.indexOf('${') < 0, f + ': caractere que quebra o literal');
@@ -109,6 +110,40 @@ prova('as partes cortam pelo resto do id e cobrem 0..n-1', () => Object.keys(met
     verdade(it && it.json.sql.indexOf(', ' + n + ') = ' + p) >= 0, k + '_p' + p);
   }
 }));
+
+/* os testes fora (Thomas, 30/11): todo evento do recorte passa pelo nome e
+   pelo comitente, toda negociação pelo anúncio, todo lance e acesso pela
+   loja. As exceções são de propósito: a estreia (e2, an2) olha a vida do
+   veículo; o par do mes_pares já veio filtrado (x.nid); a lista de lojas
+   filtra no fim, pelo s.id; o mes_dias_acesso conta os dias do access_logs */
+prova('os testes fora em toda consulta: evento, negociação, lance e acesso', () => itens.forEach((it) => {
+  const q = it.json.sql;
+  const n = it.json.queryName;
+  const conta = (t) => q.split(t).length - 1;
+  igual(conta('events e '), conta("IFNULL(e.name, '') NOT LIKE '%teste%' AND IFNULL(e.name, '') NOT LIKE '%treinamento%' AND IFNULL(e.name, '') NOT LIKE '%demonstra%'"),
+    n + ': evento sem o filtro de teste');
+  if (it.json.tabela === 'lojas') { verdade(q.indexOf('WHERE s.id NOT IN (SELECT st.id FROM shops st') > 0, n + ': lojas'); return; }
+  igual(conta('advertisement_negotiations an ') - conta('advertisement_negotiations an ON an.id = x.nid'),
+    conta('an.advertisement_id NOT IN (SELECT ta.id FROM advertisements ta'), n + ': negociação sem o filtro de teste');
+  igual(conta('o.buyer_shop_id IS NOT NULL'), conta('o.buyer_shop_id IS NOT NULL AND o.buyer_shop_id NOT IN ('), n + ': lance de loja de teste');
+  igual(conta('al.shop_id IS NOT NULL'), conta('al.shop_id IS NOT NULL AND al.shop_id NOT IN ('), n + ': acesso de loja de teste');
+}));
+/* e no dado: nenhum evento, comitente ou loja de teste chega à página. Só
+   passa com uma coleta feita com as consultas de 30/11 (VPN) */
+prova('os testes fora no dado: nenhum nome com "teste" em evento, comitente ou loja, nem treinamento ou demonstração em evento', () => {
+  const tem = (x) => String(x || '').toLowerCase().indexOf('teste') >= 0;
+  const evT = (x) => tem(x) || ['treinamento', 'demonstra'].some((t) => String(x || '').toLowerCase().indexOf(t) >= 0);
+  const r = [];
+  D.eventos.forEach((e) => { if (evT(e.nome)) r.push('evento ' + e.nome); });
+  D.mes.eventos.forEach((e) => { if (evT(e[0])) r.push('evento do mês ' + e[0]); });
+  Object.keys(D.comitentes).forEach((c) => { if (tem(D.comitentes[c])) r.push('comitente ' + D.comitentes[c]); });
+  Object.keys(D.mes.comitentes).forEach((c) => { if (tem(D.mes.comitentes[c])) r.push('comitente do mês ' + D.mes.comitentes[c]); });
+  dados.mcp.forEach((m, i) => {
+    if (dados.consultas[i].json.tabela !== 'lojas') return;
+    JSON.parse(m.json.structuredContent.rows[0][1] || '[]').forEach((l) => { if (tem(l[1])) r.push('loja ' + l[1]); });
+  });
+  verdade(!r.length, r.slice(0, 6).join(' · ') + (r.length > 6 ? ' (' + r.length + ')' : ''));
+});
 
 /* ── 3. o que derruba o run, e o que vira aviso ───────────────────────── */
 prova('pacote com uma linha a menos derruba o run', () => {
@@ -383,9 +418,9 @@ prova('categoria: o filtro só deixa veículos dela, nos cartões, nos comitente
   R.veiculos.forEach((v) => igual(D.veics[v.v][7], k, 'tabela'));
   R.por_comit.forEach((c) => igual(c.veiculos, C({ cat: k, comit: String(c.comit) }).kpi.veiculos, D.comitentes[c.comit]));
 }));
-prova('indicador nasce em Com oferta', () => {
-  verdade(html.indexOf('data-v="oferta" aria-pressed="true"') > 0, 'botão');
-  verdade(html.indexOf("let kpi = 'oferta'") > 0, 'estado');
+prova('indicador nasce em Vendidos (30/11)', () => {
+  verdade(html.indexOf('data-v="venda" aria-pressed="true"') > 0, 'botão');
+  verdade(html.indexOf("let kpi = 'venda'") > 0, 'estado');
 });
 prova('lista de eventos: cada linha é igual aos cartões do topo com aquele evento filtrado', () =>
   [{}, { ate: '22' }, { wl: '4' }].forEach((F) => {
@@ -606,9 +641,22 @@ prova('mensal: Total = Ativos + Finalizados em todo mês (veículos, status, val
     ['acessaram', 'ofertaram', 'compraram'].forEach((f) => verdade(Math.max(at.meses[m].lojistas[f], fi.meses[m].lojistas[f]) <= g.lojistas[f] &&
       g.lojistas[f] <= at.meses[m].lojistas[f] + fi.meses[m].lojistas[f], g.rot + ' lojistas ' + f));
   });
-  /* hoje, os veículos dos eventos ativos do mês são os do cartão do Diário */
-  /* o Diário com a regra do Mensal (25/11): a negociação removida não existe */
-  igual(at.kpi.veiculos, C({ sem_rem: true }).kpi.veiculos, 'ativos do mês corrente = veículos dos eventos de hoje no Diário sem removidas');
+  /* hoje, os veículos dos eventos ativos do mês são os dos eventos de hoje
+     no Diário, sem as negociações removidas (25/11). Refeito do cru do
+     Diário (30/11): o cartão do Diário conta pelo DIA, e um evento que já
+     fechou hoje (Outlet Netcarros, fim às 13h, coleta das 15h26) está nele
+     e não nos Ativos do Mensal. Fora também o depósito de mais de 31 dias */
+  const fechado = {};
+  MD.eventos.forEach((e) => { fechado[e[0] + '|' + e[1]] = e[7]; });
+  const vs = {};
+  D.negs.forEach((n) => {
+    const e = D.eventos[n[0]];
+    if (n[3] === 8 || n[3] === 10 || !(e.d0 <= D.hoje && D.hoje <= e.d1)) return;
+    const f = fechado[e.nome + '|' + e.ini];
+    if (f === undefined || f) return;
+    vs[n[1]] = 1;
+  });
+  igual(at.kpi.veiculos, Object.keys(vs).length, 'ativos do mês corrente = veículos dos eventos não fechados de hoje no Diário, sem removidas');
 });
 prova('mensal: o cartão do comitente é o mês com aquele comitente filtrado, em três meses, com canal e com situação', () =>
   [{}, { mes: '10' }, { mes: '3', wl: '7' }, { sit: 'at' }].forEach((F) => {
@@ -753,7 +801,8 @@ prova('mensal: os seis cartões do topo, na ordem, sem VMV atingido, sem Com ofe
   verdade(html.indexOf('km-co') < 0, 'cartão Com oferta no mensal');
   verdade(html.indexOf('km-rm') < 0, 'cartão Removidos no mensal');
   verdade(html.indexOf('km-vd-rs') < 0, 'valor no pé do Vendidos');
-  ['km-an-comp', 'km-an-vend', 'km-vd-ag', 'km-vd-vd', 'km-vr-pc', 'km-vr-dif', 'km-vr-ant', 'km-nv-sem', 'km-nv-rej', 'km-nv-vc', 'km-nv-out']
+  verdade(html.indexOf('Mês anterior</dt>') < 0 && html.indexOf('-ant"') < 0, 'mês anterior no pé dos cartões (saiu em 30/11)');
+  ['km-an-comp', 'km-an-vend', 'km-vd-ag', 'km-vd-vd', 'km-vr-pc', 'km-vr-dif', 'km-nv-sem', 'km-nv-rej', 'km-nv-vc', 'km-nv-out']
     .forEach((id) => verdade(html.indexOf('id="' + id + '"') > 0, id));
   verdade(html.indexOf('class="g4 g6" aria-label="Eventos e status no mês"') > 0, 'grade de seis');
 });
@@ -800,11 +849,12 @@ prova('mensal: o Diário escondido, a situação no topo e os blocos e filtros d
   const pos = ['g-comit-m', 'g-ev-m', 'g-ativos-m', 'g-lojistas-m', 'tb-veic-m'].map((id) => html.indexOf('id="' + id + '"'));
   pos.forEach((p, j) => verdade(j === 0 || p > pos[j - 1], 'ordem em ' + j));
   verdade(html.indexOf('<details class="cartao gloss lista-ev" id="dobra-ev-m" open>') > 0, 'a tabela do mês nasce aberta');
-  /* situação no topo, antes da gaveta: Ativos, Finalizados, Todos, nasce em Ativos */
+  /* situação no topo, antes da gaveta: Ativos, Finalizados, Todos, nasce em Todos (30/11) */
   const sit = html.indexOf('id="seg-sit"');
   verdade(sit > 0 && sit < html.indexOf('</header>'), 'a situação no cabeçalho');
-  verdade(html.indexOf('data-v="at" aria-pressed="true">Ativos</button><button type="button" data-v="fin" aria-pressed="false">Finalizados</button>' +
-    '<button type="button" data-v="" aria-pressed="false">Todos</button>') > 0, 'botões da situação');
+  verdade(html.indexOf('data-v="at" aria-pressed="false">Ativos</button><button type="button" data-v="fin" aria-pressed="false">Finalizados</button>' +
+    '<button type="button" data-v="" aria-pressed="true">Todos</button>') > 0, 'botões da situação');
+  verdade(html.indexOf("sit: '', ini_de") > 0, 'estado nasce em Todos');
   verdade(html.indexOf('>Total</button>') < 0, 'sem Total');
   verdade(html.indexOf('type="date" id="f-m-ini-de"') > 0, 'datas como campo de data');
   ['function calculaMes(', 'function evPassaF(', 'function calculaVeicMes('].forEach((f) => verdade(html.indexOf(f) > 0, f + ' no script'));
@@ -817,6 +867,9 @@ prova('mensal: o Diário escondido, a situação no topo e os blocos e filtros d
 /* ── o Mensal por evento (19/11) ──────────────────────────────────────── */
 const P0M = Date.UTC(Number(D.piso_dia.slice(0, 4)), Number(D.piso_dia.slice(5, 7)) - 1, Number(D.piso_dia.slice(8, 10)));
 prova('mensal: os dias do mês corrente são os do Diário, dia a dia, sem filtro e com canal, comitente, categoria e evento', () => {
+  const PISO_D = new Date(P0M).toISOString().slice(0, 10);
+  let borda = 0;
+  let tot = 0;
   const evDia = (i) => {
     /* o mesmo evento nas duas listas, pelo nome e o início */
     const e = MD.eventos[i];
@@ -835,8 +888,16 @@ prova('mensal: os dias do mês corrente são os do Diário, dia a dia, sem filtr
       if (dt.toISOString().slice(0, 7) !== MD.meses[11]) return;
       const h = RM.dias[dt.getUTCDate() - 1];
       n++;
-      ['ativos', 'acesso', 'oferta', 'venda', 'mt'].forEach((f) =>
-        igual(h[f], g[f], JSON.stringify(p[1]) + ' ' + dt.toISOString().slice(0, 10) + ' ' + f));
+      ['ativos', 'mt'].forEach((f) => igual(h[f], g[f], JSON.stringify(p[1]) + ' ' + dt.toISOString().slice(0, 10) + ' ' + f));
+      /* a borda da janela (30/11): o Diário só tem acesso, lance e venda a
+         partir do piso; num dia com evento aberto antes dele (os feirões LM
+         de 30/10 18h, com o piso em 31/10; o depósito de mais de 31 dias
+         não entra no Mensal), o acumulado no evento do Diário
+         sai menor, e o do Mensal é o certo. Esses dias não se comparam */
+      const dia = dt.toISOString().slice(0, 10);
+      if (D.eventos.some((e) => e.ini.slice(0, 10) < PISO_D && e.ini.slice(0, 10) <= dia && e.fim.slice(0, 10) >= dia && Date.parse(e.fim.slice(0, 10)) - Date.parse(e.ini.slice(0, 10)) <= 31 * 864e5)) { borda++; return; }
+      ['acesso', 'oferta', 'venda'].forEach((f) =>
+        igual(h[f], g[f], JSON.stringify(p[1]) + ' ' + dia + ' ' + f));
       /* os novos (25/11): a estreia do Mensal ignora a negociação removida e
          a do Diário não, então o veículo que estreou numa removida é novo no
          Mensal no dia em que volta, e no Diário não é. O Mensal só pode ter A
@@ -847,7 +908,9 @@ prova('mensal: os dias do mês corrente são os do Diário, dia a dia, sem filtr
       quase(h.mo, g.mo, JSON.stringify(p[1]) + ' meta');
     });
     igual(n, RM.dias.length, 'todos os dias do mês até hoje');
+    tot += n;
   });
+  verdade(borda * 2 < tot, 'metade dos dias ou mais na borda: ' + borda + ' de ' + tot);
 });
 prova('mensal: os dias têm o tamanho do mês (até hoje no corrente), e cada um cabe no mês', () => [11, 10, 1].forEach((m) => {
   const r = CM({ mes: String(m) });
@@ -1395,6 +1458,54 @@ prova('categoria: no mês, as quatro somam o total, e o comitente segue a catego
     quase(soma, CM({ mes: String(m) }).kpi[f], 'mês ' + m + ' ' + f);
   }));
   CM({ cat: 'P' }).por_comit.forEach((c) => igual(c.veiculos, CM({ cat: 'P', comit: String(c.comit) }).kpi.veiculos, MD.comitentes[c.comit]));
+});
+/* os veículos que faltam para a meta (Thomas, 30/11): a conta da página,
+   tirada do script, contra a definição — com eles, o realizado chega à
+   meta; com um a menos, não chega */
+prova('faltam: o realizado mais os que faltam chega à meta, e com um a menos não chega', () => {
+  const a = html.indexOf('const falta = (x, m, n) =>');
+  verdade(a > 0, 'a conta no script');
+  const falta = new Function('return ' + html.slice(a + 14, html.indexOf(';', a)))();
+  let n = 0;
+  [11, 10].forEach((m) => ['', 'at'].forEach((sit) => {
+    const r = CM({ mes: String(m), sit: sit });
+    r.eventos.concat(r.por_comit).forEach((c) => ['oferta', 'venda'].forEach((k) => {
+      const me = c.meta_ev[k];
+      if (me === null || !c.veiculos) return;
+      const f = falta(c[k] / c.veiculos, me, c.veiculos);
+      verdade(c[k] + f >= me * c.veiculos - 1e-6, 'não chega: ' + c[k] + ' + ' + f + ' < ' + me * c.veiculos);
+      if (f > 0) verdade(c[k] + f - 1 < me * c.veiculos, 'sobra: ' + f);
+      n++;
+    }));
+  }));
+  verdade(n > 20, 'poucos casos: ' + n);
+  igual(falta(0.5, 0.4, 10), 0, 'acima da meta');
+  igual(falta(null, 0.4, 10), null, 'sem indicador');
+  igual(falta(0.1, null, 10), null, 'sem meta');
+});
+/* só a meta de vendas na tela (30/11): a de com oferta segue calculada */
+prova('meta: só a de vendas na tela, acima da barra do cartão', () => {
+  verdade(html.indexOf("const CAMPO_META = { venda: 'mv' };") > 0, 'CAMPO_META sem oferta');
+  ['k-vd', 'km-vd'].forEach((id) => verdade(html.indexOf('<div class="kpi-duo"><p class="kpi-val num" id="' + id + '">—</p><p class="kpi-val num kpi-meta" id="' + id + '-mv" hidden></p></div>') > 0, id + ': a meta ao lado do volume'));
+  ['k-vd', 'km-vd'].forEach((id) => verdade(html.indexOf('<div class="kpi-linha"><span class="txt num" id="' + id + '-pc">—</span><span class="meta-txt" id="' + id + '-meta" hidden></span></div><span id="' + id + '-bar">') > 0, id + ': a meta na linha do percentual, antes da barra'));
+});
+/* ▼ -x / ▲ +y nos cartões por comitente (30/11): a conta da página, tirada
+   do script, contra o falta() — -x é exatamente o que falta; y é o que passa */
+prova('faltam: ▼ -x vermelho e ▲ +y verde nos cartões por comitente', () => {
+  const pega = (nome, fim) => html.slice(html.indexOf('const ' + nome + ' = '), html.indexOf(fim, html.indexOf('const ' + nome + ' = ')));
+  const corpo = pega('falta', ';') + ';' + pega('difVeic', 'const txtFalta');
+  verdade(corpo.indexOf('const difVeic') > 0, 'a conta no script');
+  const dif = new Function('nf', corpo + ' return difVeic;')((n) => String(n));
+  igual(dif(0.1, 0.25, 100), '<span class="desce">▼ -15</span>', 'faltam 15');
+  igual(dif(0.3, 0.25, 100), '<span class="sobe">▲ +5</span>', '5 acima');
+  igual(dif(0.25, 0.25, 100), '<span class="sobe">▲ +0</span>', 'na meta');
+  igual(dif(0.1, null, 100), '', 'sem meta');
+  verdade(html.indexOf("' · ' + difVeic(x, m, baseDe(c.dia))") > 0, 'no cartão');
+});
+prova('faltam: a coluna na tabela de eventos e o termo no glossário', () => {
+  verdade(html.indexOf("['fa', 'Faltam', 1]") > 0, 'coluna');
+  verdade(html.indexOf('data-r="Faltam"') > 0, 'célula');
+  verdade(D.glossario.some((g) => g[0] === 'Faltam'), 'glossário');
 });
 console.log('%d provas · %d ok%s', ok + falhas.length, ok, falhas.length ? '' : ' ✓');
 falhas.forEach((f) => console.log('  ✗ ' + f));

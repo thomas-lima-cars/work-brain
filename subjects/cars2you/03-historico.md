@@ -408,3 +408,9 @@ precificar.
 ### 2026-11-30 — Validação enxuta
 - xlsx da validação só com planilha, banco cru e banco com filtros, mais a aba Filtros (pedido do Thomas). Outubro
   preparado nas consultas; falta o fechamento de outubro.
+
+### 2026-11-30 — Painel sem testes, só meta de vendas (versão `a0888812`)
+- Testes fora de todas as consultas (loja e evento com "teste"; evento de treinamento e demonstração também).
+- Veículos que faltam para a meta: ▼ -x / ▲ +y nos cartões por comitente e coluna Faltam na tabela de eventos.
+- Só a meta de vendas; painel abre em Vendidos e em Todos; sem o mês anterior nos cartões.
+- Quarto nó Peças do Texto (teto de 56 KB). Publicada `a0888812`, rodada 71843 ✅. Voltar atrás: `a5f6f596`.

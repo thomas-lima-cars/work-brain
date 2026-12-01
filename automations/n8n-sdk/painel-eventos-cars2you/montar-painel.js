@@ -52,130 +52,122 @@
 
 /* TEMA:INICIO */
 const CSS_TEMA = [
-  ':root{--marca-azul:       #1523A0;--marca-azul-claro: #487DEA;--marca-cinza:      #E4E6E6;',
-  '--marca-vinho:      #6F4047;--marca-vermelho:   #7F1112;--d-verde:          #0E7C55;',
-  '--d-verde-vivo:     #35C08A;--d-vermelho-vivo:  #EF5B60;--r-g: 22px;--r-m: 14px;--r-p: 11px;',
-  '--gap: 16px;--topo-h: 68px;',
-  '--fonte: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,"Helvetica Neue", Arial, "Noto Sans", sans-serif;',
-  '}:root,[data-tema="claro"]{color-scheme: light;--fundo:          #D8E1E9;',
-  '--fundo-veu:      radial-gradient(420px 300px at 0% -14%,rgba(255,255,255,.72), transparent 70%),radial-gradient(1200px 900px at 100% 100%,rgba(128,155,178,.50), transparent 66%);',
-  '--superficie:     #FAFCFD;--superficie-2:   #EDF1F5;--borda:          #E3E9EE;',
-  '--borda-forte:    #C9D4DD;--texto:          #3A4552;--texto-2:        #55626F;',
-  '--texto-3:        #6F7D89;--acento:         #3A4552;--acento-cheio:   var(--marca-azul-claro);',
-  '--acento-veu:     rgba(58,69,82,.07);--positivo:       #0C6E4B;',
-  '--negativo:       var(--marca-vermelho);--atencao:        var(--marca-vinho);',
-  '--grade:          rgba(23,33,43,.06);',
-  '--sombra:         0 1px 1px  rgba(23,33,43,.03),0 6px 16px rgba(23,33,43,.05),0 18px 44px rgba(23,33,43,.07),inset 0 1px 0 rgba(255,255,255,.85);',
-  '--cartao-borda:   1px solid rgba(255,255,255,.72);',
-  '--cartao-fundo:   linear-gradient(155deg, rgba(255,255,255,.82) 0%,rgba(255,255,255,.95) 58%);',
-  '--cartao-blur:    blur(18px) saturate(115%);',
-  '--brilho:         radial-gradient(420px 260px at 0% 0%,rgba(86,112,138,.13), transparent 72%);}',
-  '[data-tema="escuro"]{color-scheme: dark;--fundo:          #0B0D12;',
-  '--fundo-veu:      radial-gradient(900px 500px at 8% -8%,rgba(72,125,234,.20), transparent 62%),radial-gradient(800px 500px at 96% 4%,rgba(111,64,71,.16), transparent 60%);',
-  '--superficie:     #12151D;--superficie-2:   #171B25;--borda:          rgba(255,255,255,.09);',
-  '--borda-forte:    rgba(255,255,255,.16);--texto:          #EDEFF5;--texto-2:        #A4ABBF;',
-  '--texto-3:        #6E7589;--acento:         var(--marca-azul-claro);',
-  '--acento-cheio:   var(--marca-azul-claro);--acento-veu:     rgba(72,125,234,.18);',
-  '--positivo:       var(--d-verde-vivo);--negativo:       var(--d-vermelho-vivo);',
-  '--atencao:        #C98A92;--grade:          rgba(255,255,255,.07);',
-  '--sombra:         0 1px 1px rgba(0,0,0,.4), 0 16px 40px rgba(0,0,0,.45);',
-  '--cartao-borda:   1px solid rgba(255,255,255,.08);',
-  '--cartao-fundo:   linear-gradient(158deg, rgba(255,255,255,.075),rgba(255,255,255,.025));',
-  '--cartao-blur:    blur(16px) saturate(140%);',
-  '--brilho:         radial-gradient(420px 180px at 0% 0%,rgba(72,125,234,.16), transparent 70%);}',
-  '*,*::before,*::after{ box-sizing:border-box }html{ -webkit-text-size-adjust:100% }body{margin:0;',
+  ':root{--marca-azul:#1523A0;--marca-azul-claro:#487DEA;--marca-cinza:#E4E6E6;',
+  '--marca-vinho:#6F4047;--marca-vermelho:#7F1112;--d-verde:#0E7C55;--d-verde-vivo:#35C08A;',
+  '--d-vermelho-vivo:#EF5B60;--r-g:22px;--r-m:14px;--r-p:11px;--gap:16px;--topo-h:68px;',
+  '--fonte:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif}',
+  ':root,[data-tema="claro"]{color-scheme:light;--fundo:#D8E1E9;',
+  '--fundo-veu:radial-gradient(420px 300px at 0% -14%,rgba(255,255,255,.72),transparent 70%),radial-gradient(1200px 900px at 100% 100%,rgba(128,155,178,.50),transparent 66%);',
+  '--superficie:#FAFCFD;--superficie-2:#EDF1F5;--borda:#E3E9EE;--borda-forte:#C9D4DD;',
+  '--texto:#3A4552;--texto-2:#55626F;--texto-3:#6F7D89;--acento:#3A4552;',
+  '--acento-cheio:var(--marca-azul-claro);--acento-veu:rgba(58,69,82,.07);--positivo:#0C6E4B;',
+  '--negativo:var(--marca-vermelho);--atencao:var(--marca-vinho);--grade:rgba(23,33,43,.06);',
+  '--sombra:0 1px 1px rgba(23,33,43,.03),0 6px 16px rgba(23,33,43,.05),0 18px 44px rgba(23,33,43,.07),inset 0 1px 0 rgba(255,255,255,.85);',
+  '--cartao-borda:1px solid rgba(255,255,255,.72);',
+  '--cartao-fundo:linear-gradient(155deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,.95) 58%);',
+  '--cartao-blur:blur(18px) saturate(115%);',
+  '--brilho:radial-gradient(420px 260px at 0% 0%,rgba(86,112,138,.13),transparent 72%)}',
+  '[data-tema="escuro"]{color-scheme:dark;--fundo:#0B0D12;',
+  '--fundo-veu:radial-gradient(900px 500px at 8% -8%,rgba(72,125,234,.20),transparent 62%),radial-gradient(800px 500px at 96% 4%,rgba(111,64,71,.16),transparent 60%);',
+  '--superficie:#12151D;--superficie-2:#171B25;--borda:rgba(255,255,255,.09);',
+  '--borda-forte:rgba(255,255,255,.16);--texto:#EDEFF5;--texto-2:#A4ABBF;--texto-3:#6E7589;',
+  '--acento:var(--marca-azul-claro);--acento-cheio:var(--marca-azul-claro);',
+  '--acento-veu:rgba(72,125,234,.18);--positivo:var(--d-verde-vivo);',
+  '--negativo:var(--d-vermelho-vivo);--atencao:#C98A92;--grade:rgba(255,255,255,.07);',
+  '--sombra:0 1px 1px rgba(0,0,0,.4),0 16px 40px rgba(0,0,0,.45);',
+  '--cartao-borda:1px solid rgba(255,255,255,.08);',
+  '--cartao-fundo:linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.025));',
+  '--cartao-blur:blur(16px) saturate(140%);',
+  '--brilho:radial-gradient(420px 180px at 0% 0%,rgba(72,125,234,.16),transparent 70%)}',
+  '*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;',
   'font-family:var(--fonte);font-size:14px;line-height:1.45;color:var(--texto);',
   'background-color:var(--fundo);background-image:var(--fundo-veu);background-attachment:fixed;',
-  'background-repeat:no-repeat;-webkit-font-smoothing:antialiased;}h1,h2,h3{ margin:0;',
-  ' font-weight:650; letter-spacing:-.01em }p{ margin:0 }.num{ font-variant-numeric:tabular-nums;',
-  ' font-feature-settings:"tnum" 1 }.topo{position:sticky; top:0; z-index:30;',
-  'background:transparent;backdrop-filter:var(--cartao-blur);',
-  '-webkit-backdrop-filter:var(--cartao-blur);}.topo-in{max-width:1680px; margin:0 auto;',
-  'min-height:var(--topo-h);padding:10px 20px;display:grid; grid-template-columns:1fr auto 1fr;',
-  'align-items:center; gap:16px;}.marca{ justify-self:start; min-width:0; display:block;',
-  ' line-height:0 }.logo{ height:26px; width:auto; display:block; flex:none }.logo-curta{',
-  ' display:none }.topo-tit{ text-align:center; min-width:0 }.topo-tit h1{ font-size:22px;',
-  ' letter-spacing:-.01em }.topo-tit .sub{ font-size:12.5px; color:var(--texto-2); margin-top:1px }',
-  '.topo-acoes{ display:flex; align-items:center; justify-content:flex-end;gap:8px; flex-wrap:wrap;',
-  ' justify-self:end }:root:not([data-tema="escuro"]) .ctrl{background:rgba(255,255,255,.55);',
+  'background-repeat:no-repeat;-webkit-font-smoothing:antialiased}h1,h2,h3{margin:0;',
+  'font-weight:650;letter-spacing:-.01em}p{margin:0}.num{font-variant-numeric:tabular-nums;',
+  'font-feature-settings:"tnum" 1}.topo{position:sticky;top:0;z-index:30;background:transparent;',
+  'backdrop-filter:var(--cartao-blur);-webkit-backdrop-filter:var(--cartao-blur)}.topo-in{',
+  'max-width:1680px;margin:0 auto;min-height:var(--topo-h);padding:10px 20px;display:grid;',
+  'grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}.marca{justify-self:start;',
+  'min-width:0;display:block;line-height:0}.logo{height:26px;width:auto;display:block;flex:none}',
+  '.logo-curta{display:none}.topo-tit{text-align:center;min-width:0}.topo-tit h1{font-size:22px;',
+  'letter-spacing:-.01em}.topo-tit .sub{font-size:12.5px;color:var(--texto-2);margin-top:1px}',
+  '.topo-acoes{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;',
+  'justify-self:end}:root:not([data-tema="escuro"]) .ctrl{background:rgba(255,255,255,.55);',
   'border-color:rgba(255,255,255,.7);',
-  'box-shadow:inset 0 1px 2px rgba(23,33,43,.06),0 1px 0 rgba(255,255,255,.9);}',
-  ':root:not([data-tema="escuro"]) .chip{background:var(--acento);color:#FFFFFF;}',
+  'box-shadow:inset 0 1px 2px rgba(23,33,43,.06),0 1px 0 rgba(255,255,255,.9)}',
+  ':root:not([data-tema="escuro"]) .chip{background:var(--acento);color:#FFFFFF}',
   ':root:not([data-tema="escuro"]) .g4 .cartao{',
-  'box-shadow:0 1px 1px rgba(23,33,43,.03),0 4px 12px rgba(23,33,43,.05),inset 0 1px 0 rgba(255,255,255,.85);',
-  '}.ctrl{font:inherit; font-size:13px; color:var(--texto);background:var(--superficie-2);',
+  'box-shadow:0 1px 1px rgba(23,33,43,.03),0 4px 12px rgba(23,33,43,.05),inset 0 1px 0 rgba(255,255,255,.85)}',
+  '.ctrl{font:inherit;font-size:13px;color:var(--texto);background:var(--superficie-2);',
   'border:1px solid var(--borda);border-radius:var(--r-p);padding:7px 11px;cursor:pointer;',
-  'transition:border-color .15s, background .15s;}.ctrl:hover{ border-color:var(--borda-forte) }',
-  '.ctrl:focus-visible{ outline:2px solid var(--acento); outline-offset:1px }select.ctrl{',
-  ' padding-right:26px }.ctrl.so-icone{ padding:7px; display:inline-flex; align-items:center }',
-  '.ctrl.so-icone svg{ width:16px; height:16px; display:block; stroke:currentColor;fill:none;',
-  ' stroke-width:1.9; stroke-linecap:round;stroke-linejoin:round }.area{max-width:1680px;',
-  ' margin:0 auto;padding:var(--gap) 20px 48px;display:flex; flex-direction:column; gap:var(--gap);',
-  '}.g4{ display:grid; gap:var(--gap); grid-template-columns:repeat(4,1fr) }.g2{ display:grid;',
-  ' gap:var(--gap); grid-template-columns:2fr 1fr }@media (max-width:1100px){.g4{',
-  ' grid-template-columns:repeat(2,1fr) }.g2{ grid-template-columns:1fr }}@media (max-width:620px){',
-  '.g4{ grid-template-columns:1fr }.area{ padding:12px 12px 40px }.topo-in{ padding:10px 12px;',
-  ' grid-template-columns:auto 1fr auto; gap:8px }.logo-extensa{ display:none }.logo-curta{',
-  ' display:block; height:22px }.topo-tit h1{ font-size:16px }}.cartao{position:relative;',
+  'transition:border-color .15s,background .15s}.ctrl:hover{border-color:var(--borda-forte)}',
+  '.ctrl:focus-visible{outline:2px solid var(--acento);outline-offset:1px}select.ctrl{',
+  'padding-right:26px}.ctrl.so-icone{padding:7px;display:inline-flex;align-items:center}',
+  '.ctrl.so-icone svg{width:16px;height:16px;display:block;stroke:currentColor;fill:none;',
+  'stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.area{max-width:1680px;',
+  'margin:0 auto;padding:var(--gap) 20px 48px;display:flex;flex-direction:column;gap:var(--gap)}',
+  '.g4{display:grid;gap:var(--gap);grid-template-columns:repeat(4,1fr)}.g2{display:grid;',
+  'gap:var(--gap);grid-template-columns:2fr 1fr}@media (max-width:1100px){.g4{',
+  'grid-template-columns:repeat(2,1fr)}.g2{grid-template-columns:1fr}}@media (max-width:620px){.g4{',
+  'grid-template-columns:1fr}.area{padding:12px 12px 40px}.topo-in{padding:10px 12px;',
+  'grid-template-columns:auto 1fr auto;gap:8px}.logo-extensa{display:none}.logo-curta{',
+  'display:block;height:22px}.topo-tit h1{font-size:16px}}.cartao{position:relative;',
   'background:var(--cartao-fundo);border:var(--cartao-borda);border-radius:var(--r-g);',
   'box-shadow:var(--sombra);backdrop-filter:var(--cartao-blur);',
-  '-webkit-backdrop-filter:var(--cartao-blur);padding:18px;overflow:hidden;}.cartao::before{',
-  'content:""; position:absolute; inset:0;background:var(--brilho);pointer-events:none;}',
-  '.cartao > *{ position:relative }.cartao-topo{display:flex; align-items:center; gap:10px;',
-  'margin-bottom:14px;}.cartao-topo h2{ font-size:14.5px; font-weight:650 }.cartao-topo .dir{',
-  ' margin-left:auto; display:flex; gap:6px; align-items:center }.chip{flex:none; width:34px;',
-  ' height:34px; border-radius:50%;display:grid; place-items:center;background:var(--acento-veu);',
-  'color:var(--acento);}.chip svg{ width:17px; height:17px; stroke:currentColor; fill:none;',
-  'stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }.g4 .cartao{ padding:13px 14px }',
-  '.g4 .cartao-topo{ margin-bottom:6px; gap:8px }.g4 .chip{ width:26px; height:26px }.g4 .chip svg{',
-  ' width:14px; height:14px }.kpi-rot{ font-size:12.5px; color:var(--texto-2); font-weight:500 }',
-  '.kpi-val{font-size:23px; line-height:1.15; font-weight:700; letter-spacing:-.015em;',
-  'margin:4px 0 2px;}.kpi-delta{ font-size:11.5px; font-weight:600; display:inline-flex; gap:4px;',
-  'align-items:center }.sobe{ color:var(--positivo) } .desce{ color:var(--negativo) }.neutro{',
-  ' color:var(--texto-3) }.kpi-pe{display:flex; gap:16px;margin-top:9px; padding-top:8px;',
-  'border-top:1px solid var(--borda);}.kpi-pe div{ min-width:0 }.kpi-pe dt{ font-size:11px;',
-  ' color:var(--texto-3); white-space:nowrap;overflow:hidden; text-overflow:ellipsis }.kpi-pe dd{',
-  ' margin:1px 0 0; font-size:13.5px; font-weight:650 }.graf{ width:100%; height:auto;',
-  ' display:block; overflow:visible }.graf .eixo{ font-size:10.5px; fill:var(--texto-3) }',
-  '.graf .linha-grade{ stroke:var(--grade); stroke-width:1 }.graf .serie{ fill:none;',
-  ' stroke:var(--acento-cheio); stroke-width:2.25;stroke-linecap:round; stroke-linejoin:round }',
-  '.graf .area-serie{ fill:url(#veu-serie); stroke:none }.graf .ponto{ fill:var(--acento-cheio) }',
-  '.graf .rotulo{ font-size:11px; font-weight:650; fill:var(--texto);',
-  'font-variant-numeric:tabular-nums }.rank{ list-style:none; margin:0; padding:0; display:flex;',
-  'flex-direction:column; gap:11px }.rank li{ display:grid; grid-template-columns:22px 1fr auto;',
-  ' gap:10px;align-items:center }.rank .pos{ font-size:12px; color:var(--texto-3);',
-  ' text-align:right }.rank .nome{ display:block; font-size:13px; overflow:hidden;',
-  'text-overflow:ellipsis; white-space:nowrap }.rank .barra{ display:block; height:5px;',
-  ' border-radius:3px;background:var(--acento-veu); margin-top:5px; overflow:hidden }',
-  '.rank .barra i{ display:block; height:100%; border-radius:3px;background:var(--acento-cheio) }',
-  '.rank .val{ font-size:13px; font-weight:650 }.rolo{ overflow-x:auto; margin:0 -18px -18px;',
-  ' padding:0 18px 18px }table{ width:100%; border-collapse:collapse; font-size:13px }thead th{',
-  'position:sticky; top:0;background:var(--superficie-2);color:var(--texto-2); font-weight:600;',
-  ' font-size:12px;text-align:center; white-space:nowrap;padding:9px 10px;',
-  'border-bottom:1px solid var(--borda);}tbody td{ padding:9px 10px; text-align:center;',
-  'border-bottom:1px solid var(--borda) }tbody td:first-child, thead th:first-child{',
-  ' text-align:left }tbody tr:last-child td{ border-bottom:none }tbody tr:hover td{',
-  ' background:var(--acento-veu) }.tag{display:inline-block; font-size:11.5px; font-weight:600;',
-  'padding:2px 8px; border-radius:999px;background:var(--acento-veu); color:var(--acento);}.tag.ok{',
-  ' background:color-mix(in srgb, var(--positivo) 16%, transparent);color:var(--positivo) }',
-  '.tag.ruim{ background:color-mix(in srgb, var(--negativo) 16%, transparent);',
-  'color:var(--negativo) }.tag.atencao{',
-  ' background:color-mix(in srgb, var(--atencao) 18%, transparent);color:var(--atencao) }.rodape{',
-  ' color:var(--texto-3); font-size:12px; padding:4px 2px 0 }.rodape a{ color:var(--acento) }',
-  '.gloss{ padding:0 }.gloss > summary{cursor:pointer; padding:18px; margin:0;list-style:none;',
-  'border-radius:var(--r-g);}.gloss > summary::-webkit-details-marker{ display:none }',
-  '.gloss > summary:focus-visible{ outline:2px solid var(--acento); outline-offset:-2px }',
-  '.gloss .seta{ color:var(--texto-3); font-size:11px; transition:transform .15s }',
-  '.gloss[open] > summary{ border-radius:var(--r-g) var(--r-g) 0 0 }.gloss[open] .seta{',
-  ' transform:rotate(180deg) }.gloss dl{margin:0; padding:0 18px 18px;display:grid;',
-  ' grid-template-columns:auto 1fr; gap:9px 18px;font-size:12.5px;}.gloss dt{ font-weight:650;',
-  ' white-space:nowrap }.gloss dd{ margin:0; color:var(--texto-2) }@media (max-width:620px){',
-  '.gloss dl{ grid-template-columns:1fr; gap:2px 0 }.gloss dt{ white-space:normal; margin-top:8px }',
-  '.gloss dt:first-child{ margin-top:0 }}@media print{body{ background:#fff; color:#000 }.topo{',
-  ' position:static }.topo-acoes{ display:none }.cartao{ box-shadow:none; border:1px solid #ccc;',
-  ' backdrop-filter:none;break-inside:avoid }.cartao::before{ display:none }}',
-  '@media (prefers-reduced-motion:reduce){*{ transition:none !important;',
-  ' animation:none !important }}'
+  '-webkit-backdrop-filter:var(--cartao-blur);padding:18px;overflow:hidden}.cartao::before{',
+  'content:"";position:absolute;inset:0;background:var(--brilho);pointer-events:none}.cartao > *{',
+  'position:relative}.cartao-topo{display:flex;align-items:center;gap:10px;margin-bottom:14px}',
+  '.cartao-topo h2{font-size:14.5px;font-weight:650}.cartao-topo .dir{margin-left:auto;',
+  'display:flex;gap:6px;align-items:center}.chip{flex:none;width:34px;height:34px;',
+  'border-radius:50%;display:grid;place-items:center;background:var(--acento-veu);',
+  'color:var(--acento)}.chip svg{width:17px;height:17px;stroke:currentColor;fill:none;',
+  'stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.g4 .cartao{padding:13px 14px}',
+  '.g4 .cartao-topo{margin-bottom:6px;gap:8px}.g4 .chip{width:26px;height:26px}.g4 .chip svg{',
+  'width:14px;height:14px}.kpi-rot{font-size:12.5px;color:var(--texto-2);font-weight:500}.kpi-val{',
+  'font-size:23px;line-height:1.15;font-weight:700;letter-spacing:-.015em;margin:4px 0 2px}',
+  '.kpi-delta{font-size:11.5px;font-weight:600;display:inline-flex;gap:4px;align-items:center}',
+  '.sobe{color:var(--positivo)} .desce{color:var(--negativo)}.neutro{color:var(--texto-3)}.kpi-pe{',
+  'display:flex;gap:16px;margin-top:9px;padding-top:8px;border-top:1px solid var(--borda)}',
+  '.kpi-pe div{min-width:0}.kpi-pe dt{font-size:11px;color:var(--texto-3);white-space:nowrap;',
+  'overflow:hidden;text-overflow:ellipsis}.kpi-pe dd{margin:1px 0 0;font-size:13.5px;',
+  'font-weight:650}.graf{width:100%;height:auto;display:block;overflow:visible}.graf .eixo{',
+  'font-size:10.5px;fill:var(--texto-3)}.graf .linha-grade{stroke:var(--grade);stroke-width:1}',
+  '.graf .serie{fill:none;stroke:var(--acento-cheio);stroke-width:2.25;stroke-linecap:round;',
+  'stroke-linejoin:round}.graf .area-serie{fill:url(#veu-serie);stroke:none}.graf .ponto{',
+  'fill:var(--acento-cheio)}.graf .rotulo{font-size:11px;font-weight:650;fill:var(--texto);',
+  'font-variant-numeric:tabular-nums}.rank{list-style:none;margin:0;padding:0;display:flex;',
+  'flex-direction:column;gap:11px}.rank li{display:grid;grid-template-columns:22px 1fr auto;',
+  'gap:10px;align-items:center}.rank .pos{font-size:12px;color:var(--texto-3);text-align:right}',
+  '.rank .nome{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;',
+  'white-space:nowrap}.rank .barra{display:block;height:5px;border-radius:3px;',
+  'background:var(--acento-veu);margin-top:5px;overflow:hidden}.rank .barra i{display:block;',
+  'height:100%;border-radius:3px;background:var(--acento-cheio)}.rank .val{font-size:13px;',
+  'font-weight:650}.rolo{overflow-x:auto;margin:0 -18px -18px;padding:0 18px 18px}table{width:100%;',
+  'border-collapse:collapse;font-size:13px}thead th{position:sticky;top:0;',
+  'background:var(--superficie-2);color:var(--texto-2);font-weight:600;font-size:12px;',
+  'text-align:center;white-space:nowrap;padding:9px 10px;border-bottom:1px solid var(--borda)}',
+  'tbody td{padding:9px 10px;text-align:center;border-bottom:1px solid var(--borda)}',
+  'tbody td:first-child,thead th:first-child{text-align:left}tbody tr:last-child td{',
+  'border-bottom:none}tbody tr:hover td{background:var(--acento-veu)}.tag{display:inline-block;',
+  'font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;',
+  'background:var(--acento-veu);color:var(--acento)}.tag.ok{',
+  'background:color-mix(in srgb,var(--positivo) 16%,transparent);color:var(--positivo)}.tag.ruim{',
+  'background:color-mix(in srgb,var(--negativo) 16%,transparent);color:var(--negativo)}',
+  '.tag.atencao{background:color-mix(in srgb,var(--atencao) 18%,transparent);color:var(--atencao)}',
+  '.rodape{color:var(--texto-3);font-size:12px;padding:4px 2px 0}.rodape a{color:var(--acento)}',
+  '.gloss{padding:0}.gloss > summary{cursor:pointer;padding:18px;margin:0;list-style:none;',
+  'border-radius:var(--r-g)}.gloss > summary::-webkit-details-marker{display:none}',
+  '.gloss > summary:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}.gloss .seta{',
+  'color:var(--texto-3);font-size:11px;transition:transform .15s}.gloss[open] > summary{',
+  'border-radius:var(--r-g) var(--r-g) 0 0}.gloss[open] .seta{transform:rotate(180deg)}.gloss dl{',
+  'margin:0;padding:0 18px 18px;display:grid;grid-template-columns:auto 1fr;gap:9px 18px;',
+  'font-size:12.5px}.gloss dt{font-weight:650;white-space:nowrap}.gloss dd{margin:0;',
+  'color:var(--texto-2)}@media (max-width:620px){.gloss dl{grid-template-columns:1fr;gap:2px 0}',
+  '.gloss dt{white-space:normal;margin-top:8px}.gloss dt:first-child{margin-top:0}}@media print{',
+  'body{background:#fff;color:#000}.topo{position:static}.topo-acoes{display:none}.cartao{',
+  'box-shadow:none;border:1px solid #ccc;backdrop-filter:none;break-inside:avoid}.cartao::before{',
+  'display:none}}@media (prefers-reduced-motion:reduce){*{transition:none !important;',
+  'animation:none !important}}'
 ].join('');
 /* TEMA:FIM */
 /* LOGOS:INICIO */
@@ -1676,9 +1668,9 @@ function APP(D, LOGO) {
   /* os filtros do Mensal (19/11: evento, situação e as datas de início e
      de fim do evento entraram) */
   /* a situação (24/11) subiu para o topo, no lugar das abas Diário e
-     Mensal: Ativos, Finalizados ou Todos, nasce em Ativos. Não é filtro da
+     Mensal: Ativos, Finalizados ou Todos, nasce em Todos (Thomas, 30/11; antes em Ativos). Não é filtro da
      gaveta — não conta no número da aba nem sai no Limpar */
-  const FM = { wl: '', comit: '', cat: '', mes: '', ev: '', sit: 'at', ini_de: '', ini_ate: '', fim_de: '', fim_ate: '' };
+  const FM = { wl: '', comit: '', cat: '', mes: '', ev: '', sit: '', ini_de: '', ini_ate: '', fim_de: '', fim_ate: '' };
   const FILTROS_M = ['wl', 'comit', 'cat', 'mes', 'ev', 'ini_de', 'ini_ate', 'fim_de', 'fim_ate'];
   const DATAS_M = [['f-m-ini-de', 'ini_de'], ['f-m-ini-ate', 'ini_ate'], ['f-m-fim-de', 'fim_de'], ['f-m-fim-ate', 'fim_ate']];
   /* as categorias de cada evento do Mensal, para o filtro de evento */
@@ -1687,8 +1679,9 @@ function APP(D, LOGO) {
   /* os gráficos do Mensal: os 12 meses ou os dias do mês de referência (19/11) */
   const VIS_M = { at: 'mes', lj: 'mes' };
   let aba = 'dia';
-  /* o indicador nasce em Com oferta (Thomas, 06/11): é o que tem meta */
-  let kpi = 'oferta';
+  /* o indicador nasce em Vendidos (Thomas, 30/11): só a meta de vendas
+     aparece. Antes, em Com oferta (06/11) */
+  let kpi = 'venda';
   let modo = 'todos';
   let busca = '';
   const PASSO = 100;
@@ -2123,7 +2116,10 @@ function APP(D, LOGO) {
      das metas dos veículos dele. null no Com acesso (não tem meta) e quando
      nenhum veículo do grupo tem meta na planilha. "todos": ignora o Novos
      (os cartões do topo são sempre de todos os veículos) */
-  const CAMPO_META = { oferta: 'mo', venda: 'mv' };
+  /* só a meta de vendas na tela (Thomas, 30/11: "remova a meta de ofertas,
+     vamos trabalhar somente com meta de vendas por enquanto"). A de com
+     oferta segue calculada (mo, meta_ev.oferta) e volta com "oferta: 'mo'" */
+  const CAMPO_META = { venda: 'mv' };
   const metaDe = (g, k, todos) => {
     const c = CAMPO_META[k || kpi];
     if (!g || !c) return null;
@@ -2142,6 +2138,21 @@ function APP(D, LOGO) {
     const cls = d > 0 ? 'sobe' : d < 0 ? 'desce' : 'dim';
     return '<span class="' + cls + '">' + (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '') + d.toFixed(1).replace('.', ',') + ' p.p.</span>';
   };
+  /* quantos veículos faltam para a meta (Thomas, 30/11): meta × base −
+     realizado, para cima; 0 = na meta. No dia ou mês passado, "faltaram" */
+  let passado = false;
+  const falta = (x, m, n) => (x === null || m === null || !n ? null : Math.max(0, Math.ceil((m - x) * n - 1e-6)));
+  /* em veículos, contra a meta (Thomas, 30/11: "substitua faltam x por ▼ -x
+     com regra de cor"): ▼ -x vermelho = faltam x; ▲ +y verde = y acima da
+     meta. A mesma conta do falta(): -x é ele, com o sinal */
+  const difVeic = (x, m, n) => {
+    if (x === null || m === null || !n) return '';
+    const f = falta(x, m, n);
+    const y = f ? -f : Math.floor((x - m) * n + 1e-6);
+    return '<span class="' + (y < 0 ? 'desce">▼ -' : 'sobe">▲ +') + nf(Math.abs(y)) + '</span>';
+  };
+  const txtFalta = (f, curto) => (f === null ? '' : !f ? 'na meta' : (f > 1 ? (passado ? 'faltaram ' : 'faltam ') : passado ? 'faltou ' : 'falta ') +
+    nf(f) + (curto ? '' : f > 1 ? ' veículos' : ' veículo'));
   const rotIndicador = () => KPI[kpi].linha + (modo === 'novos' ? ' dos novos' : '');
   const quandoRef = () => (R.ate === D.hoje ? 'hoje' : 'em ' + rotDia(R.ate));
   const contraAnt = () => (R.ate === D.hoje ? 'ontem' : rotDia(R.ate - 1));
@@ -2266,6 +2277,7 @@ function APP(D, LOGO) {
       const x = pctDe(c.dia);
       const ev = me !== undefined;
       const m = ev ? me : metaDe(c.dia);
+      const f = falta(x, m, baseDe(c.dia));
       const luz = !ev ? luzMeta(c.dia) : x === null || m === null ? '' : x >= m ? ' luz-sobe' : ' luz-desce';
       return '<button type="button" class="cartao comit' + luz + (sel !== null && !marcado ? ' apagado' : '') + '" ' + attr + '="' + c.comit + '"' +
         ' aria-pressed="' + marcado + '" aria-label="' + esc((marcado ? 'Tirar o filtro do comitente ' : 'Filtrar pelo comitente ') + nome) + '">' +
@@ -2274,10 +2286,14 @@ function APP(D, LOGO) {
         /* metade esquerda: os dois gráficos lado a lado e, centralizados
            embaixo, o "x de y" e a diferença para o dia anterior; metade
            direita: a tabela de status (Thomas, 03/11) */
-        /* o indicador centralizado acima dos dois gráficos, sem os rótulos
-           "hoje" e "7 dias" embaixo deles (Thomas, 03/11) */
-        '<span class="comit-meio"><span class="comit-graf"><span class="comit-ind">' + esc(rotIndicador()) +
-          (m === null ? '' : (ev ? ' · meta do evento ' : ' · meta ') + pc(m)) + '</span><span class="comit-minis">' +
+        /* acima dos dois gráficos, à esquerda, só a meta e os que faltam
+           (Thomas, 30/11: "somente com as informações necessárias alinhado à
+           esquerda"); o indicador já está no topo e na nota dos cartões, e
+           o nome da meta (do evento ou do mês) fica no balão. Sem meta, a
+           linha fica vazia e guarda a altura */
+        '<span class="comit-meio"><span class="comit-graf"><span class="comit-ind"' +
+          (m === null ? '>' : ' title="' + esc((ev ? 'Meta do evento' : 'Meta do mês') + ' · ' + rotIndicador() + (f === null ? '' : ' · ' + txtFalta(f) + ' (▼ faltam, ▲ acima da meta)')) +
+            '">meta <b class="num">' + pc(m) + '</b>' + (f === null ? '' : ' · ' + difVeic(x, m, baseDe(c.dia)))) + '</span><span class="comit-minis">' +
           '<span class="mini m-rosca">' + rosca(x, m) + '</span>' +
           '<span class="mini m-sem">' + areaSemana(c.hist, rotLongo, m) + '</span></span>' +
           '<span class="comit-num"><b class="num">' + nf(acertoDe(c.dia)) + ' de ' + nf(baseDe(c.dia)) +
@@ -2450,19 +2466,28 @@ function APP(D, LOGO) {
   /* a linha da meta no cartão e o traço dela no trilho */
   /* "me": a meta do evento (24/11), com Ativos no Mensal — o traço e a
      comparação passam a ser dela, e a do mês fica ao lado */
-  function metaCartao(id, x, m, g, me) {
+  function metaCartao(id, x, m, g, me, n) {
     const el = $('#' + id + '-meta');
     const ev = me !== undefined && me !== null;
     const alvo = ev ? me : m;
+    const f = falta(x, alvo, n);
+    const mv = $('#' + id + '-mv');
     el.hidden = alvo === null;
-    el.innerHTML = alvo === null ? '' : (ev ? 'Meta do evento' : 'Meta') + ' <b class="num">' + pc(alvo) + '</b> · ' + contraMeta(x, alvo) +
-      (ev && m !== null ? ' · <span class="dim">do mês ' + pc(m) + '</span>' : '');
-    el.title = alvo === null ? '' : notaCobertura(g, true);
+    mv.hidden = alvo === null;
+    /* só o número: a meta ao lado do volume e a diferença abaixo dela; o
+       nome da meta, os que faltam e a do mês ficam no balão (30/11) */
+    mv.innerHTML = alvo === null ? '' : '<span class="kpi-meta-rot">meta</span>' + pc(alvo);
+    el.innerHTML = alvo === null ? '' : contraMeta(x, alvo);
+    const dica = alvo === null ? '' : (ev ? 'Meta do evento ' : 'Meta ') + pc(alvo) + (f === null ? '' : ' · ' + txtFalta(f)) +
+      (ev && m !== null ? ' · do mês ' + pc(m) : '') + (notaCobertura(g, true) ? ' · ' + notaCobertura(g, true) : '');
+    el.title = dica;
+    mv.title = dica;
     $('#' + id + '-bar').innerHTML = trilho(x, alvo);
   }
   function render() {
     contaFiltros();
     R = calcula(D, F);
+    passado = R.ate !== D.hoje;
     const k = R.kpi;
     const pcBar = (idTxt, idBar, x, rot) => {
       $(idTxt).textContent = x === null ? '—' : pc(x) + ' ' + rot;
@@ -2488,8 +2513,8 @@ function APP(D, LOGO) {
     /* a meta nos cartões de Com oferta e Vendidos (06/11): a do dia de
        referência, de todos os veículos (o cartão não segue o Novos) */
     const gRef = R.dias[R.dias.length - 1];
-    metaCartao('k-co', sobre(k.com_oferta), metaDe(gRef, 'oferta', true), gRef);
-    metaCartao('k-vd', sobre(k.vendidos), metaDe(gRef, 'venda', true), gRef);
+    metaCartao('k-co', sobre(k.com_oferta), metaDe(gRef, 'oferta', true), gRef, null, k.veiculos);
+    metaCartao('k-vd', sobre(k.vendidos), metaDe(gRef, 'venda', true), gRef, null, k.veiculos);
 
     desenhaComitentes();
     desenhaEventos();
@@ -2611,6 +2636,7 @@ function APP(D, LOGO) {
   function renderMes() {
     contaFiltros();
     RM = calculaMes(D, FM);
+    passado = RM.ref !== ULT_M;
     const k = RM.kpi;
     const a = RM.ant;
     const sobre = (x) => (k.veiculos ? x / k.veiculos : null);
@@ -2624,8 +2650,7 @@ function APP(D, LOGO) {
       const x = sobre(k[s[1]]);
       $('#km-' + s[0] + '-pc').textContent = x === null ? '—' : pc(x) + ' dos veículos';
       $('#km-' + s[0] + '-bar').innerHTML = trilho(x);
-      /* o mês anterior, com o percentual dele: a comparação que o mês pede */
-      $('#km-' + s[0] + '-ant').textContent = a ? nf(a[s[1]]) + (a.veiculos ? ' · ' + pc(a[s[1]] / a.veiculos) : '') : '—';
+      /* o mês anterior saiu do pé dos cartões (Thomas, 30/11) */
     });
     /* o valor das vendas e o mês anterior (18/11): a variação em %, ▲ verde
        e ▼ vermelho; sem venda no mês anterior, não há base para o % */
@@ -2636,13 +2661,12 @@ function APP(D, LOGO) {
       : '<span class="' + (pv > 0 ? 'sobe' : pv < 0 ? 'desce' : 'dim') + '">' + (pv > 0 ? '▲ +' : pv < 0 ? '▼ ' : '') +
         pc(pv) + '</span> sobre ' + rotMes(RM.ref - 1);
     $('#km-vr-dif').textContent = dv === null ? '—' : (dv > 0 ? '+' : dv < 0 ? '−' : '') + rs(Math.abs(dv));
-    $('#km-vr-ant').textContent = a ? rs(a.valor) : '—';
     /* as partes de cada status, como no pé dos cartões do diário de 03/11 */
     [['an-comp', 'an_comprador'], ['an-vend', 'an_vendedor'], ['vd-ag', 'aguardando'], ['vd-vd', 'vendido'],
       ['nv-sem', 'sem_ofertas'], ['nv-rej', 'rejeitados'], ['nv-vc', 'venda_cancelada'], ['nv-out', 'outros']].forEach((s) => { $('#km-' + s[0]).textContent = nf(k[s[1]]); });
     /* "outros" (status fora do domínio) só aparece quando existe */
     $('#km-nv-out').parentNode.hidden = !k.outros;
-    metaCartao('km-vd', sobre(k.vendidos), metaDe(k, 'venda', true), k, FM.sit === 'at' ? RM.meta_ev.venda : null);
+    metaCartao('km-vd', sobre(k.vendidos), metaDe(k, 'venda', true), k, FM.sit === 'at' ? RM.meta_ev.venda : null, k.veiculos);
     desenhaMes();
     RVM = calculaVeicMes(D, FM);
     if (TABELAS['veic-m']) TABELAS['veic-m'].lim = PASSO;
@@ -2698,9 +2722,12 @@ function APP(D, LOGO) {
     const E = D.mes.eventos;
     const k = CAMPO_META[kpi] ? kpi : null;
     const cols = [['nome', 'Evento'], ['fim', 'Fim']].concat(STATUS_EV_M.map((q) => [q[0], q[1], 1]),
-      [['ind', rotIndicador() + ' no mês · meta do mês'], ['aj', 'Meta do evento', 1]]);
+      [['ind', rotIndicador() + ' no mês · meta do mês'], ['aj', 'Meta do evento', 1], ['fa', 'Faltam', 1]]);
+    /* os veículos que faltam para a meta do evento (30/11), sobre todos os
+       veículos do evento, como a própria meta do evento */
+    const fa = (c) => (k && c.meta_ev[k] !== null ? falta(c.veiculos ? c[k] / c.veiculos : null, c.meta_ev[k], c.veiculos) : null);
     const val = (c, q) => (q === 'nome' ? E[c.ev][0] : q === 'fim' ? E[c.ev][2] || null : q === 'ind' ? pctDe(c)
-      : q === 'aj' ? (k ? c.meta_ev[k] : null) : c[q]);
+      : q === 'aj' ? (k ? c.meta_ev[k] : null) : q === 'fa' ? fa(c) : c[q]);
     const o = ordEvM;
     const lista = !o.k ? RM.eventos : RM.eventos.map((c, i) => [c, i]).sort((a, b) => {
       const x = val(a[0], o.k);
@@ -2746,6 +2773,7 @@ function APP(D, LOGO) {
         '<span class="termo">' + trilho(x, m) + '<span class="pc num">' + (x === null ? '—' : pc(x)) + '</span>' +
           '<span class="de">' + (m === null ? '' : 'meta ' + pc(m)) + '</span></span>' +
         '<span class="n num aj" data-r="Meta do evento">' + aj + '</span>' +
+        '<span class="n num" data-r="Faltam">' + (k && c.meta_ev[k] !== null ? nf(fa(c)) : '<span class="dim">—</span>') + '</span>' +
         '</button>';
     }).join('') : '<p class="dim">' + (FM.sit === 'at' && RM.ref !== ULT_M ? 'Nenhum evento ativo em ' + rotMesLongo(RM.ref) + ': evento ativo só no mês corrente.'
       : 'Nenhum evento neste mês com estes filtros.') + '</p>';
@@ -2888,7 +2916,7 @@ const GLOSSARIO_TXT = [
   ['VMV atingido', 'O maior lance alcançou o valor mínimo de venda (VMV), ou o veículo foi vendido — em qualquer status. Abertos, em análise e encerrados como em Com oferta.'],
   ['Vendidos', 'Aguardando pagamento, aguardando confirmação de pagamento ou vendido. O valor é a soma das ofertas vencedoras.'],
   ['Removidos', 'Tirados do evento sem chegar à venda: cancelados ou suspensos. Os que tinham lance contam também em Com oferta.'],
-  ['Meta', 'Do % com oferta e do % vendidos, por whitelabel, comitente e categoria — só Leves (motos inclusive) e Pesados; Equipamentos e Não informada não têm meta —, da planilha de metas no SharePoint, que tem uma aba por mês (2026-11) com a meta mensal. O veículo leva a meta do whitelabel do evento dele; evento de mais de um whitelabel leva a média das metas deles. Vale a meta do mês de referência: no Mensal, a aba de cada mês; no Diário, a meta mensal do mês de cada dia. A meta de um recorte é a média das metas dos veículos dele. Com acesso não tem meta.'],
+  ['Meta', 'Do % vendidos (a meta do % com oferta não aparece por enquanto), por whitelabel, comitente e categoria — só Leves (motos inclusive) e Pesados; Equipamentos e Não informada não têm meta —, da planilha de metas no SharePoint, que tem uma aba por mês (2026-11) com a meta mensal. O veículo leva a meta do whitelabel do evento dele; evento de mais de um whitelabel leva a média das metas deles. Vale a meta do mês de referência: no Mensal, a aba de cada mês; no Diário, a meta mensal do mês de cada dia. A meta de um recorte é a média das metas dos veículos dele. Com acesso e com oferta não mostram meta.'],
   ['Veículos ativos por dia', 'Veículos distintos com negociação num evento aberto no dia. A barra separa os que já estavam em evento dos novos do dia.'],
   ['Novo', 'Veículo que estreou no dia: o dia de início das ofertas do primeiro evento da vida dele, em qualquer canal. O carro que volta num feirão seguinte não é novo de novo. Na tabela, a data da estreia fica embaixo do veículo.'],
   ['% com acesso, com oferta, vendidos', 'A linha do gráfico, escolhida nos botões do indicador, no topo da página: dos veículos ativos no dia, quantos já tiveram o anúncio aberto por alguma loja, receberam lance ou foram vendidos (pela data da oferta vencedora) no evento, do começo dele até aquele dia — a negociação do evento mais recente ativo no dia, a mesma dos cartões. Vendido conta como com oferta. No dia de hoje, com oferta e vendidos fecham com os cartões. Com Novos, a conta é só dos novos do dia.'],
@@ -2901,17 +2929,18 @@ const GLOSSARIO_TXT = [
   ['Farol', 'A bolinha antes do veículo. Vermelho: sem oferta. Amarelo: há oferta, mas nenhuma chegou ao VMV (ou o VMV não foi informado). Verde: alguma oferta alcançou o VMV.'],
   ['Link do anúncio', 'Abre o anúncio mais recente do veículo — na vitrine do C6 quando o evento é só dos canais do C6, no cars2you.com.br nos demais.'],
   ['Visão Mensal', 'O painel mostra os últimos 12 meses: o mês corrente, até hoje, e os 11 anteriores. Os cartões com os status do sistema, os cartões por comitente, a tabela de eventos do mês, os dois gráficos (em meses ou nos dias do mês de referência) e a tabela de veículos do mês. A visão diária ficou escondida em 24/11.'],
-  ['Evento no mensal', 'O mesmo recorte de canais, ativo em algum dia do mês, aberto ou já finalizado. Evento com mais de {dias_max} dias de ofertas fica fora: é depósito de anúncios, não evento.'],
-  ['Situação do evento', 'Os botões Eventos, no canto do topo: Ativos (o painel abre nele), Finalizados ou Todos. Finalizado: o sistema encerrou o evento e o horário de fim já passou — as duas coisas. Ativo: o resto (aberto, em prorrogação ou ainda não encerrado). Com Ativos, cada veículo conta se o evento mais recente dele no mês ainda está ativo, e a meta dos cartões passa a ser a meta do evento. Num mês fechado não há evento ativo.'],
+  ['Evento no mensal', 'O mesmo recorte de canais, ativo em algum dia do mês, aberto ou já finalizado. Evento com mais de {dias_max} dias de ofertas fica fora: é depósito de anúncios, não evento. Os testes ficam fora: loja com "teste" no nome, como comitente ou lojista, e evento com "teste", "treinamento" ou "demonstração" no nome, ou só com veículos de comitente de teste.'],
+  ['Situação do evento', 'Os botões Eventos, no canto do topo: Ativos, Finalizados ou Todos (o painel abre nele). Finalizado: o sistema encerrou o evento e o horário de fim já passou — as duas coisas. Ativo: o resto (aberto, em prorrogação ou ainda não encerrado). Com Ativos, cada veículo conta se o evento mais recente dele no mês ainda está ativo, e a meta dos cartões passa a ser a meta do evento. Num mês fechado não há evento ativo.'],
   ['Início e fim do evento', 'Dois filtros de data no Mensal, cada um com De e Até: o dia em que o evento abriu as ofertas e o dia em que termina. Escolhem os eventos; o veículo conta pelo evento mais recente dele no mês.'],
   ['Veículo no mês', 'Veículo distinto com negociação num evento ativo no mês. Novo no mês: estreou no mês. O status é o da negociação no evento mais recente dele no mês — o dono dele no mês —; nos meses fechados, é o desfecho. Se essa negociação foi removida (suspensa ou cancelada), o veículo sai do mês. O comitente é o dessa negociação. Com um evento escolhido, contam os veículos do evento, cada um pela negociação dele no evento.'],
   ['Status no mês', 'Os status do sistema, da negociação mais recente de cada veículo no mês. Os cinco grupos não se cruzam e somam os veículos do mês. Ativos: negociação ativa, ainda recebendo lance. Em análise: a oferta está na mesa, com o comprador ou com o vendedor. Vendidos: aguardando pagamento, aguardando confirmação de pagamento ou vendido. Não vendidos: o evento passou e não vendeu — sem ofertas, vendedor ou comprador rejeitou, ou a venda foi cancelada depois de fechada. Os removidos (suspensos ou cancelados) não entram no Mensal: não contam nos veículos, nos percentuais, nos gráficos, nos lojistas, nas tabelas nem nas metas.'],
-  ['Valor vendido', 'No mensal, cartão próprio ao lado dos Vendidos: a soma das ofertas vencedoras dos veículos vendidos no mês. Embaixo, a variação em % e a diferença em reais contra o mês anterior, e o valor dele.'],
+  ['Valor vendido', 'No mensal, cartão próprio ao lado dos Vendidos: a soma das ofertas vencedoras dos veículos vendidos no mês. Embaixo, a variação em % e a diferença em reais contra o mês anterior.'],
   ['% no mês', 'Dos veículos ativos no mês, quantos já tiveram o anúncio aberto, receberam lance ou foram vendidos no evento — a negociação do evento mais recente dele no mês, como nos cartões. Vendidos é o mesmo número do cartão do mês.'],
   ['Cartões por comitente no mês', 'Como no diário, para o mês escolhido no filtro Mês: a rosca é o indicador no mês, a área mostra os 12 meses até ele e a diferença em p.p. é contra o mês anterior. À direita, os veículos e os status do sistema; a quantidade do indicador fica embaixo da rosca ("44 de 1.800").'],
   ['Lojistas por mês', 'Lojas distintas que abriram anúncio, deram lance ou compraram nos eventos do recorte — no mês, ou em cada dia do mês de referência. Uma loja ativa no mês inteiro conta uma vez. Seguem canal, evento, situação, datas e comitente (pelos eventos do comitente); não seguem a categoria. Embaixo, os números do mês escolhido.'],
   ['Tabela de eventos do mês', 'Abaixo dos cartões por comitente, uma linha por evento ativo em algum dia do mês de referência: o fim do evento, os veículos e os status do sistema, o termômetro do indicador do topo com a meta do mês, e a meta do evento — verde quando o evento já está nela ou acima, vermelha abaixo; no finalizado, traço. Clicar no título de uma coluna ordena por ela; de novo, inverte. Clicar numa linha filtra pelo evento; clicar de novo solta.'],
-  ['Meta do evento', 'O % que os eventos ativos precisam atingir para o mês fechar na meta, considerando o volume do mês e o que os eventos finalizados já fizeram: (meta do mês × veículos do mês − realizado nos finalizados) ÷ veículos dos eventos ativos, entre 0% e 100% — 0% quando a meta do mês já está garantida, 100% com aviso quando não dá mais para chegar. É calculada por whitelabel, comitente e categoria, com cada veículo pelo evento mais recente dele no mês; a de um evento, de um comitente ou dos cartões é a média dos grupos dos veículos ativos deles. Os filtros não a mudam. Conta só os veículos que já estão em eventos do mês: um evento que abre depois muda a meta dos ativos. Aparece na tabela de eventos e, com Ativos, nos cartões. Segue o indicador: com oferta ou vendidos.'],
+  ['Meta do evento', 'O % que os eventos ativos precisam atingir para o mês fechar na meta, considerando o volume do mês e o que os eventos finalizados já fizeram: (meta do mês × veículos do mês − realizado nos finalizados) ÷ veículos dos eventos ativos, entre 0% e 100% — 0% quando a meta do mês já está garantida, 100% com aviso quando não dá mais para chegar. É calculada por whitelabel, comitente e categoria, com cada veículo pelo evento mais recente dele no mês; a de um evento, de um comitente ou dos cartões é a média dos grupos dos veículos ativos deles. Os filtros não a mudam. Conta só os veículos que já estão em eventos do mês: um evento que abre depois muda a meta dos ativos. Aparece na tabela de eventos e, com Ativos, nos cartões. Só com o indicador Vendidos.'],
+  ['Faltam', 'Quantos veículos ainda precisam ser vendidos para chegar à meta: meta × veículos − realizado, arredondado para cima. Nos cartões, ao lado da meta que eles mostram; na tabela de eventos, contra a meta do evento. Num mês fechado, faltaram.'],
   ['Dias do mês', 'Os botões 12 meses e Dias do mês nos dois gráficos do Mensal: os dias do mês de referência (até hoje no mês corrente), com os mesmos filtros. Veículo ativo no dia e o percentual acumulado no evento até o dia, como no Diário. Os lojistas são os dos eventos do mês: quem abriu no dia o anúncio de um evento que fechou no mês anterior conta no Diário e não aqui.'],
   ['Tabela de veículos do mês', 'No fim da página, um veículo por linha, como a tabela de veículos do Diário, com os mesmos filtros do painel: sem evento escolhido, cada veículo vem pelo evento mais recente dele no mês; com um evento, os veículos dele, cada um pela negociação naquele evento. Os doze meses têm a tabela. Acessos, ofertas, maior oferta e resultado são os do evento da linha. Exportar CSV baixa as linhas da tabela — todas, com a busca e na ordem escolhida — num arquivo que abre no Excel.']
 ];
@@ -2955,6 +2984,9 @@ const CSS_PAINEL = [
   '.trilho i{display:block;height:100%;border-radius:3px;background:var(--acento-cheio)}',
   '.trilho{position:relative}.trilho .marca-meta{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--texto)}',
   '.meta-txt{font-size:11.5px;color:var(--texto-2)}.meta-txt b{color:var(--texto)}',
+  '.kpi-linha{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.kpi-linha .meta-txt{margin-left:auto;text-align:right;font-weight:600}',
+  '.kpi-duo{display:flex;align-items:baseline;gap:10px}.kpi-duo .kpi-meta{margin-left:auto;text-align:right}.kpi-meta[hidden]{display:none}',
+  '.kpi-meta-rot{font-size:11.5px;font-weight:600;letter-spacing:0;color:var(--texto-2);margin-right:6px}',
   /* cinco cartões na linha: 5, depois 3, 2 e 1 conforme a largura */
   '.g4.g5{grid-template-columns:repeat(5,minmax(0,1fr))}',
   '@media (max-width:1400px){.g4.g5{grid-template-columns:repeat(3,minmax(0,1fr))}}',
@@ -2967,10 +2999,9 @@ const CSS_PAINEL = [
   '@media (max-width:900px){.g4.g6{grid-template-columns:repeat(2,minmax(0,1fr))}}',
   '@media (max-width:620px){.g4.g6{grid-template-columns:1fr}}',
   '.kpi-pe div[hidden]{display:none}',
-  /* o pé dos sete cartões leva até quatro números: quebra linha em vez de
-     cortar o rótulo, e o mês anterior fica numa linha própria embaixo */
+  /* o pé dos cartões leva até quatro números: quebra linha em vez de
+     cortar o rótulo (o mês anterior saiu em 30/11) */
   '.g4.g6 .kpi-pe{flex-wrap:wrap;gap:6px 14px}',
-  '.g4.g6 .kpi-pe div:has(dd[id$="-ant"]){flex-basis:100%}',
   /* as abas Diário e Mensal levam o mesmo respiro da página entre os
      visuais (Thomas, 16/11): eram blocos, e os visuais saíam colados */
   '#v-dia,#v-mes{display:flex;flex-direction:column;gap:var(--gap)}',
@@ -3014,7 +3045,7 @@ const CSS_PAINEL = [
   '.comit-graf{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}',
   '.comit-minis{display:flex;align-items:flex-end;justify-content:center;gap:6px;width:100%}',
   '.mini{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}',
-  '.comit-ind{font-size:11.5px;font-weight:600;color:var(--texto-2);text-align:center;white-space:nowrap}',
+  '.comit-ind{font-size:11.5px;font-weight:600;color:var(--texto-2);text-align:left;align-self:stretch;white-space:nowrap;min-height:1.5em}.comit-ind b{color:var(--texto)}',
   /* a luz do cartão pela diferença (03/11): o mesmo véu do canto do
      --brilho do tema, em verde ou vermelho. Os dois temas têm brilho */
   'button.cartao.comit.luz-sobe{--brilho:radial-gradient(420px 220px at 0% 0%,color-mix(in srgb,var(--positivo) 24%,transparent),transparent 72%)}',
@@ -3072,9 +3103,11 @@ const CSS_PAINEL = [
   '.termo .pc{font-weight:700;text-align:right}.termo .de{font-size:11px;white-space:nowrap;text-align:right}',
   '.lista-ev .clique{font-size:11.5px}',
   '.lista-ev > .rolo-ev{padding:0 18px 12px}',
-  /* a tabela de eventos do Mensal (19/11): seis números, o termômetro e a meta ajustada */
-  '.lin.lin-m{grid-template-columns:minmax(180px,2.2fr) minmax(92px,.8fr) repeat(6,minmax(50px,.6fr)) minmax(200px,2fr) minmax(80px,.8fr)}',
-  '.lin.cab .n button.ord{flex-direction:row-reverse}.lin.cab button.ord{text-align:inherit}',
+  /* a tabela de eventos do Mensal: nome, fim, cinco números, o termômetro, a
+     meta do evento e os que faltam (30/11; até aqui sobrava uma coluna desde
+     que os Removidos saíram, em 25/11, e o termômetro caía numa estreita) */
+  '.lin.lin-m{grid-template-columns:minmax(180px,2.2fr) minmax(92px,.8fr) repeat(5,minmax(50px,.6fr)) minmax(200px,2fr) minmax(80px,.8fr) minmax(56px,.6fr)}',
+  '.lin.cab .n button.ord{flex-direction:row-reverse}.lin.cab button.ord{text-align:inherit;white-space:normal}',
   '.lin-m .aj{white-space:nowrap}.lin-m .aj b{font-weight:700}',
   '.tag-aj{background:var(--acento-veu);color:var(--texto)}',
   /* a situação no topo (24/11): no celular, sem o rótulo, para o título caber */
@@ -3191,13 +3224,22 @@ const ICONE = {
 };
 const chip = (k) => '<span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONE[k] + '</svg></span>';
 /* cartão de KPI: número grande, percentual com barra e números no pé */
+/* cartão com meta (30/11, Thomas: "na mesma altura do KPI sem o texto,
+   somente indicador, Meta acima, com a mesma fonte do volume e diferença
+   abaixo com a fonte do percentual"): a meta à direita do volume, na mesma
+   fonte; a diferença à direita do percentual (a .meta-txt do meioPc) */
 const kpiCard = (ic, rot, idVal, meio, pe, idRot) =>
   '<article class="cartao"><div class="cartao-topo">' + chip(ic) + '<span class="kpi-rot"' + (idRot ? ' id="' + idRot + '"' : '') + '>' + rot + '</span></div>' +
-  '<p class="kpi-val num" id="' + idVal + '">—</p>' + meio +
+  (meio.indexOf('id="' + idVal + '-meta"') >= 0 ? '<div class="kpi-duo"><p class="kpi-val num" id="' + idVal + '">—</p>' +
+    '<p class="kpi-val num kpi-meta" id="' + idVal + '-mv" hidden></p></div>' : '<p class="kpi-val num" id="' + idVal + '">—</p>') + meio +
   '<dl class="kpi-pe">' + pe.map((p) => '<div><dt>' + p[0] + '</dt><dd class="num" id="' + p[1] + '">—</dd></div>').join('') +
   '</dl></article>';
-const meioPc = (idTxt, idBar, idMeta) => '<div class="kpi-pc"><span class="txt num" id="' + idTxt + '">—</span><span id="' + idBar + '"></span>' +
-  (idMeta ? '<span class="meta-txt" id="' + idMeta + '" hidden></span>' : '') + '</div>';
+/* a meta e a diferença numa linha só com o percentual, à direita, acima da
+   barra (Thomas, 30/11: "coloque a meta e diferença acima da barra alinhado
+   à direita do cartão Vendidos") */
+const meioPc = (idTxt, idBar, idMeta) => '<div class="kpi-pc">' + (idMeta ? '<div class="kpi-linha">' : '') +
+  '<span class="txt num" id="' + idTxt + '">—</span>' +
+  (idMeta ? '<span class="meta-txt" id="' + idMeta + '" hidden></span></div>' : '') + '<span id="' + idBar + '"></span></div>';
 const topoCartao = (ic, titulo, idN, extra) => '<div class="cartao-topo">' + chip(ic) + '<h2>' + titulo + '</h2>' +
   '<span class="dir">' + (extra || '') + '<span class="tag" id="' + idN + '">—</span></span></div>';
 const seg = (id, rot, opcoes, ativo) => '<span class="seg" id="' + id + '" role="group" aria-label="' + rot + '">' +
@@ -3228,7 +3270,7 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
      ativos, finalizados" e todos): no lugar das abas Diário e Mensal, que
      saíram com o Diário escondido, a situação dos eventos */
   '<div class="topo-acoes"><span class="grupo-ind"><span class="rot-ind">Eventos</span>' +
-  seg('seg-sit', 'Situação dos eventos', [['at', 'Ativos'], ['fin', 'Finalizados'], ['', 'Todos']], 'at') + '</span>' +
+  seg('seg-sit', 'Situação dos eventos', [['at', 'Ativos'], ['fin', 'Finalizados'], ['', 'Todos']], '') + '</span>' +
   '</div></div></header><div id="dica-g" hidden></div><div id="dica-lk" hidden></div>' +
   '<button id="aba" class="aba" type="button" aria-expanded="false" aria-controls="gaveta">' +
   '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.filtros + '</svg><span class="rot">Filtros</span>' +
@@ -3273,7 +3315,7 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   /* o botão de tema desceu para cá (Thomas, 06/11): Indicador e Veículos
      juntos à esquerda, o tema no canto direito */
   '<div class="barra-ind"><span class="grupo-ind"><span class="rot-ind" id="seg-kpi-rot">Indicador</span>' +
-  seg('seg-kpi', 'Indicador', [['acesso', 'Com acesso'], ['oferta', 'Com oferta'], ['venda', 'Vendidos']], 'oferta') + '</span>' +
+  seg('seg-kpi', 'Indicador', [['acesso', 'Com acesso'], ['oferta', 'Com oferta'], ['venda', 'Vendidos']], 'venda') + '</span>' +
   '<span class="grupo-ind"><span class="rot-ind" id="seg-modo-rot">Veículos</span>' +
   seg('seg-modo', 'Veículos', [['todos', 'Todos'], ['novos', 'Novos']], 'todos') + '</span>' +
   '<span class="grupo-ind canto-tema">' +
@@ -3337,16 +3379,15 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   '<section class="g4 g6" aria-label="Eventos e status no mês">' +
   kpiCard('evento', 'Eventos no mês', 'km-ev', '<div class="kpi-pc"><span class="txt" id="km-ev-mes">—</span></div>',
     [['Veículos', 'km-ev-veic'], ['Comitentes', 'km-ev-com']], 'km-ev-rot') +
-  kpiCard('veiculo', 'Ativos', 'km-at', meioPc('km-at-pc', 'km-at-bar'), [['Mês anterior', 'km-at-ant']]) +
+  kpiCard('veiculo', 'Ativos', 'km-at', meioPc('km-at-pc', 'km-at-bar'), []) +
   kpiCard('relogio', 'Em análise', 'km-an', meioPc('km-an-pc', 'km-an-bar'),
-    [['Comprador', 'km-an-comp'], ['Vendedor', 'km-an-vend'], ['Mês anterior', 'km-an-ant']]) +
+    [['Comprador', 'km-an-comp'], ['Vendedor', 'km-an-vend']]) +
   kpiCard('vendido', 'Vendidos', 'km-vd', meioPc('km-vd-pc', 'km-vd-bar', 'km-vd-meta'),
-    [['Aguardando pgto.', 'km-vd-ag'], ['Vendido', 'km-vd-vd'], ['Mês anterior', 'km-vd-ant']]) +
+    [['Aguardando pgto.', 'km-vd-ag'], ['Vendido', 'km-vd-vd']]) +
   kpiCard('oferta', 'Valor vendido', 'km-vr', '<div class="kpi-pc"><span class="txt num" id="km-vr-pc">—</span></div>',
-    [['Diferença', 'km-vr-dif'], ['Mês anterior', 'km-vr-ant']]) +
+    [['Diferença', 'km-vr-dif']]) +
   kpiCard('naovendido', 'Não vendidos', 'km-nv', meioPc('km-nv-pc', 'km-nv-bar'),
-    [['Sem ofertas', 'km-nv-sem'], ['Rejeitados', 'km-nv-rej'], ['Venda cancelada', 'km-nv-vc'], ['Outros', 'km-nv-out'],
-      ['Mês anterior', 'km-nv-ant']]) +
+    [['Sem ofertas', 'km-nv-sem'], ['Rejeitados', 'km-nv-rej'], ['Venda cancelada', 'km-nv-vc'], ['Outros', 'km-nv-out']]) +
   '</section>' +
   '<section class="comitentes" aria-labelledby="comit-rot-m">' +
   '<div class="barra-comit"><span class="rot-comit" id="comit-rot-m">Comitentes com evento no mês</span>' +

@@ -58,19 +58,40 @@ const PISO_DIA = dataDe(new Date(agora.getTime() - DIAS * 86400000));
 const PISO = PISO_DIA + ' 00:00:00';
 const LISTA_WL = WLS.join(',');
 
+/* ─── OS TESTES FORA (Thomas, 30/11: "remova os testes") ─────────────
+   Loja de teste = nome com "teste" (a regra do gera_metas.py e da Fenauto;
+   o LIKE do banco não distingue maiúscula). Ela sai como COMITENTE (a
+   negociação do anúncio dela não existe para o painel) e como LOJISTA
+   (acesso, lance, login). Evento de teste = nome com "teste", ou com
+   negociação e nenhuma de comitente de verdade: os "Deploy E2E",
+   "Atualização 05.02.2026" etc. do "Teste Cars2you v3 - novo" (620), que
+   em 27/11 punham 308 veículos em fev/26, 104 em jun/26 e 56 em nov/26.
+   Evento sem negociação nenhuma não é teste (segue com zeros). A venda a
+   loja de teste segue venda: nenhuma nos 12 meses (coleta de 27/11).
+   Treinamento e demonstração também são teste (Thomas, 30/11: "Sim, tirar
+   também"), pelo nome do evento: 7 nos 12 meses, de comitente de verdade
+   (Associados, C6 Auto, SETCESP), um deles parado em status 1 depois do fim */
+const LOJA_TESTE = "SELECT st.id FROM shops st WHERE st.name LIKE '%teste%'";
+const SEM_TESTE = (col) => col + " NOT IN (" + LOJA_TESTE + ")";
+const NEG_REAL = (an) => an + ".advertisement_id NOT IN (SELECT ta.id FROM advertisements ta WHERE ta.shop_id IN (" + LOJA_TESTE + "))";
+const EVENTO_REAL = " AND IFNULL(e.name, '') NOT LIKE '%teste%' AND IFNULL(e.name, '') NOT LIKE '%treinamento%'" +
+  " AND IFNULL(e.name, '') NOT LIKE '%demonstra%'" +
+  " AND NOT (EXISTS (SELECT 1 FROM advertisement_negotiations nt WHERE nt.event_id = e.id AND nt.deleted_at IS NULL)" +
+  " AND NOT EXISTS (SELECT 1 FROM advertisement_negotiations nt WHERE nt.event_id = e.id AND nt.deleted_at IS NULL AND " + NEG_REAL('nt') + "))";
+
 /* o recorte de evento, escrito uma vez só e reusado em todas as consultas */
 const EVENTO =
   " e.deleted_at IS NULL AND e.finish_date_event >= '" + PISO + "'" +
   " AND e.start_date_offer <= '" + AGORA_BR + "'" +
   " AND EXISTS (SELECT 1 FROM event_whitelabels ew" +
-  " WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + "))";
+  " WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + "))" + EVENTO_REAL;
 
 /* as negociações do recorte — base de quase todas as consultas */
 const NEGS =
   " FROM advertisement_negotiations an" +
   " INNER JOIN events e ON e.id = an.event_id AND" + EVENTO +
   " INNER JOIN advertisements a ON a.id = an.advertisement_id" +
-  " WHERE an.deleted_at IS NULL";
+  " WHERE an.deleted_at IS NULL AND " + NEG_REAL('an');
 
 /* a categoria do veículo (Thomas, 06/11: as metas são por comitente e
    categoria). Medido em 06/11 em categories + category_groups: P = Pesados
@@ -175,7 +196,7 @@ const TABELAS = [
     de: " FROM advertisement_negotiations an" +
         " INNER JOIN events e ON e.id = an.event_id AND" + EVENTO +
         " INNER JOIN offers o ON o.id = an.offer_actual_id" +
-        " WHERE an.deleted_at IS NULL AND an.status IN (" + STATUS_VENDA.join(',') + ")",
+        " WHERE an.deleted_at IS NULL AND " + NEG_REAL('an') + " AND an.status IN (" + STATUS_VENDA.join(',') + ")",
     cols: [
       ['neg', 'an.id'],
       ['loja', 'o.buyer_shop_id'],
@@ -191,9 +212,9 @@ const TABELAS = [
     partes: 3,
     de: " FROM (SELECT o.advs_negotiation_id AS neg, o.buyer_shop_id AS loja, COUNT(*) AS n," +
         " MAX(o.price) AS maior, BIT_OR(" + BIT('o.created_at') + ") AS dias" +
-        " FROM offers o INNER JOIN advertisement_negotiations an ON an.id = o.advs_negotiation_id AND an.deleted_at IS NULL" +
+        " FROM offers o INNER JOIN advertisement_negotiations an ON an.id = o.advs_negotiation_id AND an.deleted_at IS NULL AND " + NEG_REAL('an') +
         " INNER JOIN events e ON e.id = an.event_id AND" + EVENTO +
-        " WHERE o.deleted_at IS NULL AND o.buyer_shop_id IS NOT NULL AND PARTE" +
+        " WHERE o.deleted_at IS NULL AND o.buyer_shop_id IS NOT NULL AND " + SEM_TESTE('o.buyer_shop_id') + " AND PARTE" +
         " GROUP BY o.advs_negotiation_id, o.buyer_shop_id) x",
     parte: 'o.advs_negotiation_id',
     cols: [['neg', 'x.neg'], ['loja', 'x.loja'], ['n', 'x.n'], ['maior', 'x.maior'], ['dias', 'x.dias']]
@@ -206,9 +227,9 @@ const TABELAS = [
     nome: 'acessos',
     partes: 12,
     de: " FROM (SELECT an.id AS neg, al.shop_id AS loja, BIT_OR(" + BIT('al.created_at') + ") AS dias" +
-        " FROM events e INNER JOIN advertisement_negotiations an ON an.event_id = e.id AND an.deleted_at IS NULL" +
+        " FROM events e INNER JOIN advertisement_negotiations an ON an.event_id = e.id AND an.deleted_at IS NULL AND " + NEG_REAL('an') +
         " INNER JOIN access_logs al ON al.advertisement_id = an.advertisement_id AND al.event_id = e.id" +
-        " AND al.shop_id IS NOT NULL AND al.created_at >= '" + PISO + "'" +
+        " AND al.shop_id IS NOT NULL AND " + SEM_TESTE('al.shop_id') + " AND al.created_at >= '" + PISO + "'" +
         " WHERE" + EVENTO + " AND PARTE GROUP BY an.id, al.shop_id) x",
     parte: 'an.id',
     cols: [['neg', 'x.neg'], ['loja', 'x.loja'], ['dias', 'x.dias']]
@@ -219,7 +240,7 @@ const TABELAS = [
     nome: 'logins',
     de: " FROM (SELECT al.shop_id AS loja, al.whitelabel_id AS wl, BIT_OR(" + BIT('al.created_at') + ") AS dias" +
         " FROM access_logs al WHERE al.whitelabel_id IN (" + LISTA_WL + ")" +
-        " AND al.created_at >= '" + PISO + "' AND al.shop_id IS NOT NULL" +
+        " AND al.created_at >= '" + PISO + "' AND al.shop_id IS NOT NULL AND " + SEM_TESTE('al.shop_id') +
         " GROUP BY al.shop_id, al.whitelabel_id) x",
     cols: [['loja', 'x.loja'], ['wl', 'x.wl'], ['dias', 'x.dias']]
   },
@@ -236,7 +257,7 @@ const TABELAS = [
         " UNION SELECT o.buyer_shop_id AS id FROM offers o INNER JOIN advertisement_negotiations an ON an.id = o.advs_negotiation_id" +
         " AND an.deleted_at IS NULL INNER JOIN events e ON e.id = an.event_id AND" + EVENTO +
         " WHERE o.deleted_at IS NULL AND o.buyer_shop_id IS NOT NULL) ids" +
-        " INNER JOIN shops s ON s.id = ids.id WHERE PARTE",
+        " INNER JOIN shops s ON s.id = ids.id WHERE " + SEM_TESTE('s.id') + " AND PARTE",
     parte: 's.id',
     cols: [['id', 's.id'], ['nome', 's.name'], ['wl', 's.whitelabel_id'], ['cnpj', 's.cnpj']]
   },
@@ -304,7 +325,7 @@ const BIT_WL = "(1 << (FIELD(ew.whitelabel_id, " + LISTA_WL + ") - 1))";
 const EVENTO_MES = (m) =>
   " e.deleted_at IS NULL AND e.start_date_offer < '" + m.fim + "' AND e.finish_date_event >= '" + m.ini + "'" +
   " AND e.start_date_offer <= '" + AGORA_BR + "' AND DATEDIFF(e.finish_date_event, e.start_date_offer) <= " + DIAS_MAX_EVENTO +
-  " AND EXISTS (SELECT 1 FROM event_whitelabels ew WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + "))";
+  " AND EXISTS (SELECT 1 FROM event_whitelabels ew WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + "))" + EVENTO_REAL;
 const VENDA_IN = STATUS_VENDA.join(',');
 /* REMOVIDOS FORA DO MENSAL (Thomas, 25/11: "retire os veículos removidos").
    A NEGOCIAÇÃO suspensa (8) ou cancelada (10) não existe para o mês: sai
@@ -321,9 +342,12 @@ const VENDA_IN = STATUS_VENDA.join(',');
 const STATUS_REMOVIDO = [8, 10];
 const NAO_REMOVIDO = (col) => col + " NOT IN (" + STATUS_REMOVIDO.join(',') + ")";
 /* a junção de evento com negociação, sem a removida */
-const NEG_DO_EVENTO = " INNER JOIN advertisement_negotiations an ON an.event_id = e.id AND an.deleted_at IS NULL AND " + NAO_REMOVIDO('an.status');
-/* o lance de loja (o mesmo filtro da tabela de ofertas do diário) */
-const LANCE = "o.deleted_at IS NULL AND o.buyer_shop_id IS NOT NULL";
+const NEG_DO_EVENTO = " INNER JOIN advertisement_negotiations an ON an.event_id = e.id AND an.deleted_at IS NULL AND " + NAO_REMOVIDO('an.status') +
+  " AND " + NEG_REAL('an');
+/* o lance de loja (o mesmo filtro da tabela de ofertas do diário) e o
+   acesso de loja, sem as de teste (30/11) */
+const LANCE = "o.deleted_at IS NULL AND o.buyer_shop_id IS NOT NULL AND " + SEM_TESTE('o.buyer_shop_id');
+const ACESSO = "al.shop_id IS NOT NULL AND " + SEM_TESTE('al.shop_id');
 /* a negociação mais recente do veículo no mês (fim do evento, depois id):
    sem função de janela (o MCP rejeita), pelo MAX de uma chave que ordena */
 const CHAVE = "CONCAT(DATE_FORMAT(n.fim, '%Y%m%d%H%i'), LPAD(n.nid, 10, '0'))";
@@ -389,7 +413,7 @@ const deMesEv = (m) => {
     " EXISTS (SELECT 1 FROM offers o WHERE o.advs_negotiation_id = an.id AND " + LANCE + ") AS tl," +
     " (SELECT o.price FROM offers o WHERE o.id = an.offer_actual_id AND an.status IN (" + VENDA_IN + ")) AS pv," +
     " EXISTS (SELECT 1 FROM access_logs al WHERE al.advertisement_id = an.advertisement_id AND al.event_id = e.id" +
-    " AND al.shop_id IS NOT NULL) AS ac" +
+    " AND " + ACESSO + ") AS ac" +
     " FROM events e" + NEG_DO_EVENTO +
     " INNER JOIN advertisements a ON a.id = an.advertisement_id" +
     " INNER JOIN vehicles vc ON vc.id = a.vehicle_id LEFT JOIN categories cg ON cg.id = vc.category_id WHERE" + EVENTO_MES(m);
@@ -439,7 +463,7 @@ const deMesDia = (m) => {
   const neg = "SELECT an.id AS nid, an.event_id AS eid, a.vehicle_id AS v, a.shop_id AS c, " + CATEGORIA('vc', 'cg') + " AS cat," +
     " " + K0(m) + " AS k0, " + K1(m) + " AS k1," +
     " " + desde("(SELECT MIN(al.created_at) FROM access_logs al WHERE al.advertisement_id = an.advertisement_id AND al.event_id = e.id" +
-    " AND al.shop_id IS NOT NULL)") + " AS fak," +
+    " AND " + ACESSO + ")") + " AS fak," +
     " " + desde("(SELECT MIN(o.created_at) FROM offers o WHERE o.advs_negotiation_id = an.id AND " + LANCE + ")") + " AS flk," +
     " IF(an.status IN (" + VENDA_IN + "), " + desde("(SELECT o.created_at FROM offers o WHERE o.id = an.offer_actual_id)") + ", NULL) AS fvo," +
     " IF(an.status IN (" + VENDA_IN + ") AND e.finish_date_event < '" + m.fim + "', " +
@@ -473,16 +497,16 @@ const deMesLojd = (m, p) => {
   const bitDia = (col) => "(1 << (DAY(" + col + ") - 1))";
   const evs = "SELECT e.id, e.finish_date_event AS fim FROM events e WHERE" + EVENTO_MES(m) + " AND MOD(e.id, " + PARTES_LOJD + ") = " + p;
   const base = " FROM (" + evs + ") ev INNER JOIN advertisement_negotiations an ON an.event_id = ev.id AND an.deleted_at IS NULL" +
-    " AND " + NAO_REMOVIDO('an.status');
+    " AND " + NAO_REMOVIDO('an.status') + " AND " + NEG_REAL('an');
   const acoes = "SELECT 1 AS t, al.shop_id AS l, ev.id AS eid, " + bitDia('al.created_at') + " AS b" + base +
-    " INNER JOIN access_logs al ON al.advertisement_id = an.advertisement_id AND al.event_id = ev.id AND al.shop_id IS NOT NULL" +
+    " INNER JOIN access_logs al ON al.advertisement_id = an.advertisement_id AND al.event_id = ev.id AND " + ACESSO +
     " AND " + noMes('al.created_at') +
     " UNION ALL SELECT 2, o.buyer_shop_id, ev.id, " + bitDia('o.created_at') + base +
     " INNER JOIN offers o ON o.advs_negotiation_id = an.id AND " + LANCE + " AND " + noMes('o.created_at') +
     /* comprou (Thomas, 27/11): só no mês em que o evento termina, como a
        venda do mes_ev; a oferta vencedora de antes do mês conta no dia 1 */
     " UNION ALL SELECT 4, o.buyer_shop_id, ev.id, " + bitDia("GREATEST(o.created_at, '" + m.ini + "')") + base + " AND an.status IN (" + VENDA_IN + ")" +
-    " INNER JOIN offers o ON o.id = an.offer_actual_id AND o.buyer_shop_id IS NOT NULL AND o.created_at < '" + m.fim + "'" +
+    " INNER JOIN offers o ON o.id = an.offer_actual_id AND o.buyer_shop_id IS NOT NULL AND " + SEM_TESTE('o.buyer_shop_id') + " AND o.created_at < '" + m.fim + "'" +
     " AND ev.fim < '" + m.fim + "'";
   const pares = "SELECT x.eid, x.l, BIT_OR(IF(x.t = 1, x.b, 0)) AS mac, BIT_OR(IF(x.t = 2, x.b, 0)) AS mof," +
     " BIT_OR(IF(x.t = 4, x.b, 0)) AS mco FROM (" + acoes + ") x GROUP BY x.eid, x.l";
@@ -523,10 +547,10 @@ TABELAS.push(
     de: " FROM (SELECT e.id, e.name AS nome, e.status AS st, " + DATA('e.start_date_offer') + " AS ini, " + DATA('e.finish_date_event') + " AS fim," +
         " (SELECT BIT_OR(" + BIT_WL + ") FROM event_whitelabels ew WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + ")) AS wm," +
         " (SELECT GROUP_CONCAT(DISTINCT a.shop_id) FROM advertisement_negotiations an INNER JOIN advertisements a ON a.id = an.advertisement_id" +
-        " WHERE an.event_id = e.id AND an.deleted_at IS NULL) AS cs" +
+        " WHERE an.event_id = e.id AND an.deleted_at IS NULL AND " + NEG_REAL('an') + ") AS cs" +
         " FROM events e WHERE e.deleted_at IS NULL AND e.finish_date_event >= '" + MES_PISO + "' AND e.start_date_offer <= '" + AGORA_BR + "'" +
         " AND DATEDIFF(e.finish_date_event, e.start_date_offer) <= " + DIAS_MAX_EVENTO +
-        " AND EXISTS (SELECT 1 FROM event_whitelabels ew WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + "))" +
+        " AND EXISTS (SELECT 1 FROM event_whitelabels ew WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + "))" + EVENTO_REAL +
         " AND PARTE) g",
     cols: [['id', 'g.id'], ['nome', 'g.nome'], ['st', 'g.st'], ['ini', 'g.ini'], ['fim', 'g.fim'], ['wm', 'g.wm'], ['cs', 'g.cs']]
   },
@@ -544,10 +568,10 @@ TABELAS.push(
     /* os comitentes dos 12 meses (o "comitentes" do diário é só dos 30 dias) */
     nome: 'mes_comitentes',
     de: " FROM shops s WHERE s.id IN (SELECT a.shop_id FROM events e INNER JOIN advertisement_negotiations an ON an.event_id = e.id" +
-        " AND an.deleted_at IS NULL INNER JOIN advertisements a ON a.id = an.advertisement_id" +
+        " AND an.deleted_at IS NULL AND " + NEG_REAL('an') + " INNER JOIN advertisements a ON a.id = an.advertisement_id" +
         " WHERE e.deleted_at IS NULL AND e.finish_date_event >= '" + MES_PISO + "' AND e.start_date_offer <= '" + AGORA_BR + "'" +
         " AND DATEDIFF(e.finish_date_event, e.start_date_offer) <= " + DIAS_MAX_EVENTO +
-        " AND EXISTS (SELECT 1 FROM event_whitelabels ew WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + ")))",
+        " AND EXISTS (SELECT 1 FROM event_whitelabels ew WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + "))" + EVENTO_REAL + ")",
     cols: [['id', 's.id'], ['nome', 's.name']]
   }
 );
@@ -579,14 +603,14 @@ const PARTES_PARES = 100;
 const PARTES_VEICS = 45;
 const EVENTO_ANO = " e.deleted_at IS NULL AND e.finish_date_event >= '" + MES_PISO + "' AND e.start_date_offer <= '" + AGORA_BR + "'" +
   " AND DATEDIFF(e.finish_date_event, e.start_date_offer) <= " + DIAS_MAX_EVENTO +
-  " AND EXISTS (SELECT 1 FROM event_whitelabels ew WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + "))";
+  " AND EXISTS (SELECT 1 FROM event_whitelabels ew WHERE ew.event_id = e.id AND ew.whitelabel_id IN (" + LISTA_WL + "))" + EVENTO_REAL;
 const B36 = (x) => "IFNULL(LOWER(CONV(ROUND(" + x + "), 10, 36)), '')";
 const LANCE_DA = (n) => " FROM offers o WHERE o.advs_negotiation_id = " + n + " AND " + LANCE;
 const VENDEU = (col) => "IF(an.status IN (" + VENDA_IN + "), (SELECT " + col + " FROM offers o WHERE o.id = an.offer_actual_id), NULL)";
 const PAR_CAMPOS = [
   'x.v', 'x.nid', 'a.shop_id', 'an.status', 'NULLIF(an.min_sale_price, 0)', 'NULLIF(a.fipe_price, 0)',
   "(SELECT COUNT(DISTINCT al.shop_id) FROM access_logs al WHERE al.advertisement_id = an.advertisement_id AND al.event_id = x.eid" +
-  " AND al.shop_id IS NOT NULL)",
+  " AND " + ACESSO + ")",
   '(SELECT COUNT(*)' + LANCE_DA('x.nid') + ')',
   '(SELECT COUNT(DISTINCT o.buyer_shop_id)' + LANCE_DA('x.nid') + ')',
   '(SELECT MAX(o.price)' + LANCE_DA('x.nid') + ')',

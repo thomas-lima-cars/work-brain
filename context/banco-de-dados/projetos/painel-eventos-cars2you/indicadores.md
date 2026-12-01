@@ -549,3 +549,57 @@ linhas mês × comitente da validação (diferença zero). Versão `a5f6f596`
 publicada, run 71403 sem erro. Comparáveis jan–set (sem venda direta e lista):
 publicados planilha 20.599 · painel 21.894 · banco cru 21.893; vendidos 8.642 ·
 8.445 · 8.498.
+
+## Os testes no Mensal (medido em 30/11, sobre a coleta local de 27/11)
+
+Pedido do Thomas em 30/11: "remova os testes". Regra em `montar-consultas.js`
+(`EVENTO_REAL`, `NEG_REAL`, `SEM_TESTE`): loja com "teste" no nome sai como
+comitente e como lojista; evento com "teste" no nome, ou com negociação só de
+comitente de teste, sai inteiro.
+
+- **4 lojas de teste** no recorte: Teste Cars2you v3 - novo (620, o comitente
+  dos deploys), Teste Concessionária A (10441), Teste Cars2You V5 (9518) e
+  Teste Concessionária C (10445), as duas últimas só como lojistas.
+- **24 eventos de teste** nos 12 meses: 8 com "teste" no nome e 16 de deploy
+  ("Deploy E2E 04-11 191459", "Atualização 05.02.2026", "Planejado",
+  "Treinamento de agendamento"…) só com veículos do 620.
+- O que sai do cartão do Mensal (veículos pelo evento dono, sem filtro), com
+  oferta, vendidos e valor vendido:
+
+| mês | veículos | com oferta | vendidos | valor vendido | veículos do mês |
+|---|---:|---:|---:|---:|---:|
+| dez/25 | 6 | 6 | 6 | R$ 753.800 | 2.192 |
+| fev/26 | 309 | 10 | 2 | R$ 398.000 | 1.888 |
+| abr/26 | 2 | 1 | 1 | R$ 150.200 | 1.908 |
+| mai/26 | 1 | 1 | 1 | R$ 503.400 | 2.197 |
+| jun/26 | 104 | 5 | 4 | R$ 1.152.200 | 2.710 |
+| jul/26 | 29 | 2 | 1 | R$ 105.000 | 3.273 |
+| ago/26 | 22 | 9 | 9 | R$ 835.500 | 2.826 |
+| set/26 | 9 | 2 | 1 | R$ 100.000 | 3.465 |
+| out/26 | 12 | 3 | 3 | R$ 160.300 | 4.903 |
+| nov/26 (até 27/11) | 57 | 2 | 2 | R$ 100.200 | 5.633 |
+
+O peso maior é no **valor vendido**: 30 vendas de teste somam R$ 4,26 mi nos 12
+meses. Conta feita sobre o `mes_ev` da coleta de 27/11 (antes do corte) e
+**confirmada na coleta de 30/11 às 14h25, com as consultas novas**: de dez/25 a
+out/26 o cartão caiu exatamente estes veículos, vendidos e valor, e nenhum nome
+com "teste" chegou à página.
+
+**Custo das consultas novas (30/11, conexão direta):** isoladas, de 0 a +10%
+contra as de 27/11 no mesmo banco (mes_dia_p7 4,27 → 4,14 s; p6 3,54 → 3,78 s;
+lojas_p0 3,13 → 3,48 s); a mais pesada é a de novembro, mes_dia_p11, 6,92 s
+(5,33 s a antiga, com 816 linhas contra 912 hoje). Na coleta inteira, 383 s e a
+mais lenta 11,5 s (mes_dia_p7), contra 225 s e 5,1 s em 27/11: o banco estava
+mais lento naquela hora (a mesma consulta, repetida em seguida, levou 4,1 s).
+O teto do MCP é ~16 s.
+
+**Treinamento e demonstração também saem (Thomas, 30/11):** 7 eventos nos 12
+meses, com comitente de verdade — 23664 "TREINAMENTO _ASSOCIADOS", 23659,
+24569 e 24570 "Treinamento_ Associados – …", 24025 e 24055 "Evento Exclusivo
+C6 Auto – Treinamento", 24121 "Evento demonstração SETCESP - 08/10/26". O 24569
+(Banco Toyota, 6 veículos) terminou em 28/11 14h e segue com status 1: era ele
+que punha 2.649 × 2.643 entre os Ativos do Mensal e o Diário. Coleta de 30/11
+15h26 com o filtro: 351 s no banco, a mais lenta `mes_dia_p11` com 7,9 s.
+
+Segue parado em status 1 depois do fim, e fica no painel: 23717 "Úlltima Chance
+BTB Associados – 14/08/26 - evento cancelado", fim em 13/08.
