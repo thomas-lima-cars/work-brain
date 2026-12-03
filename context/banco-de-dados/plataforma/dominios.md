@@ -769,4 +769,11 @@ Santander aparece como **Multifrota**. O dono é o da Dealers.
 - o que significam os grupos de cliente com nome de bloqueio ("Bloqueio
   Banco", "PJ Bloqueado LM") quando aparecem em `event_client_groups`
 - `events.situation` — aparece como 1, 3 e 4 nos eventos observados; o 4 sai
-  em evento encerrado e no "Preparação Repasse", mas não foi confirmado
+  em evento encerrado e no "Preparação Repasse", mas não foi confirmado.
+  **Observado em 02/12/2026 (eventos do WL 43, 10/11 a 31/12, conexão direta):**
+  os 8 já encerrados estão em 4; o que fecha hoje às 16h está em 3; o aberto a
+  ofertas (02/12 18h → 04/12) em 1; os dois futuros sem veículo nenhum em 6
+  (um criado na véspera, outro um placeholder de outubro). Leitura provável:
+  6 = em preparação, 1 = em andamento, 3 = fechando ou em apuração (o de
+  hoje), 4 = finalizado.
+  Não confirmado com quem cadastra

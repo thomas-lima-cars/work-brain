@@ -297,3 +297,23 @@ veiculos 221 KB, ofertas 279 KB, acessos_anuncio 282 KB — **acima dos ~130 KB 
 o MCP já provou passar**. Não afeta a produção, que hoje é um evento só (24052:
 o maior pacote, acessos_anuncio, tem 40 KB). Se o recorte voltar a ter vários
 eventos, medir antes de publicar.
+
+## Evento exclusivo C6 — coleta de 2026-12-02
+
+Coleta local do painel `automations/n8n-sdk/painel-evento-exclusivo-c6/` às 14h49 (hora de Brasília), pela
+conexão direta. Os eventos são 24575 (fim 02/12 16h), 24592 (04/12) e 24594 (07/12, ainda sem veículo), e a
+loja nova conta desde 01/12/2026, nos grupos 69 e 146.
+
+| | |
+|---:|---|
+| negociações | 82 (40 no 24575, 42 no 24592, 0 no 24594: iguais à consulta independente) |
+| com oferta · VMV atingido · vendidos | 16 · 2 · 0 (o 24575 fechava às 16h) |
+| lances · lojas ofertantes | 66 · 25 |
+| lojas que acessaram os eventos | 206 (505 acessos loja × dia × hora) |
+| **novos lojistas** (cadastro desde 01/12) | **115**: 63 acessaram, 4 ofertaram |
+| reativados (sem compra de 01/06 a 01/12, voltaram desde 01/12) | 64: 48 acessaram, 7 ofertaram |
+
+**01/12 teve um pico de cadastro no WL 43.** Foram 92 lojas em 01/12 e 23 em 02/12 até 14h, contra 2 por dia nos
+dias com cadastro entre 20 e 30/11. As 115 caem todas nos grupos 69 e 146 e estão aprovadas (`situation = 3`).
+Elas se espalham pelo horário comercial (de 9 a 15 por hora, das 9h às 17h), então não parece carga em lote.
+A conferência foi uma consulta separada, `shops` com usuário externo nos grupos, e deu o mesmo 92 + 23 do painel.

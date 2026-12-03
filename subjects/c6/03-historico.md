@@ -249,3 +249,11 @@
 
 ## 2026-11-16
 - **Fenauto congelada na semana do evento e Rotina Fenauto desligada** (pedido do Thomas). Os três painéis mostram só segunda 09/11 a sexta 13/11 (`JANELA_FIXA`), rodada 69497 publicada às 15h16; não há mais atualização de hora em hora. Números em `projetos/mega-evento-fenauto/indicadores.md`.
+
+## 2026-12-02
+- **Eventos do C6 até 10/01:** só quatro, todos do WL 43: 24575 (02/12), 24592 (04/12), 24594 (07/12, sem veículo) e 24207 ("Dezembro", 31/12, sem veículo, parece reserva). Nenhum depois de 07/12 criado ainda; a operação cria um a cada 2 ou 3 dias.
+- **Novo painel "Evento exclusivo C6"** (`automations/n8n-sdk/painel-evento-exclusivo-c6/`). É uma cópia do Eventos Fenauto C6 com os eventos 24575, 24592 e 24594 pelo id, loja nova desde 01/12 (grupos 69 e 146) e a logo da Cars2You no lugar da Fenauto.
+- No n8n, o workflow é o `Uz7RWNV8z4S97w5c`, publicado. Roda de hora em hora, das 9h às 18h, só até 07/12 16:00, quando termina o 24594.
+- Cadastros depois do fim do evento não contam: o corte é no minuto do fim. Runs 72294 e 72296 ✅.
+- **Despublicar em 08/12.**
+- 01/12 teve pico de cadastro no WL 43, com 92 lojas. Números em `projetos/c6/indicadores.md`.

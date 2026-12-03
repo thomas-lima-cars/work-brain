@@ -1,7 +1,15 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-01 (noite).
+> **Última atualização:** 2026-12-02 (tarde; salvo em 03/12).
+> - **Evento exclusivo C6, painel novo no ar (02/12):** cópia do Eventos Fenauto C6 com os eventos **24575, 24592 e
+>   24594** (WL 43), loja nova desde **01/12** (grupos 69 e 146), logo da Cars2You no lugar da Fenauto. Workflow
+>   **`Uz7RWNV8z4S97w5c`** publicado (versão `32692bfe`), **de hora em hora 9h-18h só até 07/12 16:00** (depois para
+>   sozinho sem publicar); cadastro depois do fim do evento não conta. Runs 72294 e 72296 ✅. 🔴 **Despublicar em 08/12.**
+> - Eventos do C6 até 10/01: só 24575, 24592, 24594 e o 24207 "Dezembro" (sem veículo, parece reserva). Datalake no
+>   n8n: dá pelo MCP Client, falta o endereço e um token de serviço (sessão `2026-12-02.md`).
+>
+> Em 01/12:
 > - **Painel de Eventos Cars2You, versão `d29e48f2` publicada (01/12, noite), rodada manual 72175 ✅ (8 min 11 s).**
 >   **Aba Clientes** nova (pedido de 01/12, mockup aprovado): novos cadastros e reativados do mês, funil, regiões,
 >   acessos únicos por dia (clique no dia filtra as horas) e por hora, coorte, ofertas por anúncio, novos vs
@@ -144,6 +152,9 @@
   `projetos/mega-evento-fenauto/indicadores.md`. **Religar** só com `JANELA_FIXA = null` (ou a semana nova) e ok.
   - O maior nó, `iga/pecas-tema`, tem 55.793 bytes, para um teto de 57.344. O MCP do banco corta em ~16 s.
   - **Antes de enviar pelo MCP, fechar a aba do editor**: em 12/11 um salvamento numa aba antiga desfez 7 nós.
+- **Evento exclusivo C6** (`painel-evento-exclusivo-c6/`, frente `c6`, desde 02/12): os eventos 24575, 24592 e 24594
+  pelo id, janela fixa 30/11 a 07/12, novos e reativados desde 01/12 cortados no minuto do fim do evento. Workflow
+  `Uz7RWNV8z4S97w5c`, ativo 9h-18h até 07/12 16:00 (`FIM_ULTIMO` no Montar Consultas). 302 provas. **Despublicar em 08/12.**
 - **Os três painéis da Fenauto** (fonte da rotina; congelados em 09 a 13/11 desde 16/11; mudou um, rodar o ciclo dele e o da rotina):
   - **Eventos Fenauto C6** (`painel-eventos-fenauto-c6/`, frente `c6`): WL 43, só eventos com
     "Fenauto" no nome, na semana; **logo C6 Auto** (`design/marca/c6-auto/`) à esquerda, título no
@@ -281,6 +292,8 @@
   **Canal único de alerta de falha dos crons.**
 
 ## 📌 Cobranças minhas (preciso agir)
+- [ ] 🔴 **Terça 08/12: despublicar o Evento exclusivo C6** (`Uz7RWNV8z4S97w5c`) — depois de 07/12 16h ele só dispara à toa
+- [ ] Perguntar à operação se o evento **24207 "Evento Exclusivo C6 Auto – Dezembro"** vai ser usado (criado 19/10, vazio)
 - [ ] **Segunda 30/11:** conferir a 1ª rodada semanal do Estudo de Republicações (`rodadas.log` e a data
       do arquivo em `Estudos/`). Ligar a VPN de manhã para ela sair
 - [ ] Republicar o **catálogo** (artifact 6PcahstRhTsxXVfUm4eXXZ): o `relatorios.json` foi corrigido
@@ -439,4 +452,4 @@
   `GgjVZlU04wvJzLbK` (`MODO='producao'`, gatilho 08h).
 
 ## 📅 Compromissos próximos
-- _(nenhum com data marcada — o run do C6 está vencido desde 05/09)_
+- **07/12 16:00** — fim do 24594, última publicação do Evento exclusivo C6; **08/12** despublicar o workflow
