@@ -3,7 +3,8 @@ import { workflow, node, trigger, newCredential, expr } from '@n8n/workflow-sdk'
 /* Receber Estudos (23/11): o HTML de um estudo que roda no PC do Thomas (porque precisa da Dealers,
    que o n8n nao alcanca) chega por POST e vai para a pasta Estudos do SharePoint (site N8N).
 
-   - Quem chama: automations/estudo-republicacoes-dealers/roda-semanal.ps1, toda segunda.
+   - Quem chama: automations/estudo-republicacoes-dealers/roda-semanal.ps1, toda segunda, e
+     automations/precificacao/desagio/roda-diaria.ps1 (Estoque e precificacao), todo dia.
    - Seguranca: o cabecalho x-estudo-token precisa bater (onlyRunIf). Pedido sem token recebe 200 vazio e
      nao cria execucao. O cliente nao escolhe o caminho: so os estudos da lista ESTUDOS, com nome fixo.
    - __TOKEN__ e trocado na hora do envio pelo TOKEN de ~/.estudos-n8n.env (o token nao mora no repo). */
@@ -36,7 +37,8 @@ const conferir = node({
     position: [224, 0],
     parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `/* so estes estudos entram, cada um com o nome fixo na pasta Estudos */
 const ESTUDOS = {
-  'republicacoes-dealers': 'estudo-republicacoes-dealers.html'
+  'republicacoes-dealers': 'estudo-republicacoes-dealers.html',
+  'estoque-precificacao': 'estoque-precificacao.html'
 };
 const it = $input.first();
 const estudo = String((it.json.query || {}).estudo || '');

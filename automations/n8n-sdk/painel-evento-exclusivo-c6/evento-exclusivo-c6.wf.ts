@@ -881,9 +881,10 @@ const LOJAS_DO_GRUPO =
   " INNER JOIN users u ON u.id = ucg.user_id AND" + USUARIO_EXTERNO +
   " INNER JOIN user_shops us ON us.user_id = u.id" +
   " WHERE ucg.client_group_id IN (" + GRUPOS_C6.join(', ') + ")";
+const ID_ANTES_DA_CAMPANHA = 3943094;
 const VOLTA =
   "SELECT al.shop_id, MIN(al.created_at) AS volta FROM (" + LOJAS_DO_GRUPO + ") gv" +
-  " INNER JOIN access_logs al ON al.shop_id = gv.shop_id" +
+  " INNER JOIN access_logs al ON al.shop_id = gv.shop_id AND al.id > " + ID_ANTES_DA_CAMPANHA +
   " WHERE al.created_at >= '" + INICIO_CAMPANHA + "' GROUP BY al.shop_id";
 const COMPRAS =
   "SELECT DISTINCT o.buyer_shop_id AS shop_id FROM offers o" +
@@ -1028,7 +1029,8 @@ const itens = TABELAS.map((t, i) => {
       meta: {
         wl: WL_C6, semana: [SEMANA_INI, SEMANA_FIM], eventos_ids: EVENTOS_IDS, agora_br: AGORA_BR, partes_acesso: PARTES_ACESSO,
         inicio_campanha: INICIO_CAMPANHA, sem_compra_desde: SEM_COMPRA_DESDE,
-        meses_sem_compra: MESES_SEM_COMPRA, grupos_c6: GRUPOS_C6
+        meses_sem_compra: MESES_SEM_COMPRA, grupos_c6: GRUPOS_C6,
+        id_antes_da_campanha: ID_ANTES_DA_CAMPANHA
       }
     }
   };
@@ -1590,10 +1592,10 @@ const filtro = (id, rotulo) => '<div class="fg"><label for="' + id + '" id="' + 
 const dadosJs = JSON.stringify(DADOS).split('<').join(String.fromCharCode(92) + 'u003c');
 const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-  '<title>Evento exclusivo C6</title><style>' + CSS_TEMA + CSS_PAINEL + '</style></head><body>' +
+  '<title>Campanha Pós Black Friday</title><style>' + CSS_TEMA + CSS_PAINEL + '</style></head><body>' +
   '<header class="topo"><div class="topo-in">' +
   '<span class="marca logo-c6" id="logo-c6">' + LOGO_C6 + '</span>' +
-  '<div class="topo-tit"><h1>Evento exclusivo C6</h1><p class="sub" id="sub"></p></div>' +
+  '<div class="topo-tit"><h1>Campanha Pós Black Friday</h1><p class="sub" id="sub"></p></div>' +
   '<span class="marca logo-c2y" id="logo-c2y">' + LOGO_C2Y + '</span>' +
   '</div></header>' +
   '<div class="sob-topo topo-acoes">' +
@@ -1747,7 +1749,7 @@ const subir = node({
   }
 });
 
-export default workflow('evento-exclusivo-c6', 'Evento exclusivo C6')
+export default workflow('evento-exclusivo-c6', 'Campanha Pós Black Friday')
   .add(rodar)
   .to(tema)
   .to(pagina)

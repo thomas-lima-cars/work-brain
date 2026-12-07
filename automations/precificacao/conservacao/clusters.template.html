@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clusters de Conservação</title>
+<!--
+  ============================================================================
+  CLUSTERS DE CONSERVAÇÃO — gerado. NÃO EDITE o arquivo de saída.
+  Edite clusters.template.html e rode:   node monta-clusters.js
+  Entra: este molde + dados/clusters.json (clusters.py) + design/tokens/tema.css
+         + design/marca/cars2you/*.svg
+  Autossuficiente: CSS embutido, logos em data URI, zero rede (regra 9).
+  ============================================================================
+-->
+<style>/*__CSS__*/
+
+/* ── só o que esta página tem a mais que o molde. Nenhuma cor solta: tudo é token. ── */
+:root{ --cl-A:var(--positivo); --cl-B:color-mix(in srgb, var(--positivo) 50%, var(--atencao));
+       --cl-C:var(--atencao); --cl-D:color-mix(in srgb, var(--atencao) 45%, var(--negativo));
+       --cl-E:var(--negativo); --cl-S:var(--texto-3) }
+.secao{ margin:6px 2px -4px; font-size:12.5px; font-weight:650; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--texto-2) }
+.filtros-linha{ display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; font-size:12.5px; color:var(--texto-2) }
+.filtros-linha .fg{ display:flex; gap:8px; align-items:center }
+.seg{ display:inline-flex; border:1px solid var(--borda-forte); border-radius:var(--r-p); overflow:hidden }
+.seg button{ font:inherit; font-size:12px; padding:5px 10px; cursor:pointer; color:var(--texto-2); background:transparent; border:0 }
+.seg button[aria-pressed=true]{ background:var(--acento); color:var(--superficie); font-weight:650 }
+.seg button:disabled{ opacity:.4; cursor:default }
+.g5c{ display:grid; gap:var(--gap); grid-template-columns:repeat(5,minmax(0,1fr)) }
+@media(max-width:1400px){ .g5c{ grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media(max-width:1000px){ .g5c{ grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:620px){ .g5c{ grid-template-columns:1fr } }
+.g5c > .cartao{ min-width:0 }
+.g4.g5{ grid-template-columns:repeat(5,minmax(0,1fr)) }
+@media(max-width:1300px){ .g4.g5{ grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media(max-width:900px){ .g4.g5{ grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:620px){ .g4.g5{ grid-template-columns:1fr } }
+.letra{ width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-weight:750; font-size:15px;
+        color:var(--superficie); flex:none }
+.cl-A{ background:var(--cl-A) } .cl-B{ background:var(--cl-B) } .cl-C{ background:var(--cl-C) }
+.cl-D{ background:var(--cl-D) } .cl-E{ background:var(--cl-E) } .cl-S{ background:var(--cl-S) }
+.mini{ width:20px; height:20px; font-size:11px; display:inline-grid; vertical-align:middle }
+.clc h2{ font-size:14.5px }
+.clc .regra{ margin:0 0 10px; font-size:12px; color:var(--texto-2) }
+.clc .faixa{ margin:0 0 2px; font-size:22px; font-weight:700; letter-spacing:-.01em }
+.clc .faixa-pe{ margin:0 0 10px; font-size:12px; color:var(--texto-2) }
+.clc h3{ margin:12px 0 6px; font-size:11px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; color:var(--texto-2) }
+.clc .porque{ margin:0; padding:0; list-style:none; display:grid; gap:6px; font-size:12.5px }
+.clc .porque li{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 8px; align-items:baseline }
+.clc .porque .pp{ font-weight:650; white-space:nowrap }
+.clc .porque .sub{ grid-column:1/-1; font-size:11px; color:var(--texto-3) }
+.clc .valida{ margin:12px 0 0; padding-top:8px; border-top:1px solid var(--borda); font-size:12px; color:var(--texto-2); line-height:1.45 }
+.clc .valida strong{ color:var(--texto) }
+.pilha{ display:flex; height:9px; border-radius:5px; overflow:hidden; background:var(--acento-veu); margin:0 0 4px }
+.pilha i{ display:block; height:100% }
+.pilha .s-ap{ background:var(--positivo) } .pilha .s-co{ background:var(--atencao) }
+.pilha .s-re{ background:var(--negativo) } .pilha .s-ni{ background:var(--texto-3) }
+.pilha-leg{ font-size:11px; color:var(--texto-2); display:flex; flex-wrap:wrap; gap:2px 10px }
+.nota{ margin:8px 0 0; font-size:12px; color:var(--texto-2); line-height:1.45 }
+.vazio{ margin:0; padding:26px 0; text-align:center; color:var(--texto-3); font-size:13px }
+.hb{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px }
+.hb li{ display:grid; grid-template-columns:30px minmax(0,1fr) auto; gap:4px 10px; align-items:center }
+.hb .barras{ display:grid; gap:3px }
+.hb .barra{ display:block; height:8px; border-radius:4px; background:var(--acento-veu); overflow:hidden }
+.hb .barra i{ display:block; height:100%; border-radius:4px; background:var(--acento-cheio) }
+.hb .barra.prev i{ background:var(--texto-2); opacity:.6 }
+.hb .val{ font-size:12px; text-align:right; white-space:nowrap; line-height:1.35 }
+.leg{ display:flex; flex-wrap:wrap; gap:4px 16px; margin:0 0 10px; font-size:12px; color:var(--texto-2) }
+.leg span::before{ content:""; display:inline-block; width:12px; height:8px; border-radius:2px; margin-right:6px; vertical-align:middle }
+.leg .l1::before{ background:var(--acento-cheio) } .leg .l2::before{ background:var(--texto-2); opacity:.6 }
+.g2e{ display:grid; gap:var(--gap); grid-template-columns:1fr 1fr }
+.g2e > .cartao{ min-width:0 }
+@media(max-width:1000px){ .g2e{ grid-template-columns:1fr } }
+.rolo-v{ max-height:560px; overflow:auto; margin:0 -18px; padding:0 18px }
+.rec{ margin:0; padding-left:18px; color:var(--texto-2) }
+.rec li{ margin:6px 0; line-height:1.5 }
+.rec li:first-child{ list-style:none; margin-left:-18px; color:var(--texto); font-weight:600; font-size:15px }
+.h3c{ margin:14px 0 6px; font-size:12px; font-weight:600; color:var(--texto-2) }
+td.diag{ background:var(--superficie-2); font-weight:600 }
+.rolo-v thead th{ position:sticky; top:0; z-index:2; background:var(--superficie-2) }
+td.esq, th.esq{ text-align:left }
+td.n, th.n{ text-align:right; white-space:nowrap }
+th.c, td.c{ text-align:center }
+.tb-d th, .tb-d td{ padding:6px 7px; font-size:12px; vertical-align:middle }
+.tb-d thead th{ white-space:normal; vertical-align:bottom; line-height:1.25 }
+.tb-d td.txt{ white-space:normal; min-width:150px; max-width:260px; line-height:1.3 }
+.tb-d td.sin{ white-space:normal; min-width:180px; max-width:300px; line-height:1.3; font-size:11.5px; color:var(--texto-2) }
+.tb-d .sub-cel{ display:block; font-size:11px; color:var(--texto-3) }
+button.ord{ font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; display:inline; text-align:inherit }
+button.ord.at{ color:var(--texto) }
+button.ord:focus-visible{ outline:2px solid var(--acento); outline-offset:2px }
+.seta-ord{ font-size:9px; margin-left:3px }
+.barra-ctrl{ display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin:0 0 12px; font-size:12.5px; color:var(--texto-2) }
+.busca{ font:inherit; font-size:13px; color:var(--texto); background:var(--superficie-2);
+        border:1px solid var(--borda-forte); border-radius:var(--r-p); padding:6px 10px; width:min(320px,100%) }
+.btn{ font:inherit; font-size:12px; color:var(--texto); background:var(--superficie-2); border:1px solid var(--borda-forte);
+      border-radius:var(--r-p); padding:5px 10px; cursor:pointer }
+.btn:disabled{ opacity:.4; cursor:default }
+.pag{ display:flex; gap:8px; align-items:center; margin-left:auto }
+.tag.muito{ background:color-mix(in srgb, var(--negativo) 16%, transparent); color:var(--negativo) }
+.tag.fora{ background:color-mix(in srgb, var(--atencao) 18%, transparent); color:var(--atencao) }
+.tag.dentro{ background:color-mix(in srgb, var(--positivo) 16%, transparent); color:var(--positivo) }
+.mat td, .mat th{ text-align:center; font-size:12px; padding:6px 8px }
+.mat td .fx{ display:block; font-weight:650; color:var(--texto); white-space:nowrap }
+.mat td .md{ display:block; font-size:11px; color:var(--texto-3); white-space:nowrap }
+.mat td.grosso .fx{ color:var(--texto-2); font-weight:500 }
+.mat th.cl{ white-space:nowrap }
+.dobra{ padding:0 }
+.dobra > summary{ cursor:pointer; list-style:none; padding:18px; border-radius:var(--r-g) }
+.dobra > summary::-webkit-details-marker{ display:none }
+.dobra .seta{ color:var(--texto-3); font-size:11px; transition:transform .15s }
+.dobra[open] .seta{ transform:rotate(180deg) }
+.dobra .corpo{ padding:0 18px 18px 62px; color:var(--texto-2); font-size:13px; line-height:1.55 }
+.dobra .corpo h3{ font-size:13px; color:var(--texto); margin:14px 0 4px }
+.dobra .corpo h3:first-child{ margin-top:0 }
+.dobra .corpo ul{ margin:4px 0; padding-left:18px }
+@media(max-width:620px){ .dobra .corpo{ padding-left:18px } }
+.fraco{ color:var(--texto-3) }
+.semleitura{ display:flex; gap:12px; align-items:flex-start; font-size:12.5px; color:var(--texto-2); line-height:1.5 }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-in">
+    <span class="marca">
+      <img class="logo logo-extensa" id="logo" src="" alt="Cars2You">
+      <img class="logo logo-curta" id="logo-curta" src="" alt="Cars2You">
+    </span>
+    <div class="topo-tit">
+      <h1>Clusters de Conservação</h1>
+      <p class="sub" id="sub">—</p>
+    </div>
+    <div class="topo-acoes">
+      <button class="ctrl so-icone" id="b-tema" type="button" aria-label="Mudar o tema"></button>
+    </div>
+  </div>
+</header>
+
+<main class="area">
+
+  <div class="filtros-linha" role="group" aria-label="Filtros">
+    <span class="fg">Veículos
+      <span class="seg" id="f-vis" role="group" aria-label="Quais veículos">
+        <button type="button" data-v="venda" aria-pressed="true" id="b-vis-venda">Vendidos em —</button>
+        <button type="button" data-v="estoque" aria-pressed="false">Estoque</button>
+      </span>
+    </span>
+    <span class="fg">Base
+      <span class="seg" id="f-base" role="group" aria-label="Base">
+        <button type="button" data-v="todas" aria-pressed="true">Todas</button>
+        <button type="button" data-v="cars2you" aria-pressed="false">Cars2You</button>
+        <button type="button" data-v="dealers" aria-pressed="false">Dealers</button>
+      </span>
+    </span>
+    <span class="fg">Disputa
+      <span class="seg" id="f-disp" role="group" aria-label="Disputa">
+        <button type="button" data-v="todas" aria-pressed="true">Todas</button>
+        <button type="button" data-v="sim" aria-pressed="false">3+ lojas</button>
+        <button type="button" data-v="nao" aria-pressed="false">Até 2 lojas</button>
+      </span>
+    </span>
+    <span class="fg">Classe
+      <span class="seg" id="f-cls" role="group" aria-label="Classe">
+        <button type="button" data-v="todas" aria-pressed="true">Todas</button>
+        <button type="button" data-v="A" aria-pressed="false">A</button>
+        <button type="button" data-v="B" aria-pressed="false">B</button>
+        <button type="button" data-v="C" aria-pressed="false">C</button>
+        <button type="button" data-v="D" aria-pressed="false">D</button>
+        <button type="button" data-v="E" aria-pressed="false">E</button>
+        <button type="button" data-v="S" aria-pressed="false" title="Sem laudo lido">Sem leitura</button>
+      </span>
+    </span>
+  </div>
+
+  <p class="secao">1 · Os clusters e por que cada um existe</p>
+  <section class="g5c" id="classes" aria-label="Classes de conservação"></section>
+  <article class="cartao">
+    <div class="semleitura"><span class="letra cl-S" aria-hidden="true">–</span><span id="txt-s">—</span></div>
+  </article>
+
+  <div class="g2e">
+    <article class="cartao">
+      <div class="cartao-topo">
+        <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9"/></svg></span>
+        <h2>A régua acerta fora do treino?</h2>
+        <span class="dir"><span class="tag" id="val-n">—</span></span>
+      </div>
+      <div class="leg"><span class="l1">Deságio a mais nas vendas, sobre a classe A</span><span class="l2">O que o índice previa</span></div>
+      <ul class="hb" id="hb-val"></ul>
+      <p class="nota" id="val-nota">—</p>
+    </article>
+    <article class="cartao">
+      <div class="cartao-topo">
+        <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <h2>O que pesa no deságio</h2>
+        <span class="dir"><span class="seg" id="f-ef" role="group" aria-label="Quais sinais">
+          <button type="button" data-v="entra" aria-pressed="true">No índice</button>
+          <button type="button" data-v="todos" aria-pressed="false">Todos</button>
+        </span></span>
+      </div>
+      <div class="rolo rolo-v"><table class="tb-d"><thead id="th-ef"></thead><tbody id="tb-ef"></tbody></table></div>
+      <p class="nota">Efeito = quanto o deságio sobe quando o sinal aparece no laudo, descontados idade, km, modelo, mês, base, vistoriadora e os outros sinais. Entra no índice o sinal cujo efeito ficou acima de zero em 95% das reamostragens.</p>
+    </article>
+  </div>
+
+  <article class="cartao">
+    <div class="cartao-topo">
+      <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></span>
+      <h2>Faixa de deságio esperada · classe × idade × km</h2>
+      <span class="dir"><span class="seg" id="f-mat" role="group" aria-label="Base da tabela">
+        <button type="button" data-v="cars2you" aria-pressed="true">Cars2You</button>
+        <button type="button" data-v="dealers" aria-pressed="false">Dealers</button>
+      </span></span>
+    </div>
+    <div class="rolo rolo-v"><table class="mat"><thead id="th-mat"></thead><tbody id="tb-mat"></tbody></table></div>
+    <p class="nota" id="mat-nota">—</p>
+  </article>
+
+  <p class="secao" id="sec-2">2 · —</p>
+  <section class="g4 g5" aria-label="Indicadores" id="kpis"></section>
+
+  <article class="cartao">
+    <div class="cartao-topo">
+      <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>
+      <h2 id="tit-cls">Por classe</h2>
+      <span class="dir"><span class="tag" id="n-cls">—</span></span>
+    </div>
+    <div class="rolo"><table class="tb-d"><thead id="th-cls"></thead><tbody id="tb-cls"></tbody></table></div>
+    <p class="nota" id="nota-cls">—</p>
+  </article>
+
+  <article class="cartao">
+    <div class="cartao-topo">
+      <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 17h14l-1.5-6h-11z"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/><path d="M6.5 11l1.2-3.5h8.6L17.5 11"/></svg></span>
+      <h2>Veículo a veículo</h2>
+      <span class="dir"><span class="tag" id="n-vei">—</span></span>
+    </div>
+    <div class="barra-ctrl">
+      <input class="busca" id="busca" type="search" placeholder="Buscar modelo, evento, id do veículo ou sinal" aria-label="Buscar na tabela de veículos">
+      <span class="fg">Posição
+        <span class="seg" id="f-pos" role="group" aria-label="Posição na faixa">
+          <button type="button" data-v="todas" aria-pressed="true">Todas</button>
+          <button type="button" data-v="abaixo" aria-pressed="false">Abaixo</button>
+          <button type="button" data-v="na faixa" aria-pressed="false">Na faixa</button>
+          <button type="button" data-v="acima" aria-pressed="false">Acima</button>
+        </span>
+      </span>
+      <button class="btn" type="button" id="b-csv">Exportar CSV</button>
+      <span class="pag"><button class="btn" type="button" id="p-ant" aria-label="Página anterior">‹</button>
+        <span id="p-txt">—</span>
+        <button class="btn" type="button" id="p-prox" aria-label="Próxima página">›</button></span>
+    </div>
+    <div class="rolo rolo-v"><table class="tb-d"><thead id="th-vei"></thead><tbody id="tb-vei"></tbody></table></div>
+    <p class="nota" id="nota-vei">—</p>
+  </article>
+
+  <div class="so-cascata">
+  <p class="secao">3 · Cascata de detratores × índice aditivo</p>
+  <article class="cartao">
+    <div class="cartao-topo">
+      <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"/></svg></span>
+      <h2>Qual modelo adotar</h2>
+      <span class="dir"><span class="tag dentro" id="rec-tag">—</span></span>
+    </div>
+    <ul class="rec" id="rec-lista"></ul>
+  </article>
+
+  <div class="g2e">
+    <article class="cartao">
+      <div class="cartao-topo">
+        <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+        <h2>Os dois modelos no teste</h2>
+        <span class="dir"><span class="tag" id="cmp-n">—</span></span>
+      </div>
+      <div class="rolo"><table class="tb-d"><thead id="th-cmp"></thead><tbody id="tb-cmp"></tbody></table></div>
+      <h3 class="h3c">Deságio a mais sobre a classe A, por classe de cada modelo</h3>
+      <div class="rolo"><table class="tb-d"><thead id="th-sob"></thead><tbody id="tb-sob"></tbody></table></div>
+      <h3 class="h3c">Diferença entre os modelos, intervalo de 90%</h3>
+      <div class="rolo"><table class="tb-d"><thead id="th-dif"></thead><tbody id="tb-dif"></tbody></table></div>
+      <p class="nota" id="cmp-nota">—</p>
+    </article>
+    <article class="cartao">
+      <div class="cartao-topo">
+        <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 14h6v6h-6zM10 7h4a3 3 0 013 3v4"/></svg></span>
+        <h2>A cascata, etapa a etapa</h2>
+        <span class="dir"><span class="tag" id="etp-n">—</span></span>
+      </div>
+      <div class="rolo"><table class="tb-d"><thead id="th-etp"></thead><tbody id="tb-etp"></tbody></table></div>
+      <p class="nota" id="etp-nota">—</p>
+    </article>
+  </div>
+
+  <div class="g2e">
+    <article class="cartao">
+      <div class="cartao-topo">
+        <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/><path d="M3 12h4M17 12h4M12 3v4M12 17v4"/></svg></span>
+        <h2>Quem muda de classe</h2>
+        <span class="dir"><span class="tag" id="trc-n">—</span></span>
+      </div>
+      <div class="rolo"><table class="mat"><thead id="th-trc"></thead><tbody id="tb-trc"></tbody></table></div>
+      <p class="nota" id="trc-nota">—</p>
+    </article>
+    <article class="cartao">
+      <div class="cartao-topo">
+        <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/></svg></span>
+        <h2>Quanto o laudo cala</h2>
+        <span class="dir"><span class="tag" id="nc-n">—</span></span>
+      </div>
+      <div class="rolo"><table class="tb-d"><thead id="th-nc"></thead><tbody id="tb-nc"></tbody></table></div>
+      <p class="nota" id="nc-nota">—</p>
+      <h3 class="h3c">Descartados que entram no aditivo + descartado</h3>
+      <div class="rolo rolo-v"><table class="tb-d"><thead id="th-dsc"></thead><tbody id="tb-dsc"></tbody></table></div>
+      <p class="nota">Só entra o descartado com efeito abaixo de zero em 95% das 40 reamostragens. Alguns descartados têm efeito positivo estável (o mais forte: "remarcação: normal", quase todo da Alesca): aí a frase de "ok" marca o modelo do laudo, não o carro, e fica de fora.</p>
+    </article>
+  </div>
+  </div>
+
+  <div class="so-tabela">
+  <p class="secao">4 · Cascata na ordem da tabela × modelos anteriores, vendas de <span id="tab-ano">—</span></p>
+  <article class="cartao">
+    <div class="cartao-topo">
+      <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"/></svg></span>
+      <h2>O que a comparação mostra</h2>
+      <span class="dir"><span class="tag dentro" id="tab-tag">—</span></span>
+    </div>
+    <ul class="rec" id="tab-rec"></ul>
+  </article>
+  <div class="g2e">
+    <article class="cartao">
+      <div class="cartao-topo">
+        <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+        <h2>Assertividade nas vendas de <span id="tab-ano2">—</span></h2>
+        <span class="dir"><span class="seg" id="f-tab" role="group" aria-label="Quais vendas">
+          <button type="button" data-v="todas" aria-pressed="true">Todas</button>
+          <button type="button" data-v="disputadas" aria-pressed="false">Disputadas</button>
+          <button type="button" data-v="nao_disputadas" aria-pressed="false">Até 2 lojas</button>
+        </span></span>
+      </div>
+      <div class="rolo"><table class="tb-d"><thead id="th-tab"></thead><tbody id="tb-tab"></tbody></table></div>
+      <h3 class="h3c">Cascata da tabela − cada modelo, intervalo de 90%</h3>
+      <div class="rolo"><table class="tb-d"><thead id="th-tabd"></thead><tbody id="tb-tabd"></tbody></table></div>
+      <p class="nota" id="tab-nota">—</p>
+    </article>
+    <article class="cartao">
+      <div class="cartao-topo">
+        <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 14h6v6h-6zM10 7h4a3 3 0 013 3v4"/></svg></span>
+        <h2>A cascata da tabela, etapa a etapa</h2>
+        <span class="dir"><span class="tag" id="tabe-n">—</span></span>
+      </div>
+      <div class="rolo rolo-v"><table class="tb-d"><thead id="th-tabe"></thead><tbody id="tb-tabe"></tbody></table></div>
+      <p class="nota" id="tabe-nota">—</p>
+    </article>
+  </div>
+  </div>
+
+  <details class="cartao dobra" id="metodo">
+    <summary class="cartao-topo">
+      <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg></span>
+      <h2>Como foi medido, e o que a régua não diz</h2>
+      <span class="dir"><span class="seta" aria-hidden="true">▾</span></span>
+    </summary>
+    <div class="corpo" id="metodo-corpo"></div>
+  </details>
+
+  <details class="cartao gloss" id="gloss">
+    <summary class="cartao-topo">
+      <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 012-2h13v18H6a2 2 0 01-2-2z"/><path d="M4 19a2 2 0 012-2h13"/></svg></span>
+      <h2>Glossário</h2>
+      <span class="dir"><span class="tag" id="gloss-n">—</span><span class="seta" aria-hidden="true">▾</span></span>
+    </summary>
+    <dl id="gloss-lista"></dl>
+  </details>
+
+  <p class="rodape" id="rodape">—</p>
+
+</main>
+
+<script>
+const DADOS = /*__DADOS__*/{};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf = (n, d) => n == null ? '—' : Number(n).toLocaleString('pt-BR', {minimumFractionDigits:d||0, maximumFractionDigits:d||0});
+const pct = (a, b, d) => b ? nf(100 * a / b, d || 0) + '%' : '—';
+const p1 = x => x == null ? '—' : nf(x, 1) + '%';
+const pp = x => x == null ? '—' : (x >= 0.05 ? '+' : x <= -0.05 ? '−' : '') + nf(Math.abs(x), 1) + ' p.p.';
+const rs = x => x == null ? '—' : 'R$ ' + nf(x);
+const rsk = x => x == null ? '—' : (x < 0 ? '−' : '') + (Math.abs(x) >= 1e6 ? 'R$ ' + nf(Math.abs(x) / 1e6, 1) + ' mi' : Math.abs(x) >= 1e3 ? 'R$ ' + nf(Math.abs(x) / 1e3, 0) + ' mil' : 'R$ ' + nf(Math.abs(x)));
+const sinal = x => x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + rs(Math.abs(x)).replace('R$ ', 'R$ ');
+const dt = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4) : '—';
+const med = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); if (!v.length) return null; const k = v.length >> 1; return v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2; };
+const soma = (a, f) => a.reduce((t, x) => t + (f ? f(x) : x), 0);
+const media = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null; };
+const NOME_BASE = { cars2you: 'Cars2You', dealers: 'Dealers' };
+const CL = DADOS.classes, CLN = {}; CL.forEach(c => { CLN[c.classe] = c; });
+const LETRAS = ['A', 'B', 'C', 'D', 'E'];
+const letra = (c, mini) => '<span class="letra ' + (mini ? 'mini ' : '') + 'cl-' + c + '" title="' + esc(c === 'S' ? 'Sem laudo lido' : CLN[c].nome) + '">' + (c === 'S' ? '–' : c) + '</span>';
+
+/* ── desempacota ── */
+const COLS = DADOS.cols, SIN = DADOS.sinais;
+const V = DADOS.v.map(l => {
+  const o = {}; COLS.forEach((c, i) => { o[c] = l[i]; });
+  o.b = o.b ? 'dealers' : 'cars2you';
+  o.t = o.t ? 'estoque' : 'venda';
+  o.mot = (o.mot || []).map(m => [SIN[m[0]][0], m[1], SIN[m[0]][1]]);
+  o.posg = o.pos == null ? null : o.pos.indexOf('abaixo') >= 0 ? 'abaixo' : o.pos.indexOf('acima') >= 0 ? 'acima' : 'na faixa';
+  // deságio médio sugerido (pedido de 03/12): o da cascata da tabela; sem laudo lido, o médio da célula da faixa
+  o.sug = o.tab ? o.tab[3] : o.dm;
+  o.psug = o.sug != null && o.fipe ? Math.round(o.fipe * (1 - o.sug / 100)) : null;
+  const val = o.t === 'venda' ? o.venda : o.vmv;
+  o.dsug = o.pos != null && o.psug != null && val ? Math.round(val - o.psug) : null;
+  o.busca = (o.mm + ' ' + (o.ev || '') + ' ' + o.vid + ' ' + o.neg + ' ' + o.mot.map(m => m[0]).join(' ')).toLowerCase();
+  return o;
+});
+
+$('#sub').textContent = DADOS.sub;
+$('#b-vis-venda').textContent = 'Vendidos em ' + DADOS.ano;
+$('#rodape').innerHTML = 'Atualizado em ' + esc(DADOS.gerado_br) + ' · ' + esc(DADOS.rodape);
+
+/* ============================================================================
+   FILTROS
+   ========================================================================== */
+const F = { vis: 'venda', base: 'todas', disp: 'todas', cls: 'todas', pos: 'todas', ef: 'entra', mat: 'cars2you', busca: '' };
+function liga(id, chave, depois) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b || b.disabled) return;
+    F[chave] = b.dataset.v;
+    $(id).querySelectorAll('button[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    if (depois) depois();
+    PAG = 0; render();
+  });
+}
+function marca(id, v) { $(id).querySelectorAll('button[data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v ? 'true' : 'false')); }
+liga('#f-vis', 'vis', () => { if (F.vis === 'estoque') { F.disp = 'todas'; marca('#f-disp', 'todas'); } $('#f-disp').querySelectorAll('button').forEach(b => { b.disabled = F.vis === 'estoque' && b.dataset.v !== 'todas'; }); });
+liga('#f-base', 'base', () => { if (F.base !== 'todas') { F.mat = F.base; marca('#f-mat', F.base); } });
+liga('#f-disp', 'disp'); liga('#f-cls', 'cls'); liga('#f-pos', 'pos'); liga('#f-ef', 'ef'); liga('#f-mat', 'mat');
+let PAG = 0, TBUSCA;
+$('#busca').addEventListener('input', () => { clearTimeout(TBUSCA); TBUSCA = setTimeout(() => { F.busca = $('#busca').value.trim().toLowerCase(); PAG = 0; render(); }, 200); });
+
+const filtra = (semCls) => V.filter(o => o.t === F.vis && (F.base === 'todas' || o.b === F.base) &&
+  (F.disp === 'todas' || (F.disp === 'sim' ? o.lojas >= 3 : o.lojas < 3)) && (semCls || F.cls === 'todas' || o.c === F.cls));
+
+/* ============================================================================
+   1 · CLASSES
+   ========================================================================== */
+const SIT_COR = { 'Aprovado': 's-ap', 'Aprovado com apontamento': 's-co', 'Reprovado': 's-re', 'Não informado': 's-ni' };
+function classes(S0) {
+  const VAL = {}; DADOS.validacao.classes.forEach(c => { VAL[c.classe] = c; });
+  const nVis = c => S0.filter(o => o.c === c).length;
+  $('#classes').innerHTML = CL.map(c => {
+    const faixa = c.ate == null ? 'índice de ' + nf(c.de, 0) + ' p.p. ou mais' : c.de === 0 ? 'índice abaixo de ' + nf(c.ate, 0) + ' p.p.' : 'índice de ' + nf(c.de, 0) + ' a ' + nf(c.ate, 0) + ' p.p.';
+    const sit = Object.entries(c.sit).filter(s => s[1] >= 0.5);
+    const v = VAL[c.classe];
+    const val = c.classe === 'A' ? 'É a referência da validação: as outras classes são medidas contra ela.'
+      : v && v.n ? 'Nos 3 últimos meses, fora do treino (' + nf(v.n) + ' vendas): deságio <strong>' + pp(v.sobra_media) + '</strong> sobre a A, com o índice prevendo ' + pp(v.indice_medio) + '.' : '';
+    return '<article class="cartao clc"><div class="cartao-topo">' + letra(c.classe) + '<h2>' + esc(c.nome) + '</h2>' +
+      '<span class="dir"><span class="tag" title="Veículos desta classe na visão atual (filtros do topo)">' + nf(nVis(c.classe)) + ' na visão</span></span></div>' +
+      '<p class="regra">' + esc(faixa) + ' · ' + nf(c.n) + ' vendas no treino (' + nf(c.pct, 0) + '%)</p>' +
+      '<p class="faixa num">' + nf(c.media, 1) + '%</p>' +
+      '<p class="faixa-pe">deságio médio das vendas disputadas desta classe · faixa ' + nf(c.d[0], 0) + '% a ' + nf(c.d[2], 0) + '% (metade das vendas), mediana ' + nf(c.d[1], 1) + '%</p>' +
+      '<h3>Veredito do laudo</h3><div class="pilha">' + sit.map(s => '<i class="' + (SIT_COR[s[0]] || 's-ni') + '" style="width:' + s[1].toFixed(1) + '%"></i>').join('') + '</div>' +
+      '<div class="pilha-leg">' + sit.map(s => '<span>' + esc(s[0]) + ' ' + nf(s[1], 0) + '%</span>').join('') + '</div>' +
+      '<h3>Por que está aqui</h3><p class="regra" style="margin:0 0 6px">' + esc(c.porque) + '</p>' +
+      '<ul class="porque">' + c.sinais.slice(0, 5).map(s => '<li><span>' + esc(s.sinal) + '</span><span class="pp num" title="efeito no deságio">' + pp(s.efeito) + '</span>' +
+        '<span class="sub">' + nf(s.pct, 0) + '% desta classe · ' + nf(s.pct_geral, 0) + '% de todas</span></li>').join('') + '</ul>' +
+      '<p class="valida">' + val + '</p></article>';
+  }).join('');
+  const sl = S0.filter(o => o.c === 'S').length;
+  $('#txt-s').innerHTML = '<strong>Sem leitura (' + nf(sl) + ' na visão).</strong> Veículo sem laudo, com laudo que não é PDF, ou com laudo escaneado ainda sem OCR. Não recebe classe; a faixa de deságio que aparece para ele é a de todas as classes juntas, na mesma idade e km.';
+}
+
+function validacao() {
+  const V2 = DADOS.validacao, L = V2.classes.filter(c => c.classe !== 'A');
+  const mx = Math.max(...L.map(c => Math.max(c.sobra_media || 0, c.indice_medio || 0)));
+  $('#hb-val').innerHTML = L.map(c => '<li>' + letra(c.classe) + '<span class="barras">' +
+    '<span class="barra"><i style="width:' + (100 * Math.max(c.sobra_media, 0) / mx).toFixed(1) + '%"></i></span>' +
+    '<span class="barra prev"><i style="width:' + (100 * Math.max(c.indice_medio, 0) / mx).toFixed(1) + '%"></i></span></span>' +
+    '<span class="val num"><strong>' + pp(c.sobra_media) + '</strong><br><span class="fraco">' + pp(c.indice_medio) + '</span></span></li>').join('');
+  $('#val-n').textContent = nf(V2.n_teste) + ' vendas';
+  const m = V2.meses_teste;
+  $('#val-nota').textContent = 'O índice foi ajustado só com as vendas até ' + mesBr(V2.ultimo_treino) + ' (' + nf(V2.n_treino) + ') e cobrado nas vendas disputadas de ' + mesBr(m[0]) + ' a ' + mesBr(m[m.length - 1]) +
+    '. Barra cheia: deságio médio a mais que a classe A, descontado o que idade, km, modelo, mês, base e vistoriadora explicam. A ordem se mantém em todas as classes; o índice exagera um pouco (prevê mais do que a venda entrega), por isso a faixa de cada classe vem das vendas, não do índice.';
+}
+const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const mesBr = m => m ? MES[+m.slice(5, 7) - 1] + '/' + m.slice(2, 4) : '—';
+
+/* ── efeitos ── */
+function efeitos() {
+  const L = DADOS.efeitos.filter(e => F.ef === 'todos' || e.entra);
+  $('#th-ef').innerHTML = '<tr><th class="esq">Sinal no laudo</th><th class="esq">Grupo</th><th class="n">Efeito</th><th class="n">Intervalo de 90%</th><th class="n">Vendas com o sinal</th><th class="c">No índice</th></tr>';
+  $('#tb-ef').innerHTML = L.map(e => '<tr><td class="esq txt">' + esc(e.sinal) + '</td><td class="esq">' + esc(e.grupo) + '</td><td class="n num"><strong>' + pp(e.efeito) + '</strong></td>' +
+    '<td class="n num fraco">' + pp(e.p5) + ' a ' + pp(e.p95) + '</td><td class="n num">' + nf(e.n) + '</td><td class="c">' + (e.entra ? '<span class="tag dentro">sim</span>' : '<span class="fraco">não</span>') + '</td></tr>').join('');
+}
+
+/* ── matriz classe × idade × km ── */
+const IDADES = ['0 a 3 anos', '4 a 6 anos', '7 a 10 anos', '11+ anos'];
+const KMS = ['até 40 mil', '40 a 80 mil', '80 a 120 mil', '120 mil+'];
+function matriz() {
+  const b = F.mat, FX = DADOS.faixas;
+  const acha = (c, i, k) => FX[[b, c, i, k].join('|')] ? [FX[[b, c, i, k].join('|')], 0] : FX[[b, c, i].join('|')] ? [FX[[b, c, i].join('|')], 1] : FX[[b, c].join('|')] ? [FX[[b, c].join('|')], 2] : [null, 3];
+  $('#th-mat').innerHTML = '<tr><th class="esq">Idade</th><th class="esq">Km</th>' + LETRAS.map(c => '<th class="cl">' + letra(c, 1) + ' ' + esc(CLN[c].nome) + '</th>').join('') + '</tr>';
+  $('#tb-mat').innerHTML = IDADES.map(i => KMS.map((k, j) => '<tr>' + (j ? '' : '<td class="esq" rowspan="4"><strong>' + esc(i) + '</strong></td>') + '<td class="esq">' + esc(k) + '</td>' +
+    LETRAS.map(c => { const [f, g] = acha(c, i, k); return f ? '<td class="' + (g ? 'grosso' : '') + '" title="' + (g ? 'Poucas vendas nesta célula: faixa da ' + (g === 1 ? 'classe nesta idade' : 'classe na base') + '. ' : '') + 'n = ' + nf(f.n) + '"><span class="fx num">' + nf(f.media, 1) + '%</span><span class="md num">faixa ' + nf(f.p25, 0) + '–' + nf(f.p75, 0) + '% · n ' + nf(f.n) + '</span></td>' : '<td class="fraco">—</td>'; }).join('') + '</tr>').join('')).join('');
+  $('#mat-nota').textContent = 'Deságio médio das vendas disputadas (3+ lojas) de ' + NOME_BASE[b] + ' de ' + mesBr(DADOS.faixas_desde) + ' a ' + mesBr(DADOS.faixas_ate) + ', com a faixa embaixo (metade das vendas entre os dois números). Célula com menos de 30 vendas usa a faixa da classe na mesma idade (texto mais claro; passe o mouse). É esta faixa que a seção 2 compara com o valor de cada venda e com o VMV do estoque.';
+}
+
+/* ============================================================================
+   3 · CASCATA × ÍNDICE ADITIVO
+   ========================================================================== */
+const C3 = DADOS.cascata;
+const trilha = o => {
+  if (!o.cas) return '';
+  const [cc, tot, d0, dc] = o.cas, est = o.cas[5];
+  return 'Nível 0 (sem laudo): ' + nf(d0, 1) + '%\n' + C3.etapas.map((e, j) => { const x = e.estados[est[j]]; return '+ ' + e.etapa.replace('Item: ', '') + ': ' + x.estado + ' ' + pp(x.inc); }).join('\n') +
+    '\n= deságio previsto ' + nf(dc, 1) + '% · soma do laudo ' + pp(tot) + ' · classe ' + cc;
+};
+function cascata() {
+  if (!C3) { document.querySelectorAll('.so-cascata').forEach(e => { e.hidden = true; }); return; }
+  $('#rec-tag').textContent = C3.ganha === 'aditivo' ? 'fica o aditivo' : 'fica a cascata';
+  $('#rec-lista').innerHTML = C3.rec.map(t => '<li>' + esc(t) + '</li>').join('');
+  const cp = C3.comp, a = cp.atual, c = cp.cascata, d = cp.aditivo_d || null, IC = cp.ic90 || { 'cascata-atual': cp.ic90_dif };
+  const f2 = x => x == null ? '—' : (x < 0 ? '−' : '') + nf(Math.abs(x), 2);
+  const MODS = [['atual', 'Aditivo (atual)'], ['aditivo_d', 'Aditivo + descartado'], ['cascata', 'Cascata']].filter(m => cp[m[0]]);
+  const MED = [
+    ['Erro do deságio previsto, média', 'erro_media', x => f2(x) + ' p.p.', 1],
+    ['Erro do deságio previsto, mediana', 'erro_mediana', x => f2(x) + ' p.p.', 1],
+    ['Inversões na ordem A → E', 'inversoes', x => String(x), 1],
+    ['Separação: maior classe − A', 'separacao', x => pp(x), 0],
+    ['Calibração: vendas na faixa p25–p75', 'calibracao', x => nf(x, 0) + '%', null]
+  ];
+  $('#th-cmp').innerHTML = '<tr><th class="esq">Medida</th>' + MODS.map(m => '<th class="n">' + esc(m[1]) + '</th>').join('') + '</tr>';
+  $('#tb-cmp').innerHTML = MED.map(r => '<tr><td class="esq txt">' + esc(r[0]) + '</td>' + MODS.map(m => '<td class="n num">' + esc(r[2](cp[m[0]][r[1]])) + '</td>').join('') + '</tr>').join('');
+  const nc = cp.classes_teste;
+  $('#th-sob').innerHTML = '<tr><th class="esq">Classe</th>' + MODS.map(m => '<th class="n">' + esc(m[1]) + '</th>').join('') + '</tr>';
+  $('#tb-sob').innerHTML = LETRAS.map(k => '<tr><td class="esq">' + letra(k, 1) + ' ' + esc(CLN[k].nome) + '</td>' +
+    MODS.map(m => '<td class="n num">' + (cp[m[0]].sobra[k] == null ? '—' : pp(cp[m[0]].sobra[k])) + '<span class="sub-cel">' + nf((nc[m[0]] || {})[k] || 0) + ' vendas</span></td>').join('') + '</tr>').join('');
+  const PAR = [['aditivo_d-atual', 'Aditivo + descartado − aditivo', ['aditivo + descartado', 'aditivo']], ['cascata-atual', 'Cascata − aditivo', ['cascata', 'aditivo']], ['cascata-aditivo_d', 'Cascata − aditivo + descartado', ['cascata', 'aditivo + descartado']]].filter(p => IC[p[0]]);
+  const quem = (iv, menor, nomes) => iv[0] <= 0 && iv[1] >= 0 ? 'empate' : menor == null ? 'diferem' : ((menor ? iv[1] < 0 : iv[0] > 0) ? nomes[0] : nomes[1]);
+  $('#th-dif').innerHTML = '<tr><th class="esq">Medida</th>' + PAR.map(p => '<th class="n">' + esc(p[1]) + '</th>').join('') + '</tr>';
+  $('#tb-dif').innerHTML = MED.map(r => '<tr><td class="esq txt">' + esc(r[0]) + '</td>' + PAR.map(p => { const iv = IC[p[0]][r[1]], q = quem(iv, r[3], p[2]);
+    return '<td class="n num">' + f2(iv[0]) + ' a ' + f2(iv[1]) + '<span class="sub-cel">' + (q === 'empate' ? 'empate' : '<strong>' + esc(q === 'diferem' ? 'fora do zero' : 'melhor: ' + q) + '</strong>') + '</span></td>'; }).join('') + '</tr>').join('');
+  const ED = (cp.efeitos_d || []).filter(e => e.entra);
+  const rotD = k => k.slice(2).replace('Item: ', '').replace(/^Sem (\w)/, (m, c) => c.toUpperCase()).replace(/ (acionado|não|trincado|quebrado|ruim|remarcado|para trocar|com massa|\(qualquer).*$/, '');
+  $('#th-dsc').innerHTML = '<tr><th class="esq">O laudo diz que está bom</th><th class="n">Efeito</th><th class="n">Intervalo de 90%</th><th class="n">Vendas</th></tr>';
+  $('#tb-dsc').innerHTML = ED.map(e => '<tr><td class="esq txt">' + esc(rotD(e.chave)) + '</td><td class="n num"><strong>' + pp(e.efeito) + '</strong></td><td class="n num fraco">' + pp(e.p5) + ' a ' + pp(e.p95) + '</td><td class="n num">' + nf(e.n) + '</td></tr>').join('');
+  $('#cmp-n').textContent = nf(cp.n_teste) + ' vendas · ' + mesBr(cp.meses_teste[0]) + ' a ' + mesBr(cp.meses_teste[cp.meses_teste.length - 1]);
+  $('#cmp-nota').textContent = 'Vendas disputadas dos 3 últimos meses fechados, fora do ajuste dos três modelos. Aditivo + descartado = o aditivo com o estado descartado de cada sinal e item como variável (pode baixar o deságio). Erro = |deságio real − previsto|. Deságio a mais = mediana do que sobra depois de idade, km, modelo, mês, base e vistoriadora, menos a da classe A (classe com menos de 5 vendas fica sem número). Intervalo: 500 reamostragens das vendas do teste; quando ele cruza o zero, é empate.';
+
+  $('#th-etp').innerHTML = '<tr><th class="esq">Etapa</th><th class="esq">Estado no laudo</th><th class="n">Incremento</th><th class="n">Vendas no treino</th></tr>';
+  $('#tb-etp').innerHTML = '<tr><td class="esq"><strong>0 · Nível 0</strong></td><td class="esq fraco" colspan="3">deságio pelo carro: idade, km, modelo, mês e base, vistoriadora, leitura e origem da FIPE</td></tr>' +
+    C3.etapas.map((e, i) => e.estados.map((x, j) => '<tr>' + (j ? '' : '<td class="esq txt" rowspan="' + e.estados.length + '"><strong>' + (i + 1) + ' · ' + esc(e.etapa.replace('Item: ', '')) + '</strong><span class="sub-cel">' + esc(e.grupo) + '</span></td>') +
+      '<td class="esq">' + esc(x.estado) + '</td><td class="n num"><strong>' + pp(x.inc) + '</strong></td><td class="n num">' + nf(x.n) + '</td></tr>').join('')).join('');
+  const P = C3.passos.filter(p => p.passo), pa = C3.passos.find(p => p.parou);
+  $('#etp-n').textContent = C3.etapas.length + ' de ' + C3.candidatos + ' detratores';
+  $('#etp-nota').textContent = 'Incremento = quanto o estado soma ao nível anterior (negativo: baixa o deságio esperado), com todas as vendas do treino. Ganho na validação: ' +
+    P.map(p => p.etapa.replace('Item: ', '').toLowerCase() + ' ' + nf(p.ganho, 3) + ' p.p. (' + p.janelas + ' de 4 janelas)').join('; ') +
+    (pa ? '. O próximo seria ' + pa.etapa.replace('Item: ', '').toLowerCase() + ', com ganho de ' + nf(pa.ganho, 3) + ' p.p. (' + pa.janelas + ' de 4 janelas): abaixo do corte de ' + nf(C3.ganho_min, 2) + ' p.p., e a cascata para.' : '.');
+
+  const T = {}; cp.troca.forEach(([x, y, n]) => { T[x + y] = n; });
+  $('#th-trc').innerHTML = '<tr><th class="esq">Aditivo ↓ · Cascata →</th>' + LETRAS.map(k => '<th class="cl">' + letra(k, 1) + '</th>').join('') + '<th class="n">Total</th></tr>';
+  $('#tb-trc').innerHTML = LETRAS.map(x => '<tr><td class="esq">' + letra(x, 1) + ' ' + esc(CLN[x].nome) + '</td>' + LETRAS.map(y => '<td class="num' + (x === y ? ' diag' : '') + '">' + (T[x + y] ? nf(T[x + y]) : '<span class="fraco">·</span>') + '</td>').join('') +
+    '<td class="n num">' + nf(LETRAS.reduce((t, y) => t + (T[x + y] || 0), 0)) + '</td></tr>').join('');
+  const igual = LETRAS.reduce((t, k) => t + (T[k + k] || 0), 0), desce = cp.troca.filter(r => r[1] < r[0]).reduce((t, r) => t + r[2], 0);
+  $('#trc-n').textContent = pct(igual, cp.n_teste) + ' na mesma classe';
+  const sobe = cp.troca.filter(r => r[1] > r[0]).reduce((t, r) => t + r[2], 0);
+  $('#trc-nota').textContent = 'Vendas do teste, classe do aditivo na linha e da cascata na coluna. ' + pct(desce, cp.n_teste) + ' vão para uma classe melhor na cascata e ' + pct(sobe, cp.n_teste) + ' para uma pior. A cascata olha só ' + C3.etapas.map(e => e.etapa.replace('Item: ', '').toLowerCase()).join(', ') + '; o aditivo soma dezenas de sinais pequenos.';
+
+  const NC = Object.entries(C3.nao_consta).sort((x, y) => (x[0] < y[0] ? -1 : 1) || y[1].n - x[1].n);
+  const rot = k => { const [t, v] = k.split('|'); return t === 'vist' ? v : 'Leitura por ' + (v === 'ocr' ? 'OCR' : 'PDF (texto)'); };
+  $('#th-nc').innerHTML = '<tr><th class="esq">Vistoriadora ou leitura</th><th class="n">Vendas</th><th class="n">Não consta</th><th class="n">Descartado</th></tr>';
+  $('#tb-nc').innerHTML = NC.sort((x, y) => (x[0].slice(0, 4) === y[0].slice(0, 4) ? y[1].n - x[1].n : x[0] < y[0] ? 1 : -1))
+    .map(([k, v]) => '<tr><td class="esq">' + esc(rot(k)) + '</td><td class="n num">' + nf(v.n) + '</td><td class="n num"><strong>' + nf(v.nao_consta, 0) + '%</strong></td><td class="n num">' + nf(v.descartado, 0) + '%</td></tr>').join('');
+  $('#nc-n').textContent = (C3.candidatos - 2) + ' sinais e itens';
+  $('#nc-nota').textContent = 'Média, por laudo, dos sinais e itens candidatos (sem veredito e lataria) em que o laudo não diz nada, e em que diz que a peça está boa. Laudo que só escreve o que achou (Plena Visão) quase nunca descarta; laudo por OCR perde quase todo descarte. Por isso o "não consta" depende mais da vistoriadora que do carro, e a vistoriadora fica no nível 0.';
+}
+
+/* ============================================================================
+   4 · CASCATA NA ORDEM DA TABELA × MODELOS ANTERIORES (vendas do ano)
+   ========================================================================== */
+const TB = DADOS.tabela;
+const trilhaT = o => {
+  if (!o.tab) return '';
+  const [cc, tot, d0, ds, est] = o.tab;
+  const passos = TB.etapas.map((e, j) => { const x = e.estados[+est[j]]; return [e.etapa.replace('Item: ', ''), x]; })
+    .filter(p => Math.abs(p[1].inc) >= 0.05);
+  return 'Nível 0 (sem laudo): ' + nf(d0, 1) + '%\n' + passos.map(p => '+ ' + p[0] + ': ' + p[1].estado + ' ' + pp(p[1].inc)).join('\n') +
+    (passos.length < TB.etapas.length ? '\n(' + (TB.etapas.length - passos.length) + ' etapas com menos de 0,05 p.p. omitidas)' : '') +
+    '\n= deságio sugerido ' + nf(ds, 1) + '% · soma do laudo ' + pp(tot) + ' · classe ' + cc;
+};
+const MOD_T = [['nivel0', 'Nível 0 (sem laudo)'], ['aditivo', 'Aditivo'], ['aditivo_d', 'Aditivo + descartado'], ['cascata', 'Cascata gulosa'], ['tabela', 'Cascata da tabela'], ['tabela_veredito', 'Tabela + veredito']];
+let FT = 'todas';
+function tabelaCasc() {
+  if (!TB) { document.querySelectorAll('.so-tabela').forEach(e => { e.hidden = true; }); return; }
+  const f2 = x => x == null ? '—' : (x < 0 ? '−' : '') + nf(Math.abs(x), 2);
+  $('#tab-ano').textContent = TB.ano; $('#tab-ano2').textContent = TB.ano;
+  $('#tab-tag').textContent = TB.tag;
+  $('#tab-rec').innerHTML = TB.rec.map(t => '<li>' + esc(t) + '</li>').join('');
+  const M = TB.medidas[FT], IC = TB.ic[FT];
+  const MED = [
+    ['Erro do deságio previsto, média', 'erro_media', x => f2(x) + ' p.p.', 1],
+    ['Erro do deságio previsto, mediana', 'erro_mediana', x => f2(x) + ' p.p.', 1],
+    ['Vendas com erro até 5 p.p.', 'ate5', x => nf(x, 1) + '%', 0],
+    ['Vendas com erro até 10 p.p.', 'ate10', x => nf(x, 1) + '%', 0],
+    ['Viés (real − previsto, média)', 'vies', x => f2(x) + ' p.p.', null],
+    ['Separação: classe E − A', 'separacao', x => x == null ? '—' : pp(x), 0],
+    ['Inversões na ordem A → E', 'inversoes', x => String(x), 1]
+  ];
+  const melhor = MED.reduce((o, r) => { if (r[3] == null) return o; const vs = MOD_T.filter(m => m[0] !== 'nivel0').map(m => M[m[0]][r[1]]).filter(v => v != null); o[r[1]] = r[3] ? Math.min(...vs) : Math.max(...vs); return o; }, {});
+  $('#th-tab').innerHTML = '<tr><th class="esq">Medida</th>' + MOD_T.map(m => '<th class="n">' + esc(m[1]) + '</th>').join('') + '</tr>';
+  $('#tb-tab').innerHTML = MED.map(r => '<tr><td class="esq txt">' + esc(r[0]) + '</td>' + MOD_T.map(m => { const v = M[m[0]][r[1]]; const b = m[0] !== 'nivel0' && v != null && v === melhor[r[1]];
+    return '<td class="n num' + (m[0] === 'nivel0' ? ' fraco' : '') + '">' + (b ? '<strong>' + esc(r[2](v)) + '</strong>' : esc(r[2](v))) + '</td>'; }).join('') + '</tr>').join('');
+  const NM = {}; MOD_T.forEach(m => { NM[m[0]] = m[1].toLowerCase(); });
+  const PRS = ['tabela_veredito-aditivo', 'tabela_veredito-cascata', 'tabela_veredito-aditivo_d', 'tabela-aditivo', 'cascata-aditivo'].filter(p => IC[p]);
+  $('#th-tabd').innerHTML = '<tr><th class="esq">Medida</th>' + PRS.map(p => { const [b, a] = p.split('-'); return '<th class="n">' + esc(NM[b] + ' − ' + NM[a]) + '</th>'; }).join('') + '</tr>';
+  $('#tb-tabd').innerHTML = MED.filter(r => IC[PRS[0]][r[1]]).map(r => '<tr><td class="esq txt">' + esc(r[0]) + '</td>' + PRS.map(p => { const iv = IC[p][r[1]], [b, a] = p.split('-');
+    if (!iv) return '<td class="n fraco">—</td>';
+    const emp = iv[0] <= 0 && iv[1] >= 0, ganha = r[3] ? iv[1] < 0 : iv[0] > 0;
+    return '<td class="n num">' + f2(iv[0]) + ' a ' + f2(iv[1]) + '<span class="sub-cel">' + (emp ? 'empate' : '<strong>melhor: ' + esc(ganha ? NM[b] : NM[a]) + '</strong>') + '</span></td>'; }).join('') + '</tr>').join('');
+  const t = TB.teste;
+  $('#tabe-n').textContent = TB.etapas.length + ' etapas';
+  $('#tab-nota').textContent = 'Todos os modelos foram ajustados só com as vendas disputadas até ' + mesBr(TB.ajuste_ate) + ' (' + nf(TB.ajuste_n) + ') e cobrados nas vendas de ' + mesBr(t.meses[0]) + ' a ' + mesBr(t.meses[1]) + ' com laudo lido e venda entre 20% e 120% da FIPE: ' + nf(t.n) + ' vendas, ' + nf(t.disputadas) + ' disputadas. Patamar de cada base e mês = mediana do resíduo do próprio mês, por modelo. Em negrito, o melhor de cada medida (sem o nível 0). Diferença = primeiro modelo − segundo; intervalo de 500 reamostragens; quando cruza o zero, é empate. Tabela + veredito = a mesma cascata com o veredito do laudo como primeira etapa: é dela que sai o deságio sugerido da seção 2.';
+  const CV = {}; (TB.sugerido === 'tabela_veredito' ? TB.curva_veredito : TB.curva).forEach(c => { CV[c.k] = c.erro_media; });
+  $('#th-tabe').innerHTML = '<tr><th class="esq">Etapa</th><th class="esq">Estado no laudo</th><th class="n">Incremento</th><th class="n">Vendas no treino</th><th class="n">Erro em ' + TB.ano + ' até aqui</th></tr>';
+  $('#tb-tabe').innerHTML = '<tr><td class="esq"><strong>0 · Nível 0</strong></td><td class="esq fraco" colspan="3">deságio pelo carro: idade, km, modelo, mês e base, vistoriadora, leitura e origem da FIPE</td><td class="n num">' + f2(CV[0]) + ' p.p.</td></tr>' +
+    TB.etapas.map((e, i) => e.estados.map((x, j) => '<tr>' + (j ? '' : '<td class="esq txt" rowspan="' + e.estados.length + '"><strong>' + (i + 1) + ' · ' + esc(e.etapa.replace('Item: ', '')) + '</strong><span class="sub-cel">' + (e.amplitude == null ? 'fora da tabela' : 'tabela ' + pp(e.amplitude)) + ' · ' + esc(e.grupo) + '</span></td>') +
+      '<td class="esq">' + esc(x.estado) + '</td><td class="n num"><strong>' + pp(x.inc) + '</strong></td><td class="n num">' + nf(x.n) + '</td>' +
+      (j ? '' : '<td class="n num" rowspan="' + e.estados.length + '">' + f2(CV[i + 1]) + ' p.p.</td>') + '</tr>').join('')).join('');
+  $('#tabe-n').textContent = TB.etapas.length + ' etapas';
+  $('#tabe-nota').textContent = (TB.sugerido === 'tabela_veredito' ? 'Versão com o veredito do laudo na frente (a que gera o deságio sugerido). Depois dele, ' : '') + 'ordem = amplitude "defeito − descartado, sem não consta" (mesmo modelo, idade à parte), da maior para a menor; entram os ' + TB.ordem.length + ' detratores com amplitude acima de zero no intervalo de 90% e 20+ vendas de cada lado. Ficam fora: ' + TB.fora.map(x => x.replace('Item: ', '').toLowerCase()).join(', ') + '. Incremento = média do que sobrou depois da etapa anterior, encolhida: soma ÷ (vendas + ' + TB.k + '), com todas as vendas disputadas. Nos itens, ausente e danificado somam. Erro até aqui = erro médio nas vendas de ' + TB.ano + ' com o ajuste até ' + mesBr(TB.ajuste_ate) + ', parando nesta etapa.';
+}
+$('#f-tab').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; FT = b.dataset.v; marca('#f-tab', FT); tabelaCasc(); });
+
+/* ============================================================================
+   2 · COMPARAÇÃO
+   ========================================================================== */
+function kpis(S) {
+  const venda = F.vis === 'venda', n = S.length, lido = S.filter(o => o.c !== 'S').length;
+  const cp = S.filter(o => o.pos != null), np = cp.length;
+  const ab = cp.filter(o => o.posg === 'abaixo').length, na = cp.filter(o => o.posg === 'na faixa').length, ac = cp.filter(o => o.posg === 'acima').length;
+  const K = venda ? [
+    ['Vendas', nf(n), pct(lido, n) + ' com laudo lido', [['Disputadas', nf(S.filter(o => o.lojas >= 3).length)], ['Até 2 lojas', nf(S.filter(o => o.lojas < 3).length)]]],
+    ['Venda na faixa', pct(na, np), 'entre p25 e p75 da classe', [['Comparadas', nf(np)], ['Sem FIPE ou fora do corte', nf(n - np)]]],
+    ['Venda abaixo da faixa', pct(ab, np), nf(ab) + ' vendas', [['Muito abaixo', nf(cp.filter(o => o.pos === 'muito abaixo').length)], ['Abaixo', nf(cp.filter(o => o.pos === 'abaixo').length)]]],
+    ['Venda acima da faixa', pct(ac, np), nf(ac) + ' vendas', [['Muito acima', nf(cp.filter(o => o.pos === 'muito acima').length)], ['Acima', nf(cp.filter(o => o.pos === 'acima').length)]]],
+    ['Venda − preço sugerido', rsk(soma(cp, o => o.dsug)), 'soma, contra o deságio sugerido', [['Mediana por carro', sinal(med(cp.map(o => o.dsug)))], ['Vendido', rsk(soma(cp, o => o.venda))]]]
+  ] : [
+    ['Veículos em estoque', nf(n), pct(lido, n) + ' com laudo lido', [['Com oferta', nf(S.filter(o => o.of).length)], ['Com VMV', nf(S.filter(o => o.vmv).length)]]],
+    ['VMV na faixa', pct(na, np), 'entre p25 e p75 da classe', [['Comparados', nf(np)], ['Sem FIPE ou VMV válido', nf(n - np)]]],
+    ['VMV acima da faixa', pct(ac, np), nf(ac) + ' veículos: risco de não vender', [['Muito acima', nf(cp.filter(o => o.pos === 'muito acima').length)], ['Acima', nf(cp.filter(o => o.pos === 'acima').length)]]],
+    ['VMV abaixo da faixa', pct(ab, np), nf(ab) + ' veículos', [['Muito abaixo', nf(cp.filter(o => o.pos === 'muito abaixo').length)], ['Abaixo', nf(cp.filter(o => o.pos === 'abaixo').length)]]],
+    ['Maior oferta na faixa ou acima', pct(S.filter(o => o.pos_of && o.pos_of.indexOf('abaixo') < 0).length, S.filter(o => o.pos_of).length), 'dos veículos com oferta', [['Oferta comparável', nf(S.filter(o => o.pos_of).length)], ['Oferta abaixo', nf(S.filter(o => o.pos_of && o.pos_of.indexOf('abaixo') >= 0).length)]]]
+  ];
+  $('#kpis').innerHTML = K.map(k => '<article class="cartao"><div class="cartao-topo"><span class="kpi-rot">' + esc(k[0]) + '</span></div>' +
+    '<p class="kpi-val num">' + esc(k[1]) + '</p><p class="kpi-delta neutro">' + esc(k[2]) + '</p>' +
+    '<dl class="kpi-pe">' + k[3].map(p => '<div><dt>' + esc(p[0]) + '</dt><dd class="num">' + esc(p[1]) + '</dd></div>').join('') + '</dl></article>').join('');
+}
+
+function porClasse(S) {
+  const venda = F.vis === 'venda';
+  const grupos = LETRAS.concat(['S']).map(c => [c, S.filter(o => o.c === c)]).filter(g => g[1].length);
+  $('#th-cls').innerHTML = '<tr><th class="esq">Classe</th><th class="n">Veículos</th><th class="n">Deságio sugerido, média</th>' +
+    (venda ? '<th class="n">Deságio real, mediana</th>' : '<th class="n">Deságio do VMV, mediana</th>') +
+    '<th class="n">Abaixo da faixa</th><th class="n">Na faixa</th><th class="n">Acima da faixa</th>' +
+    (venda ? '<th class="n">Venda − sugerido, mediana</th><th class="n">Venda − sugerido, soma</th>' : '<th class="n">VMV − sugerido, mediana</th><th class="n">Oferta abaixo da faixa</th>') + '</tr>';
+  $('#tb-cls').innerHTML = grupos.map(([c, g]) => {
+    const cp = g.filter(o => o.pos != null), np = cp.length;
+    const real = venda ? med(g.map(o => o.dr)) : med(g.filter(o => o.vmv && o.fipe).map(o => 100 * (1 - o.vmv / o.fipe)));
+    return '<tr><td class="esq">' + letra(c, 1) + ' ' + esc(c === 'S' ? 'Sem leitura' : CLN[c].nome) + '</td><td class="n num">' + nf(g.length) + '</td>' +
+      '<td class="n num">' + (media(g.map(o => o.sug)) == null ? '—' : '<strong>' + p1(media(g.map(o => o.sug))) + '</strong><span class="sub-cel">faixa ' + nf(med(g.map(o => o.d && o.d[1])), 0) + '–' + nf(med(g.map(o => o.d && o.d[3])), 0) + '%</span>') + '</td>' +
+      '<td class="n num"><strong>' + p1(real) + '</strong></td>' +
+      '<td class="n num">' + pct(cp.filter(o => o.posg === 'abaixo').length, np) + '</td><td class="n num">' + pct(cp.filter(o => o.posg === 'na faixa').length, np) + '</td><td class="n num">' + pct(cp.filter(o => o.posg === 'acima').length, np) + '</td>' +
+      (venda ? '<td class="n num">' + sinal(med(cp.map(o => o.dsug))) + '</td><td class="n num">' + rsk(soma(cp, o => o.dsug)) + '</td>'
+        : '<td class="n num">' + sinal(med(cp.map(o => o.dsug))) + '</td><td class="n num">' + pct(g.filter(o => o.pos_of && o.pos_of.indexOf('abaixo') >= 0).length, g.filter(o => o.pos_of).length) + '</td>') + '</tr>';
+  }).join('');
+  $('#n-cls').textContent = nf(S.length) + ' veículos';
+  $('#tit-cls').textContent = venda ? 'Vendas de ' + DADOS.ano + ' por classe' : 'Estoque por classe';
+  $('#nota-cls').textContent = venda
+    ? 'Na faixa = o valor da venda ficou entre o preço que a faixa de deságio da classe dá (FIPE × (1 − deságio)). Pela construção da faixa, nas vendas disputadas cerca de metade cai dentro e um quarto de cada lado: classe com muito mais que um quarto abaixo vendeu pior do que o laudo explica. Venda com até 2 lojas tende a ficar abaixo, porque para no VMV.'
+    : 'Compara o VMV (o mínimo que o comitente aceita) com o preço que a faixa de deságio da classe dá. VMV acima da faixa é o carro que, pelo estado do laudo, dificilmente recebe esse valor numa disputa. VMV da Dealers acima de 2× a FIPE (o 999.000 de quase todo anúncio) não é VMV de verdade e fica como sem VMV.';
+}
+
+/* ── tabela de veículos ── */
+const POR_PAG = 100;
+const tagPos = p => p == null ? '<span class="fraco">—</span>' : '<span class="tag ' + (p.indexOf('muito') === 0 ? 'muito' : p === 'na faixa' ? 'dentro' : 'fora') + '">' + esc(p) + '</span>';
+const faixaRs = o => o.pr ? rsk(o.pr[1]) + ' a ' + rsk(o.pr[3]) : '—';
+const faixaD = o => o.d ? nf(o.d[1], 0) + '–' + nf(o.d[3], 0) + '%' : '—';
+const colSug = o => o.sug == null ? '<span class="fraco">—</span>' : '<span' + (o.tab ? ' title="' + esc(trilhaT(o)) + '"' : ' title="Sem laudo lido: deságio médio da célula da faixa"') + '><strong>' + p1(o.sug) + '</strong></span><span class="sub-cel">faixa ' + faixaD(o) + '</span>';
+const sinTxt = o => o.c === 'S' ? '<span class="fraco">sem leitura</span>' : o.mot.length ? o.mot.map(m => esc(m[0]) + ' <span class="fraco">' + pp(m[1]) + '</span>').join('<br>') : '<span class="fraco">nenhum sinal que pese</span>';
+const COLS_V = {
+  venda: [
+    { k: 'b', t: 'Base', esq: 1, v: o => NOME_BASE[o.b] },
+    { k: 'fim', t: 'Venda', v: o => o.fim, f: o => dt(o.fim) },
+    { k: 'mm', t: 'Veículo', esq: 1, cl: 'txt', v: o => o.mm, h: o => esc(o.mm) + '<span class="sub-cel">id ' + o.vid + (o.ev ? ' · evento ' + o.ev : '') + '</span>' },
+    { k: 'ano', t: 'Ano', v: o => o.ano, f: o => o.ano || '—' },
+    { k: 'km', t: 'Km', v: o => o.km, f: o => nf(o.km) },
+    { k: 'sit', t: 'Laudo', esq: 1, v: o => o.sit },
+    { k: 'c', t: 'Classe', v: o => o.c === 'S' ? 'Z' : o.c, h: o => letra(o.c, 1) + (o.ix != null ? ' <span class="fraco num">' + nf(o.ix, 1) + '</span>' : '') },
+    { k: 'mot', t: 'Por que', esq: 1, cl: 'sin', v: o => o.ix, h: sinTxt },
+    { k: 'cas', t: 'Cascata', v: o => o.cas ? o.cas[1] : null, h: o => o.cas ? '<span title="' + esc(trilha(o)) + '">' + letra(o.cas[0], 1) + ' <span class="fraco num">' + pp(o.cas[1]) + '</span></span>' : '<span class="fraco">—</span>' },
+    { k: 'prev', t: 'Deságio previsto', v: o => o.cas ? o.cas[4] : null, h: o => o.cas ? 'aditivo ' + p1(o.cas[4]) + '<span class="sub-cel">cascata ' + p1(o.cas[3]) + '</span>' : '<span class="fraco">—</span>' },
+    { k: 'lojas', t: 'Lojas', v: o => o.lojas, f: o => nf(o.lojas) },
+    { k: 'fipe', t: 'FIPE', v: o => o.fipe, f: o => rs(o.fipe) },
+    { k: 'sug', t: 'Deságio sugerido', v: o => o.sug, h: colSug },
+    { k: 'psug', t: 'Preço sugerido', v: o => o.psug, h: o => o.psug == null ? '<span class="fraco">—</span>' : '<strong>' + rs(o.psug) + '</strong><span class="sub-cel">faixa ' + faixaRs(o) + '</span>' },
+    { k: 'venda', t: 'Venda', v: o => o.venda, h: o => '<strong>' + rs(o.venda) + '</strong><span class="sub-cel">deságio ' + p1(o.dr) + '</span>' },
+    { k: 'pos', t: 'Posição', v: o => ORD_POS[o.pos], h: o => tagPos(o.pos) },
+    { k: 'dsug', t: 'Venda − sugerido', v: o => o.dsug, f: o => sinal(o.dsug) }
+  ],
+  estoque: [
+    { k: 'b', t: 'Base', esq: 1, v: o => NOME_BASE[o.b] },
+    { k: 'fim', t: 'Fim da oferta', v: o => o.fim, f: o => dt(o.fim) },
+    { k: 'mm', t: 'Veículo', esq: 1, cl: 'txt', v: o => o.mm, h: o => esc(o.mm) + '<span class="sub-cel">id ' + o.vid + (o.ev ? ' · evento ' + o.ev : '') + '</span>' },
+    { k: 'ano', t: 'Ano', v: o => o.ano, f: o => o.ano || '—' },
+    { k: 'km', t: 'Km', v: o => o.km, f: o => nf(o.km) },
+    { k: 'sit', t: 'Laudo', esq: 1, v: o => o.sit },
+    { k: 'c', t: 'Classe', v: o => o.c === 'S' ? 'Z' : o.c, h: o => letra(o.c, 1) + (o.ix != null ? ' <span class="fraco num">' + nf(o.ix, 1) + '</span>' : '') },
+    { k: 'mot', t: 'Por que', esq: 1, cl: 'sin', v: o => o.ix, h: sinTxt },
+    { k: 'cas', t: 'Cascata', v: o => o.cas ? o.cas[1] : null, h: o => o.cas ? '<span title="' + esc(trilha(o)) + '">' + letra(o.cas[0], 1) + ' <span class="fraco num">' + pp(o.cas[1]) + '</span></span>' : '<span class="fraco">—</span>' },
+    { k: 'prev', t: 'Deságio previsto', v: o => o.cas ? o.cas[4] : null, h: o => o.cas ? 'aditivo ' + p1(o.cas[4]) + '<span class="sub-cel">cascata ' + p1(o.cas[3]) + '</span>' : '<span class="fraco">—</span>' },
+    { k: 'fipe', t: 'FIPE', v: o => o.fipe, f: o => rs(o.fipe) },
+    { k: 'sug', t: 'Deságio sugerido', v: o => o.sug, h: colSug },
+    { k: 'psug', t: 'Preço sugerido', v: o => o.psug, h: o => o.psug == null ? '<span class="fraco">—</span>' : '<strong>' + rs(o.psug) + '</strong><span class="sub-cel">faixa ' + faixaRs(o) + '</span>' },
+    { k: 'vmv', t: 'VMV', v: o => o.vmv, h: o => '<strong>' + rs(o.vmv) + '</strong>' + (o.vmv && o.fipe ? '<span class="sub-cel">deságio ' + p1(100 * (1 - o.vmv / o.fipe)) + '</span>' : '') },
+    { k: 'pos', t: 'VMV na faixa?', v: o => ORD_POS[o.pos], h: o => tagPos(o.pos) },
+    { k: 'of', t: 'Maior oferta', v: o => o.of, h: o => rs(o.of) + (o.of ? '<span class="sub-cel">' + nf(o.lojas) + ' loja(s)</span>' : '') },
+    { k: 'pos_of', t: 'Oferta na faixa?', v: o => ORD_POS[o.pos_of], h: o => tagPos(o.pos_of) },
+    { k: 'dsug', t: 'VMV − sugerido', v: o => o.dsug, f: o => sinal(o.dsug) }
+  ]
+};
+const ORD_POS = { 'muito abaixo': 0, 'abaixo': 1, 'na faixa': 2, 'acima': 3, 'muito acima': 4 };
+const EST = { venda: { k: 'dsug', dir: 1 }, estoque: { k: 'dsug', dir: -1 } };
+$('#th-vei').addEventListener('click', e => {
+  const b = e.target.closest('button.ord'); if (!b) return;
+  const est = EST[F.vis], c = COLS_V[F.vis].find(x => x.k === b.dataset.k);
+  if (est.k === c.k) est.dir = -est.dir; else { est.k = c.k; est.dir = c.esq ? 1 : -1; }
+  PAG = 0; render();
+});
+let LISTA = [];
+function veiculos(S) {
+  const cols = COLS_V[F.vis], est = EST[F.vis], c = cols.find(x => x.k === est.k);
+  LISTA = S.filter(o => (F.pos === 'todas' || o.posg === F.pos) && (!F.busca || o.busca.indexOf(F.busca) >= 0))
+    .map((o, i) => [o, i]).sort((a, b) => {
+      const x = c.v(a[0]), y = c.v(b[0]), vx = x == null, vy = y == null;
+      if (vx || vy) return vx === vy ? a[1] - b[1] : (vx ? 1 : -1);
+      if (x === y) return a[1] - b[1];
+      return est.dir * (typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y);
+    }).map(p => p[0]);
+  const tot = LISTA.length, pags = Math.max(1, Math.ceil(tot / POR_PAG));
+  if (PAG >= pags) PAG = pags - 1;
+  const pg = LISTA.slice(PAG * POR_PAG, (PAG + 1) * POR_PAG);
+  $('#th-vei').innerHTML = '<tr>' + cols.map(x => { const at = x.k === est.k; return '<th class="' + (x.esq ? 'esq' : 'n') + '"' + (at ? ' aria-sort="' + (est.dir > 0 ? 'ascending' : 'descending') + '"' : '') + '><button type="button" class="ord' + (at ? ' at' : '') + '" data-k="' + x.k + '">' + esc(x.t) + '<span class="seta-ord" aria-hidden="true">' + (at ? (est.dir > 0 ? '▲' : '▼') : '') + '</span></button></th>'; }).join('') + '</tr>';
+  $('#tb-vei').innerHTML = pg.length ? pg.map(o => '<tr>' + cols.map(x => '<td class="' + (x.esq ? 'esq' : 'n num') + (x.cl ? ' ' + x.cl : '') + '">' + (x.h ? x.h(o) : esc(x.f ? x.f(o) : x.v(o) == null ? '—' : x.v(o))) + '</td>').join('') + '</tr>').join('')
+    : '<tr><td colspan="' + cols.length + '" class="vazio">Nenhum veículo com estes filtros.</td></tr>';
+  $('#n-vei').textContent = nf(tot) + ' veículos';
+  $('#p-txt').textContent = tot ? nf(PAG * POR_PAG + 1) + '–' + nf(Math.min(tot, (PAG + 1) * POR_PAG)) + ' de ' + nf(tot) : '0';
+  $('#p-ant').disabled = PAG === 0; $('#p-prox').disabled = PAG >= pags - 1;
+  $('#nota-vei').textContent = (F.vis === 'venda'
+    ? 'Uma linha por venda de ' + DADOS.ano + ' (última negociação do veículo vendida, aguardando pagamento ou confirmação). '
+    : 'Uma linha por veículo com negociação ativa e oferta ainda aberta. ') +
+    'Classe com o índice ao lado (p.p. de deságio somados dos sinais do laudo); Por que = os sinais que mais pesaram; Cascata = a classe e a soma da cascata gulosa (passe o mouse para ver a trilha); Deságio previsto = o que o aditivo e a cascata gulosa preveem. Deságio sugerido = o da cascata na ordem da tabela (seção 4; passe o mouse para ver a trilha), com a faixa da classe embaixo; sem laudo lido, o deságio médio da célula. Preço sugerido = FIPE × (1 − deságio sugerido), com a faixa em R$ embaixo. Clique no título de uma coluna para ordenar; o CSV leva todas as linhas filtradas.';
+}
+$('#p-ant').addEventListener('click', () => { if (PAG > 0) { PAG--; render(); } });
+$('#p-prox').addEventListener('click', () => { PAG++; render(); });
+$('#b-csv').addEventListener('click', () => {
+  const venda = F.vis === 'venda';
+  const cab = ['base', 'tipo', 'veiculo_id', 'negociacao_id', 'evento_id', venda ? 'data_venda' : 'fim_oferta', 'veiculo', 'ano_modelo', 'km', 'laudo', 'classe', 'indice_pp', 'sinais',
+    'lojas', 'fipe', 'desagio_p25', 'desagio_mediana', 'desagio_p75', 'preco_esperado_min', 'preco_esperado_mediana', 'preco_esperado_max',
+    venda ? 'venda' : 'vmv', venda ? 'desagio_real' : 'maior_oferta', 'posicao', 'diferenca_vs_mediana',
+    'classe_cascata', 'cascata_soma_pp', 'desagio_nivel0', 'desagio_previsto_cascata', 'desagio_previsto_aditivo',
+    'desagio_sugerido', 'preco_sugerido', venda ? 'venda_menos_sugerido' : 'vmv_menos_sugerido', 'classe_cascata_tabela', 'cascata_tabela_soma_pp'];
+  const q = v => v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : '"' + String(v).replace(/"/g, '""') + '"';
+  const linhas = LISTA.map(o => [NOME_BASE[o.b], o.t, o.vid, o.neg, o.ev, o.fim, o.mm, o.ano, o.km, o.sit, o.c === 'S' ? 'sem leitura' : o.c, o.ix,
+    o.mot.map(m => m[0] + ' (' + nf(m[1], 1) + ')').join('; '), o.lojas, o.fipe, o.d && o.d[1], o.d && o.d[2], o.d && o.d[3],
+    o.pr && o.pr[1], o.pr && o.pr[2], o.pr && o.pr[3], venda ? o.venda : o.vmv, venda ? o.dr : o.of, o.pos, o.delta,
+    o.cas && o.cas[0], o.cas && o.cas[1], o.cas && o.cas[2], o.cas && o.cas[3], o.cas && o.cas[4],
+    o.sug, o.psug, o.dsug, o.tab && o.tab[0], o.tab && o.tab[1]].map(q).join(';'));
+  const blob = new Blob(['﻿' + cab.join(';') + '\n' + linhas.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'clusters-conservacao-' + F.vis + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+});
+
+function render() {
+  const S0 = filtra(true), S = filtra(false);
+  classes(S0); efeitos(); matriz();
+  $('#sec-2').textContent = '2 · ' + (F.vis === 'venda' ? 'Vendas de ' + DADOS.ano + ': valor da venda × faixa esperada' : 'Estoque: VMV e maior oferta × faixa esperada');
+  kpis(S); porClasse(S); veiculos(S);
+}
+
+/* ── método e glossário ── */
+$('#metodo-corpo').innerHTML = DADOS.metodo.map(b => '<h3>' + esc(b[0]) + '</h3><ul>' + b[1].map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>').join('');
+$('#gloss-lista').innerHTML = DADOS.glossario.map(g => '<dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + '</dd>').join('');
+$('#gloss-n').textContent = DADOS.glossario.length + ' termos';
+validacao();
+cascata();
+tabelaCasc();
+
+/* ============================================================================
+   TEMA — nasce no declarado no <html> (escuro, regra 7); a troca NÃO é gravada.
+   ========================================================================== */
+const LOGO = {
+  claro:  { extensa:"__LOGO_CLARO__",  curta:"__LOGO_CURTA_CLARO__"  },
+  escuro: { extensa:"__LOGO_ESCURO__", curta:"__LOGO_CURTA_ESCURO__" }
+};
+const ICO_TEMA = {
+  claro:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  escuro:'<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'
+};
+function aplicaTema(t) {
+  document.documentElement.dataset.tema = t;
+  $('#logo').src = LOGO[t].extensa;
+  $('#logo-curta').src = LOGO[t].curta;
+  const alvo = t === 'escuro' ? 'claro' : 'escuro';
+  const b = $('#b-tema');
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO_TEMA[alvo] + '</svg>';
+  b.setAttribute('aria-label', 'Mudar para o tema ' + alvo);
+  b.setAttribute('title', 'Tema ' + alvo);
+}
+aplicaTema(document.documentElement.dataset.tema || 'escuro');
+$('#b-tema').addEventListener('click', () => aplicaTema(document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro'));
+
+render();
+</script>
+</body>
+</html>

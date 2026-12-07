@@ -313,6 +313,19 @@ A coincidência de duas tabelas começarem no **mesmo dia** aponta migração ou
 política de retenção, não início de operação — `user_access` vai a 2022 para as
 mesmas lojas.
 
+### `vehicle_precautionary_reports`: a data é a da migração, o laudo é mais velho
+
+Medido em **2026-12-03** (Fase 0 do estudo de conservação, conexão direta): o
+laudo dos veículos vendidos **antes** da migração está na tabela, com
+`created_at` no dia da migração. Na Cars2You, as vendas disputadas de leves de
+dez/2023 a ago/2025 têm laudo em 52% a 95% dos casos, conforme o mês (quase todos criados em
+2025-08-31); na Dealers (tabela começa em **2025-09-02**), em praticamente 100%.
+Consequência: **`created_at` do laudo não diz quando o carro foi vistoriado**, e
+o histórico de laudos vai além de um ano. Laudos de vendas desde out/2025 foram
+criados antes da venda ou no mesmo mês (4.682 de 4.683 na Cars2You, 7.816 de
+7.816 na Dealers). Números em
+[`precificacao/indicadores.md`](../projetos/precificacao/indicadores.md).
+
 ### `access_logs` tem um buraco de 34 dias: 06/02 a 11/03/2026
 
 Medido em **2026-11-06** (conexão direta, `COUNT(DISTINCT DATE(created_at))`
@@ -777,3 +790,56 @@ Santander aparece como **Multifrota**. O dono é o da Dealers.
   6 = em preparação, 1 = em andamento, 3 = fechando ou em apuração (o de
   hoje), 4 = finalizado.
   Não confirmado com quem cadastra
+
+## Veículo só cadastrado (sem negociação) e estoque sem FIPE — 2026-12-03
+
+Medido para o relatório Estoque e precificação (`automations/precificacao/desagio/dados.py`), Cars2You,
+leves sem moto, com `deleted_at IS NULL`:
+
+- **Veículo sem nenhuma negociação** (`NOT EXISTS` em `advertisement_negotiations` via
+  `advertisements.vehicle_id`): ~17 mil no total, quase tudo resíduo antigo. Cadastrados nos últimos
+  180 dias: 144, e **121 deles são de loja de teste** (nome da loja do veículo, `vehicles.shop_id`,
+  com "teste" ou "tutorial"): sobram 23. Na Dealers, 5 (3 sem teste).
+- **Negociação de loja de teste**: 249 na Cars2You e 54 na Dealers entre vendas de 37 meses e estoque.
+  O filtro é o nome da loja do anúncio (`advertisements.shop_id` → `shops.name`).
+- **Estoque sem FIPE** (nem `advertisements.fipe_price` nem `vehicles.fipe_price`): 345 de 2.516
+  (13,7%), concentrados em LM Transportes (126) e Banco C6 (65). Como não há tabela de preço FIPE,
+  169 se recuperam pela mediana da FIPE do **mesmo `versions.code_fipe` e ano-modelo** em anúncios dos
+  últimos 6 meses (no mesmo código e ano a FIPE varia ~2%, razão máx/mín mediana 1,024); os outros
+  149 não têm nem código FIPE.
+
+## Cluster do Itaú (`vehicles.cluster_id`, grupos G1–G17) — 2026-12-04
+
+Engenharia reversa, sem documento do Itaú: **não é número do laudo nem faixa de preço; é uma matriz de
+conservação × idade**, com uma terceira divisão que o banco e o laudo não explicam.
+
+- **Onde mora:** `vehicles.cluster_id` → `clusters` (30 linhas: C1–C6, MT, M, Não informado, A, B,
+  G1–G17, P, Avariado, este criado em 05/02/2026). Nos veículos da loja 594 (Itaú Unibanco) desde
+  05/2025 vale G1–G17. Só leves, nenhuma moto.
+- **Eixo 1, conservação:** o campo **"Status Itaú"** do laudo da Plenaver (Ótimo, Bom, Regular 1,
+  Regular 2, Ruim, Sucata; linha abaixo de "Histórico de leilão / Status Itaú / Chassi Remarcado?").
+  Laudo de outra vistoriadora (Auto 100%, Capital) não traz o campo. O laudo **não** traz o nome do
+  grupo nem nota numérica; os 72 itens do "Estado do veículo" quase não acrescentam nada depois do Status.
+- **Eixo 2, idade** (ano do cadastro − ano-modelo): até 6 anos, 7 a 11, 12 ou mais.
+- **Eixo 3, km por ano alto:** carro de até 6 anos com mais de ~40 mil km/ano vai para G4 (Bom) ou G5
+  (Regular 1).
+- **Matriz atual (cadastro desde mar/2026):**
+
+  | Status Itaú | até 6 anos | 7 a 11 | 12+ |
+  |---|---|---|---|
+  | Ótimo | G1 | G1 / G6 | G6 |
+  | Bom | G1 (G4 se km/ano alto) | G6 | G6 |
+  | Regular 1 | G9 / G10 / G11 (G5 se km/ano alto) | G6 / G7 / G8 / G14 | G12 |
+  | Regular 2 | G11 (G15 aos 6) | G15 | G13 / G17 |
+  | Ruim | — | G17 (G15 até 8) | G17 |
+
+- **A regra mudou entre fev e mar/2026**, quando o Avariado foi criado: G3 e G16 deixam de ser usados,
+  G2 quase some, e G1, G6, G15 e G17 absorvem os grupos vizinhos. Antes, Ótimo e Bom novos se dividiam
+  em G1/G2/G3, Bom de 7+ anos ia para G7, Regular 2 de 7 a 11 anos para G14/G15, e Ruim para G16/G17.
+- **Sem explicação:** dentro de Regular 1 (G9/G10/G11 e G6/G7/G8) e de Regular 2 velho (G13/G17), nem
+  km, valor, marca, modelo, carroceria, UF, mês, nem os itens do laudo separam bem. Pode ser critério do
+  Itaú fora dos dados (lote, origem) ou laudo refeito depois da classificação.
+- **O VMV acompanha o grupo:** o VMV da 1ª negociação ÷ FIPE cai de 0,83 (G1) a 0,53 (G17), mas
+  varia ±0,08 dentro do grupo. Não é um percentual fixo por grupo.
+
+Números em `projetos/precificacao/indicadores.md`, seção "Cluster do Itaú".

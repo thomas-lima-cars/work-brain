@@ -74,6 +74,12 @@ def troca_campanha(q):
         q["sql"] = q["sql"].replace("'" + velha + "'", "'" + nova + "'")
         q["meta"][chave] = nova
     assert q["meta"]["grupos_c6"] == [69, 146], "grupos do C6 mudaram: " + str(q["meta"]["grupos_c6"])
+    # o corte por id da volta (03/12) vale so para a campanha de 01/12/2026;
+    # na de prova, de 2025, ele cortaria tudo: sai, e a volta fica so na data
+    corte = " AND al.id > %d" % q["meta"]["id_antes_da_campanha"]
+    achado = q["sql"].count(corte)
+    assert achado == (1 if q["queryName"] == "lojas" else 0), "%s: corte da volta %d vez(es)" % (q["queryName"], achado)
+    q["sql"] = q["sql"].replace(corte, "")
 
 
 if args.prova:

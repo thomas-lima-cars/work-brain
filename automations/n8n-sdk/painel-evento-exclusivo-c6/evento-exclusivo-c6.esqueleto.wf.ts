@@ -107,7 +107,7 @@ const subir = node({
   }
 });
 
-export default workflow('evento-exclusivo-c6', 'Evento exclusivo C6')
+export default workflow('evento-exclusivo-c6', 'Campanha Pós Black Friday')
   .add(rodar)
   .to(tema)
   .to(pagina)

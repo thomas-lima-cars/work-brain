@@ -10,7 +10,7 @@
 
 ## No n8n (02/12)
 
-Workflow **`Uz7RWNV8z4S97w5c`** "Evento exclusivo C6", projeto Cars2You (`yAo7DiqDfz6XfXyv`), fuso
+Workflow **`Uz7RWNV8z4S97w5c`** "Campanha Pós Black Friday" (antes "Evento exclusivo C6"), projeto Cars2You (`yAo7DiqDfz6XfXyv`), fuso
 America/Sao_Paulo. Criado com o ok do Thomas ("Criar no n8n").
 
 **Agenda (02/12, tarde):** "de hora em hora das 9h às 18h até o fim do último evento". Gatilho `0 9-18 * * *`
@@ -43,6 +43,13 @@ Rodar ──────────────────────┴→ P
   no site N8N (`Documentos Compartilhados/Evento Exclusivo C6/`). Ela deu 3 eventos, 82 veículos, 17 com oferta,
   68 lances, 115 novos e 64 reativados, sem aviso. Ainda não foi vista no SharePoint: daqui o acesso cai no
   Conditional Access.
+- **03/12:** nome trocado para "Campanha Pós Black Friday" (título, aba e workflow; endereço no SharePoint mantido),
+  versão `6c75f829`. Desde as 9h todas as rodadas caem no MCP Consultas, item 3 (lojas), com "context deadline
+  exceeded" (72418 a 72490). A volta dos reativados passou a ler só os ids de `access_logs` acima de 3943094 (o
+  último antes de 01/12): na conexão direta, lojas de 3,7 s para 1,9 s e as sete consultas em 4,5 s, com o mesmo
+  resultado linha a linha. Versão `3eb05683`, publicada, mas a rodada 72490 caiu igual: o MCP está lento para
+  outras automações também (análise de base geral e mais quatro às 8h, mesmo erro). Coletas local e de prova
+  refeitas em 03/12.
 - Mudou o painel? Rode o ciclo abaixo, depois `node _divide.js && node prova-divide.js` e `python build_wf.py`. Mande
   só os nós que mudaram, cada um num `update_workflow`, e confira com `_confere_n8n.py`. **Feche a aba do workflow no
   editor antes de enviar.**
@@ -53,11 +60,11 @@ Rodar ──────────────────────┴→ P
 |---|---|---|
 | Recorte | WL 43, "fenauto" no nome, semana corrente (congelada em 09 a 13/11) | **os eventos 24575, 24592 e 24594, pelo id** (`EVENTOS_IDS`), no WL 43, numa janela fixa de 30/11 00:00 a 08/12 00:00 que só serve de cerca. O "agora" é o de verdade |
 | Lojista novo | grupos 69 e 146, entrada desde 10/11/2026 | **mesma regra, desde 01/12/2026** (`INICIO_CAMPANHA`): cadastro de 01/12 em diante = novo; loja antiga sem compra entre 01/06 e 01/12/2026 que acessou de 01/12 em diante = reativada. Os três eventos alvejam os grupos 69 e 146 (medido em 02/12) |
-| Topo | C6 Auto · "Mega evento Fenauto" · logo da Fenauto | C6 Auto · **"Evento exclusivo C6"** · **Cars2You** (a extensa, `design/marca/cars2you/logo-cars2you-preto.svg`, inline, 22 px; 13 px no telefone). A cor é a tinta do C6 (`#242424` no claro, branco no escuro), não o `#3A4552` da marca: as duas logos ficam da mesma cor. O monograma C6 ocupou esse lugar por algumas horas em 02/12 e saiu a pedido |
+| Topo | C6 Auto · "Mega evento Fenauto" · logo da Fenauto | C6 Auto · **"Campanha Pós Black Friday"** (até 03/12, "Evento exclusivo C6") · **Cars2You** (a extensa, `design/marca/cars2you/logo-cars2you-preto.svg`, inline, 22 px; 13 px no telefone). A cor é a tinta do C6 (`#242424` no claro, branco no escuro), não o `#3A4552` da marca: as duas logos ficam da mesma cor. O monograma C6 ocupou esse lugar por algumas horas em 02/12 e saiu a pedido |
 | Subtítulo | "C6 · N eventos da Fenauto na semana de …" | "C6 Auto · N eventos exclusivos · período" |
 | Glossário e rodapé | "com Fenauto no nome, aberto na semana" | os eventos escolhidos, pelo número |
 | Aviso novo | — | um id da lista que não volta do banco (apagado, fora do 43 ou fora da janela) aparece em Pontos de atenção |
-| Aba do navegador | Eventos Fenauto C6 | Evento exclusivo C6 |
+| Aba do navegador | Eventos Fenauto C6 | Campanha Pós Black Friday |
 | CSV | `novos-lojistas-fenauto-c6-*.csv` | `novos-lojistas-evento-exclusivo-c6-*.csv` |
 | SharePoint | `Eventos Fenauto C6/eventos-fenauto-c6.html` | `Evento Exclusivo C6/evento-exclusivo-c6.html` (site N8N) |
 

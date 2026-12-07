@@ -35,8 +35,17 @@ SharePoint** (PUT no Graph do site N8N) → **Resposta**.
 | chave | arquivo na pasta Estudos | quem envia |
 |---|---|---|
 | `republicacoes-dealers` | `estudo-republicacoes-dealers.html` | `automations/estudo-republicacoes-dealers/roda-semanal.ps1`, tarefa do Windows toda segunda 0h |
+| `estoque-precificacao` | `estoque-precificacao.html` | `automations/precificacao/desagio/roda-diaria.ps1`, tarefa do Windows todo dia 7h. Chave no n8n desde 04/12/2026 (versão `630794de`, ok do Thomas) |
 
 Estudo novo: acrescentar a chave em `ESTUDOS` (no n8n e no `.wf.ts`), com ok do Thomas.
+
+## Token do SharePoint vencido (04/12)
+
+O 1º envio do `estoque-precificacao` (execução 72607) voltou **500**: o Conferir Arquivo passou, mas o
+Subir no SharePoint levou `401 expiredToken` (token da credencial "Microsoft SharePoint Conta
+PowerBI/Automações" vencido). O reenvio, segundos depois, gravou: a recusa faz o n8n renovar o token.
+Por isso quem envia tenta 2 vezes, com 30 s entre elas (`roda-diaria.ps1`). Quem roda fora do horário
+dos painéis (antes das 9h) é quem mais encontra o token vencido.
 
 ## Provas (23/11)
 

@@ -1710,12 +1710,12 @@ const dadosJs = JSON.stringify(DADOS).split('<').join(String.fromCharCode(92) + 
    design/regras-de-layout.md). O botão troca para o claro; não é gravado */
 const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-  '<title>Evento exclusivo C6</title><style>' + CSS_TEMA + CSS_PAINEL + '</style></head><body>' +
+  '<title>Campanha Pós Black Friday</title><style>' + CSS_TEMA + CSS_PAINEL + '</style></head><body>' +
   '<header class="topo"><div class="topo-in">' +
   /* o C6 Auto à esquerda, o título e o subtítulo no centro, a Cars2You à
      direita (09/11; a Cars2You no lugar da Fenauto em 02/12) */
   '<span class="marca logo-c6" id="logo-c6">' + LOGO_C6 + '</span>' +
-  '<div class="topo-tit"><h1>Evento exclusivo C6</h1><p class="sub" id="sub"></p></div>' +
+  '<div class="topo-tit"><h1>Campanha Pós Black Friday</h1><p class="sub" id="sub"></p></div>' +
   '<span class="marca logo-c2y" id="logo-c2y">' + LOGO_C2Y + '</span>' +
   '</div></header>' +
   /* os botões numa linha logo abaixo do cabeçalho (09/11) */

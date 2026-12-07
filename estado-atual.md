@@ -1,7 +1,22 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-02 (tarde; salvo em 03/12).
+> **Última atualização:** 2026-12-07 (tarde; sessão de 03 a 07/12).
+> - **Relatório Estoque e precificação no ar desde 04/12** (`automations/precificacao/desagio/`): o modelo de
+>   deságio do zero, estoque publicado, futuro e só cadastrado com valor sugerido, faixa e cluster de conservação,
+>   e avaliação nos últimos 6 meses (73,0% a ±10% nas disputadas). O PC monta e o n8n (Receber Estudos, chave
+>   `estoque-precificacao`, versão `630794de`) grava em `Estudos/estoque-precificacao.html`. **07/12:** a tarefa
+>   perdeu 05 a 07/12 (reinício sem logon). Agora roda às 7h **e no logon**, por `conhost --headless`, e acha o
+>   `pdftotext` fora do PATH. Última gravação 07/12 12h32, **com 901 carros sem laudo lido** (os laudos novos
+>   falharam antes da correção). 🔴 **Conferir a rodada de 08/12** no `rodadas.log`.
+> - **Cluster do Itaú (G1–G17) decifrado em parte (04/12):** Status Itaú do laudo da Plenaver × idade × km/ano
+>   alto, com regra trocada entre fev e mar/26, 69% de acerto. Status Itaú no modelo de deságio **não melhora**
+>   (07/12). `dominios.md` e `indicadores.md`, seção "Cluster do Itaú".
+> - **Estudo de conservação (03/12):** cascata, clusters, contra o modelo G (`automations/precificacao/conservacao/`).
+> - **Campanha Pós Black Friday (03/12):** o Evento exclusivo C6 trocou de nome (versão `3eb05683`); as rodadas de 03/12
+>   caíram por lentidão do MCP.
+>
+> Em 02/12:
 > - **Evento exclusivo C6, painel novo no ar (02/12):** cópia do Eventos Fenauto C6 com os eventos **24575, 24592 e
 >   24594** (WL 43), loja nova desde **01/12** (grupos 69 e 146), logo da Cars2You no lugar da Fenauto. Workflow
 >   **`Uz7RWNV8z4S97w5c`** publicado (versão `32692bfe`), **de hora em hora 9h-18h só até 07/12 16:00** (depois para
@@ -221,6 +236,9 @@
 - **bradesco** — _(estado a preencher)_
 
 ## ⚙️ Rodando em produção (sem demanda ativa minha)
+- **Estoque e precificação** — tarefa do Windows no PC (7h e no logon, precisa de VPN) → Receber Estudos →
+  `Estudos/estoque-precificacao.html`. **Sem alerta**: falha só no `desagio/dados/rodadas.log`. O 1º envio costuma
+  voltar 500 (token do SharePoint vencido) e o 2º grava. Desde 04/12.
 - **Análise de Base de Clientes, C6 Lojista** (`f6Bw2iiuaWECy9Uz`) — diário 8h, e-mail (13) +
   WhatsApp (2). Código em `automations/n8n-sdk/analise-base-c6-lojista/` desde 04/11, conferido
   com `extrai_do_n8n.py --confere` (versão `df75b54b…`, coorte em faixas). Falhou 17–19/10
@@ -292,6 +310,10 @@
   **Canal único de alerta de falha dos crons.**
 
 ## 📌 Cobranças minhas (preciso agir)
+- 🔴 **08/12: conferir a rodada do Estoque e precificação** (laudos novos lidos, "sem laudo lido" de volta a ~200).
+- 🔵 **Relatório Estoque e precificação:** responder se as tabelas dos 26 sinais / 26 itens entram no relatório.
+- 🔵 **Cluster do Itaú:** confirmar com o Itaú o que separa G9/G10/G11, G6/G7/G8 e G13/G17; e o viés do modelo nos
+  carros do Itaú em Regular 2 e Ruim (+8 e +11%).
 - [ ] 🔴 **Terça 08/12: despublicar o Evento exclusivo C6** (`Uz7RWNV8z4S97w5c`) — depois de 07/12 16h ele só dispara à toa
 - [ ] Perguntar à operação se o evento **24207 "Evento Exclusivo C6 Auto – Dezembro"** vai ser usado (criado 19/10, vazio)
 - [ ] **Segunda 30/11:** conferir a 1ª rodada semanal do Estudo de Republicações (`rodadas.log` e a data

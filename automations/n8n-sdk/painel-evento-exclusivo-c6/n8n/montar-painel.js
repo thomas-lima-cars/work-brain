@@ -1308,10 +1308,10 @@ const filtro = (id, rotulo) => '<div class="fg"><label for="' + id + '" id="' + 
 const dadosJs = JSON.stringify(DADOS).split('<').join(String.fromCharCode(92) + 'u003c');
 const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-  '<title>Evento exclusivo C6</title><style>' + CSS_TEMA + CSS_PAINEL + '</style></head><body>' +
+  '<title>Campanha Pós Black Friday</title><style>' + CSS_TEMA + CSS_PAINEL + '</style></head><body>' +
   '<header class="topo"><div class="topo-in">' +
   '<span class="marca logo-c6" id="logo-c6">' + LOGO_C6 + '</span>' +
-  '<div class="topo-tit"><h1>Evento exclusivo C6</h1><p class="sub" id="sub"></p></div>' +
+  '<div class="topo-tit"><h1>Campanha Pós Black Friday</h1><p class="sub" id="sub"></p></div>' +
   '<span class="marca logo-c2y" id="logo-c2y">' + LOGO_C2Y + '</span>' +
   '</div></header>' +
   '<div class="sob-topo topo-acoes">' +

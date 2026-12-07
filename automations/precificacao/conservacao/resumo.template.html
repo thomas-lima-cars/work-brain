@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clusters de Conservação · resumo</title>
+<!--
+  ============================================================================
+  CLUSTERS DE CONSERVAÇÃO · RESUMO — gerado. NÃO EDITE o arquivo de saída.
+  Edite resumo.template.html e rode:   node monta-resumo.js
+  Entra: este molde + dados/clusters.json + dados/cascata-tabela.json
+         + design/tokens/tema.css + design/marca/cars2you/*.svg
+  Autossuficiente: CSS embutido, logos em data URI, zero rede (regra 9).
+  ============================================================================
+-->
+<style>/*__CSS__*/
+
+/* ── só o que esta página tem a mais que o molde. Nenhuma cor solta: tudo é token. ── */
+:root{ --cl-A:var(--positivo); --cl-B:color-mix(in srgb, var(--positivo) 50%, var(--atencao));
+       --cl-C:var(--atencao); --cl-D:color-mix(in srgb, var(--atencao) 45%, var(--negativo));
+       --cl-E:var(--negativo) }
+.secao{ margin:6px 2px -4px; font-size:12.5px; font-weight:650; letter-spacing:.06em;
+        text-transform:uppercase; color:var(--texto-2) }
+.filtros-linha{ display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; font-size:12.5px; color:var(--texto-2) }
+.filtros-linha .fg{ display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.seg{ display:inline-flex; flex-wrap:wrap; border:1px solid var(--borda-forte); border-radius:var(--r-p); overflow:hidden }
+.seg button{ font:inherit; font-size:12px; padding:5px 10px; cursor:pointer; color:var(--texto-2); background:transparent; border:0 }
+.seg button[aria-pressed=true]{ background:var(--acento); color:var(--superficie); font-weight:650 }
+.g5c{ display:grid; gap:var(--gap); grid-template-columns:repeat(5,minmax(0,1fr)) }
+@media(max-width:1400px){ .g5c{ grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media(max-width:1000px){ .g5c{ grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:620px){ .g5c{ grid-template-columns:1fr } }
+.g5c > .cartao{ min-width:0 }
+.g4.g5{ grid-template-columns:repeat(5,minmax(0,1fr)) }
+@media(max-width:1300px){ .g4.g5{ grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media(max-width:900px){ .g4.g5{ grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:620px){ .g4.g5{ grid-template-columns:1fr } }
+.letra{ width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-weight:750; font-size:15px;
+        color:var(--superficie); flex:none }
+.cl-A{ background:var(--cl-A) } .cl-B{ background:var(--cl-B) } .cl-C{ background:var(--cl-C) }
+.cl-D{ background:var(--cl-D) } .cl-E{ background:var(--cl-E) }
+.mini{ width:20px; height:20px; font-size:11px; display:inline-grid; vertical-align:middle }
+.clc h2{ font-size:14.5px }
+.clc .regra{ margin:0 0 10px; font-size:12px; color:var(--texto-2) }
+.clc .valor{ margin:0 0 2px; font-size:22px; font-weight:700; letter-spacing:-.01em }
+.clc .valor-pe{ margin:0 0 10px; font-size:12px; color:var(--texto-2) }
+.clc .porque-txt{ margin:0 0 8px; font-size:12.5px; color:var(--texto-2); line-height:1.45 }
+.clc .sinais{ margin:0; padding:0; list-style:none; display:grid; gap:4px; font-size:12px }
+.clc .sinais li{ display:flex; justify-content:space-between; gap:8px }
+.clc .sinais .pp{ font-weight:650; white-space:nowrap }
+.nota{ margin:8px 0 0; font-size:12px; color:var(--texto-2); line-height:1.45 }
+.leg{ display:flex; flex-wrap:wrap; gap:4px 16px; margin:0 0 10px; font-size:12px; color:var(--texto-2) }
+.leg span::before{ content:""; display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:-1px }
+.leg .l-den::before{ background:var(--acento-cheio) }
+.leg .l-for::before{ background:var(--texto-3) }
+.leg .l-fx::before{ border-radius:2px; width:14px; background:color-mix(in srgb, var(--acento-cheio) 18%, transparent); border:1px dashed var(--texto-3) }
+.disp-caixa{ position:relative; width:100% }
+.disp-caixa canvas{ display:block; width:100% }
+#disp-mira{ position:absolute; left:0; top:0; pointer-events:none }
+td.esq, th.esq{ text-align:left }
+td.n, th.n{ text-align:right; white-space:nowrap }
+.tb-d th, .tb-d td{ padding:6px 7px; font-size:12px; vertical-align:middle }
+.tb-d thead th{ white-space:normal; vertical-align:bottom; line-height:1.25 }
+.tb-d .sub-cel{ display:block; font-size:11px; color:var(--texto-3) }
+.tb-d tr.at td{ background:var(--superficie-2); font-weight:650 }
+.g2e{ display:grid; gap:var(--gap); grid-template-columns:3fr 2fr }
+.g2e > .cartao{ min-width:0 }
+@media(max-width:1100px){ .g2e{ grid-template-columns:1fr } }
+.dica{ position:fixed; z-index:50; pointer-events:none; width:max-content; max-width:min(420px,94vw);
+       background:var(--superficie); color:var(--texto); border:1px solid var(--borda-forte); border-radius:var(--r-p);
+       box-shadow:0 8px 24px rgba(0,0,0,.25); padding:8px 10px; font-size:12px; line-height:1.45 }
+.dica[hidden]{ display:none }
+.dica .t{ font-weight:650; margin-bottom:2px }
+.dica .f{ color:var(--texto-2) }
+.fraco{ color:var(--texto-3) }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-in">
+    <span class="marca">
+      <img class="logo logo-extensa" id="logo" src="" alt="Cars2You">
+      <img class="logo logo-curta" id="logo-curta" src="" alt="Cars2You">
+    </span>
+    <div class="topo-tit">
+      <h1>Clusters de Conservação · resumo</h1>
+      <p class="sub" id="sub">—</p>
+    </div>
+    <div class="topo-acoes">
+      <button class="ctrl so-icone" id="b-tema" type="button" aria-label="Mudar o tema"></button>
+    </div>
+  </div>
+</header>
+
+<main class="area">
+
+  <div class="filtros-linha" role="group" aria-label="Filtros">
+    <span class="fg">Modelo
+      <span class="seg" id="f-mod" role="group" aria-label="Modelo do valor sugerido"></span>
+    </span>
+    <span class="fg">Base
+      <span class="seg" id="f-base" role="group" aria-label="Base">
+        <button type="button" data-v="todas" aria-pressed="true">Todas</button>
+        <button type="button" data-v="0" aria-pressed="false">Cars2You</button>
+        <button type="button" data-v="1" aria-pressed="false">Dealers</button>
+      </span>
+    </span>
+    <span class="fg">Disputa
+      <span class="seg" id="f-disp" role="group" aria-label="Disputa">
+        <button type="button" data-v="todas" aria-pressed="true">Todas</button>
+        <button type="button" data-v="sim" aria-pressed="false">3+ lojas</button>
+        <button type="button" data-v="nao" aria-pressed="false">Até 2 lojas</button>
+      </span>
+    </span>
+    <span class="fg">Classe
+      <span class="seg" id="f-cls" role="group" aria-label="Classe">
+        <button type="button" data-v="todas" aria-pressed="true">Todas</button>
+        <button type="button" data-v="A" aria-pressed="false">A</button>
+        <button type="button" data-v="B" aria-pressed="false">B</button>
+        <button type="button" data-v="C" aria-pressed="false">C</button>
+        <button type="button" data-v="D" aria-pressed="false">D</button>
+        <button type="button" data-v="E" aria-pressed="false">E</button>
+      </span>
+    </span>
+  </div>
+
+  <p class="secao">1 · Os clusters</p>
+  <section class="g5c" id="classes" aria-label="Classes de conservação"></section>
+
+  <p class="secao">2 · Valor sugerido × valor da venda, <span id="ano">—</span></p>
+  <section class="g4 g5" id="kpis" aria-label="Indicadores"></section>
+
+  <div class="g2e">
+    <article class="cartao">
+      <div class="cartao-topo">
+        <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="7" cy="16" r="1.6"/><circle cx="12" cy="11" r="1.6"/><circle cx="17" cy="7" r="1.6"/><circle cx="15" cy="14" r="1.6"/><path d="M4 20L20 4"/></svg></span>
+        <h2>Sugerido × venda, carro a carro</h2>
+        <span class="dir"><span class="tag" id="disp-n">—</span></span>
+      </div>
+      <div class="leg" id="disp-leg"></div>
+      <div class="disp-caixa" id="disp-caixa">
+        <canvas id="disp" role="img" aria-label="Dispersão do valor sugerido contra o valor da venda"></canvas>
+        <canvas id="disp-mira" aria-hidden="true"></canvas>
+      </div>
+      <p class="nota" id="disp-nota">—</p>
+    </article>
+    <article class="cartao">
+      <div class="cartao-topo">
+        <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
+        <h2>Os modelos nesta visão</h2>
+        <span class="dir"><span class="tag" id="mod-n">—</span></span>
+      </div>
+      <div class="rolo"><table class="tb-d"><thead id="th-mod"></thead><tbody id="tb-mod"></tbody></table></div>
+      <p class="nota" id="mod-nota">—</p>
+    </article>
+  </div>
+
+  <article class="cartao">
+    <div class="cartao-topo">
+      <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg></span>
+      <h2>Por classe</h2>
+      <span class="dir"><span class="tag" id="cls-n">—</span></span>
+    </div>
+    <div class="rolo"><table class="tb-d"><thead id="th-cls"></thead><tbody id="tb-cls"></tbody></table></div>
+    <p class="nota" id="cls-nota">—</p>
+  </article>
+
+  <p class="rodape" id="rodape">—</p>
+
+</main>
+<div class="dica" id="dica" hidden></div>
+
+<script>
+const DADOS = /*__DADOS__*/{};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf = (n, d) => n == null ? '—' : Number(n).toLocaleString('pt-BR', {minimumFractionDigits:d||0, maximumFractionDigits:d||0});
+const pct = (a, b, d) => b ? nf(100 * a / b, d || 0) + '%' : '—';
+const p1 = x => x == null ? '—' : nf(x, 1) + '%';
+const pp = x => x == null ? '—' : (x >= 0.05 ? '+' : x <= -0.05 ? '−' : '') + nf(Math.abs(x), 1) + ' p.p.';
+const rs = x => x == null ? '—' : 'R$ ' + nf(x);
+const rsk = x => x == null ? '—' : (x < 0 ? '−' : '') + (Math.abs(x) >= 1e6 ? 'R$ ' + nf(Math.abs(x) / 1e6, 1) + ' mi' : Math.abs(x) >= 1e3 ? 'R$ ' + nf(Math.abs(x) / 1e3, 0) + ' mil' : 'R$ ' + nf(Math.abs(x)));
+const sinalPct = x => x == null ? '—' : (x > 0.05 ? '+' : x < -0.05 ? '−' : '') + nf(Math.abs(x), 1) + '%';
+const dt = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4) : '—';
+const med = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); if (!v.length) return null; const k = v.length >> 1; return v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2; };
+const LETRAS = ['A', 'B', 'C', 'D', 'E'];
+const CL = DADOS.classes, CLN = {}; CL.forEach(c => { CLN[c.classe] = c; });
+const letra = (c, mini) => '<span class="letra ' + (mini ? 'mini ' : '') + 'cl-' + c + '" title="' + esc(CLN[c] ? CLN[c].nome : c) + '">' + c + '</span>';
+const MODS = DADOS.modelos, MI = {}; MODS.forEach((m, i) => { MI[m[0]] = i; });
+const FAIXA = DADOS.faixa;   // 0,10 = ±10%
+
+/* ── desempacota: [base, lojas, classe, fipe, venda, veiculo, data, deságio previsto por modelo...] ── */
+const V = DADOS.v.map(l => {
+  const o = { b: l[0], lojas: l[1], c: l[2], fipe: l[3], venda: l[4], mm: l[5], fim: l[6], d: l.slice(7) };
+  o.sug = o.d.map(d => Math.round(o.fipe * (1 - d / 100)));   // valor sugerido por modelo
+  return o;
+});
+$('#sub').textContent = DADOS.sub;
+$('#ano').textContent = DADOS.ano;
+$('#rodape').innerHTML = 'Atualizado em ' + esc(DADOS.gerado_br) + ' · ' + esc(DADOS.rodape);
+
+/* ── filtros ── */
+const F = { mod: DADOS.padrao, base: 'todas', disp: 'todas', cls: 'todas' };
+$('#f-mod').innerHTML = MODS.map(m => '<button type="button" data-v="' + m[0] + '" aria-pressed="' + (m[0] === F.mod) + '">' + esc(m[1]) + '</button>').join('');
+function liga(id, chave) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    F[chave] = b.dataset.v;
+    $(id).querySelectorAll('button[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    render();
+  });
+}
+liga('#f-mod', 'mod'); liga('#f-base', 'base'); liga('#f-disp', 'disp'); liga('#f-cls', 'cls');
+const filtra = semCls => V.filter(o => (F.base === 'todas' || String(o.b) === F.base) &&
+  (F.disp === 'todas' || (F.disp === 'sim' ? o.lojas >= 3 : o.lojas < 3)) && (semCls || F.cls === 'todas' || o.c === F.cls));
+
+/* razão venda ÷ sugerido − 1, em %; dentro = |razão| ≤ 10% */
+const desvio = (o, m) => 100 * (o.venda / o.sug[m] - 1);
+function medidas(S, m) {
+  const dv = S.map(o => desvio(o, m));
+  const den = dv.filter(x => Math.abs(x) <= 100 * FAIXA).length, ac = dv.filter(x => x > 100 * FAIXA).length;
+  return { n: S.length, den, ac, ab: S.length - den - ac, erro: med(dv.map(Math.abs)), desvio: med(dv),
+           mAc: med(dv.filter(x => x > 100 * FAIXA)), mAb: med(dv.filter(x => x < -100 * FAIXA)),
+           sug: S.reduce((t, o) => t + o.sug[m], 0), venda: S.reduce((t, o) => t + o.venda, 0) };
+}
+
+/* ============================================================================
+   1 · CLUSTERS
+   ========================================================================== */
+function classes(S0) {
+  $('#classes').innerHTML = CL.map(c => {
+    const faixa = c.ate == null ? 'índice de ' + nf(c.de, 0) + ' p.p. ou mais' : c.de === 0 ? 'índice abaixo de ' + nf(c.ate, 0) + ' p.p.' : 'índice de ' + nf(c.de, 0) + ' a ' + nf(c.ate, 0) + ' p.p.';
+    const g = S0.filter(o => o.c === c.classe), m = MI[F.mod], r = g.length ? medidas(g, m) : null;
+    return '<article class="cartao clc"><div class="cartao-topo">' + letra(c.classe) + '<h2>' + esc(c.nome) + '</h2>' +
+      '<span class="dir"><span class="tag" title="Vendas desta classe na visão atual">' + nf(g.length) + ' vendas</span></span></div>' +
+      '<p class="regra">' + esc(faixa) + ' · ' + nf(c.pct, 0) + '% das vendas do treino</p>' +
+      '<p class="valor num">' + p1(c.media) + '</p>' +
+      '<p class="valor-pe">deságio médio das vendas disputadas · faixa ' + nf(c.d[0], 0) + '% a ' + nf(c.d[2], 0) + '%</p>' +
+      '<p class="porque-txt">' + esc(c.porque) + '</p>' +
+      '<ul class="sinais">' + c.sinais.map(s => '<li><span>' + esc(s[0]) + '</span><span class="pp num">' + pp(s[1]) + '</span></li>').join('') + '</ul>' +
+      (r ? '<p class="nota">Venda dentro de ±' + nf(100 * FAIXA, 0) + '% do sugerido: <strong>' + pct(r.den, r.n) + '</strong> · venda ÷ sugerido ' + nf(r.venda / r.sug, 2) + '</p>' : '') +
+      '</article>';
+  }).join('');
+}
+
+/* ============================================================================
+   2 · SUGERIDO × VENDA
+   ========================================================================== */
+function kpis(S) {
+  const m = MI[F.mod], r = medidas(S, m), lim = nf(100 * FAIXA, 0) + '%';
+  const K = [
+    ['Vendas comparadas', nf(r.n), MODS[m][1], [['Disputadas', nf(S.filter(o => o.lojas >= 3).length)], ['Até 2 lojas', nf(S.filter(o => o.lojas < 3).length)]]],
+    ['Venda dentro de ±' + lim, pct(r.den, r.n, 1), nf(r.den) + ' vendas', [['Erro mediano', p1(r.erro)], ['Desvio mediano', sinalPct(r.desvio)]]],
+    ['Venda acima de +' + lim, pct(r.ac, r.n, 1), nf(r.ac) + ' vendas acima do sugerido', [['Quanto acima, mediana', sinalPct(r.mAc)]]],
+    ['Venda abaixo de −' + lim, pct(r.ab, r.n, 1), nf(r.ab) + ' vendas abaixo do sugerido', [['Quanto abaixo, mediana', sinalPct(r.mAb)]]],
+    ['Vendido ÷ sugerido', nf(r.venda / r.sug, 3), 'soma das vendas ÷ soma do sugerido', [['Sugerido', rsk(r.sug)], ['Vendido', rsk(r.venda)]]]
+  ];
+  $('#kpis').innerHTML = K.map(k => '<article class="cartao"><div class="cartao-topo"><span class="kpi-rot">' + esc(k[0]) + '</span></div>' +
+    '<p class="kpi-val num">' + esc(k[1]) + '</p><p class="kpi-delta neutro">' + esc(k[2]) + '</p>' +
+    '<dl class="kpi-pe">' + k[3].filter(p => p[0] || p[1]).map(p => '<div><dt>' + esc(p[0]) + '</dt><dd class="num">' + esc(p[1]) + '</dd></div>').join('') + '</dl></article>').join('');
+}
+
+function tabModelos(S) {
+  const R = MODS.map((x, i) => [x, medidas(S, i)]);
+  const best = Math.max(...R.filter(r => r[0][0] !== 'nivel0').map(r => r[1].den / r[1].n));
+  $('#th-mod').innerHTML = '<tr><th class="esq">Modelo</th><th class="n">Dentro de ±' + nf(100 * FAIXA, 0) + '%</th><th class="n">Erro mediano</th><th class="n">Acima</th><th class="n">Abaixo</th></tr>';
+  $('#tb-mod').innerHTML = R.map(([x, r]) => '<tr' + (x[0] === F.mod ? ' class="at"' : '') + '><td class="esq">' + esc(x[1]) + '</td>' +
+    '<td class="n num">' + (x[0] !== 'nivel0' && r.den / r.n === best ? '<strong>' + pct(r.den, r.n, 1) + '</strong>' : pct(r.den, r.n, 1)) + '</td>' +
+    '<td class="n num">' + p1(r.erro) + '</td><td class="n num">' + pct(r.ac, r.n, 1) + '</td><td class="n num">' + pct(r.ab, r.n, 1) + '</td></tr>').join('');
+  $('#mod-n').textContent = nf(S.length) + ' vendas';
+  $('#mod-nota').textContent = 'Mesmas vendas, valor sugerido de cada modelo. Erro = |venda ÷ sugerido − 1|. Em negrito, o modelo com mais vendas dentro da faixa (sem contar o nível 0, que não lê o laudo). A linha marcada é a do gráfico.';
+}
+
+function porClasse(S) {
+  const m = MI[F.mod];
+  $('#th-cls').innerHTML = '<tr><th class="esq">Classe</th><th class="n">Vendas</th><th class="n">Deságio sugerido, média</th><th class="n">Deságio real, média</th>' +
+    '<th class="n">Sugerido, soma</th><th class="n">Vendido, soma</th><th class="n">Vendido ÷ sugerido</th><th class="n">Dentro de ±' + nf(100 * FAIXA, 0) + '%</th><th class="n">Acima</th><th class="n">Abaixo</th><th class="n">Erro mediano</th></tr>';
+  const G = LETRAS.map(c => [c, S.filter(o => o.c === c)]).filter(g => g[1].length).concat([['Total', S]]);
+  $('#tb-cls').innerHTML = G.map(([c, g]) => { const r = medidas(g, m);
+    const ds = g.reduce((t, o) => t + o.d[m], 0) / g.length, dr = g.reduce((t, o) => t + 100 * (1 - o.venda / o.fipe), 0) / g.length;
+    return '<tr' + (c === 'Total' ? ' class="at"' : '') + '><td class="esq">' + (c === 'Total' ? 'Total' : letra(c, 1) + ' ' + esc(CLN[c].nome)) + '</td><td class="n num">' + nf(r.n) + '</td>' +
+      '<td class="n num">' + p1(ds) + '</td><td class="n num">' + p1(dr) + '</td>' +
+      '<td class="n num">' + rsk(r.sug) + '</td><td class="n num">' + rsk(r.venda) + '</td><td class="n num"><strong>' + nf(r.venda / r.sug, 3) + '</strong></td>' +
+      '<td class="n num">' + pct(r.den, r.n, 1) + '</td><td class="n num">' + pct(r.ac, r.n, 1) + '</td><td class="n num">' + pct(r.ab, r.n, 1) + '</td><td class="n num">' + p1(r.erro) + '</td></tr>'; }).join('');
+  $('#cls-n').textContent = MODS[m][1];
+  $('#cls-nota').textContent = 'Classe pelo índice aditivo (seção 1). Deságio sugerido = o que o modelo escolhido previa; real = o da venda. Vendido ÷ sugerido acima de 1 = a classe vendeu, no total, mais caro do que o modelo sugeria.';
+}
+
+/* ── dispersão: x = sugerido, y = venda, escala log nos dois eixos, faixa de ±10% ── */
+const TICKS = [5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6, 5e6];
+const rotR = v => v >= 1e6 ? nf(v / 1e6, 0) + ' mi' : nf(v / 1e3, 0) + ' mil';
+let PTS = [], GRADE = null, GEO = null;
+function cor(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+function dispersao(S) {
+  const m = MI[F.mod], cx = $('#disp-caixa'), W = cx.clientWidth, H = Math.round(Math.max(300, Math.min(520, W * 0.72)));
+  const dpr = window.devicePixelRatio || 1, cv = $('#disp'), mira = $('#disp-mira');
+  [cv, mira].forEach(c => { c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; });
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const M = { l: 58, r: 12, t: 10, b: 38 }, pw = W - M.l - M.r, ph = H - M.t - M.b;
+  const [lo, hi] = DADOS.dominio, L0 = Math.log(lo), L1 = Math.log(hi);
+  const sx = v => M.l + pw * (Math.log(v) - L0) / (L1 - L0), sy = v => M.t + ph * (1 - (Math.log(v) - L0) / (L1 - L0));
+  GEO = { M, pw, ph, W, H };
+  const cTex = cor('--texto-2'), cTex3 = cor('--texto-3'), cGrade = cor('--grade'), cAc = cor('--acento-cheio');
+  // grade e rótulos
+  g.font = '10.5px ' + getComputedStyle(document.body).fontFamily; g.fillStyle = cTex3; g.strokeStyle = cGrade; g.lineWidth = 1;
+  TICKS.filter(t => t >= lo && t <= hi).forEach(t => {
+    const x = sx(t), y = sy(t);
+    g.beginPath(); g.moveTo(x, M.t); g.lineTo(x, M.t + ph); g.stroke();
+    g.beginPath(); g.moveTo(M.l, y); g.lineTo(M.l + pw, y); g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(rotR(t), x, M.t + ph + 6);
+    g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(rotR(t), M.l - 6, y);
+  });
+  g.fillStyle = cTex; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('Valor sugerido (R$)', M.l + pw / 2, H - 2);
+  g.save(); g.translate(12, M.t + ph / 2); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillText('Valor da venda (R$)', 0, 0); g.restore();
+  // faixa de ±10%
+  g.save(); g.beginPath(); g.rect(M.l, M.t, pw, ph); g.clip();
+  const a = lo, b = hi;
+  g.beginPath(); g.moveTo(sx(a), sy(a * (1 + FAIXA))); g.lineTo(sx(b), sy(b * (1 + FAIXA))); g.lineTo(sx(b), sy(b * (1 - FAIXA))); g.lineTo(sx(a), sy(a * (1 - FAIXA))); g.closePath();
+  g.globalAlpha = 0.16; g.fillStyle = cAc; g.fill(); g.globalAlpha = 1;
+  // pontos: fora primeiro, dentro por cima
+  PTS = [];
+  const fora = [], dent = [];
+  S.forEach(o => { const s = o.sug[m]; if (s < lo || s > hi || o.venda < lo || o.venda > hi) return;
+    const p = { o, x: sx(s), y: sy(o.venda), den: Math.abs(o.venda / s - 1) <= FAIXA }; PTS.push(p); (p.den ? dent : fora).push(p); });
+  const r = S.length > 4000 ? 1.6 : 2.4;
+  g.globalAlpha = 0.45; g.fillStyle = cTex3; g.beginPath(); fora.forEach(p => { g.moveTo(p.x + r, p.y); g.arc(p.x, p.y, r, 0, 7); }); g.fill();
+  g.globalAlpha = 0.6; g.fillStyle = cAc; g.beginPath(); dent.forEach(p => { g.moveTo(p.x + r, p.y); g.arc(p.x, p.y, r, 0, 7); }); g.fill();
+  g.globalAlpha = 1;
+  // diagonal e bordas da faixa
+  g.strokeStyle = cTex; g.lineWidth = 1.25; g.beginPath(); g.moveTo(sx(a), sy(a)); g.lineTo(sx(b), sy(b)); g.stroke();
+  g.setLineDash([4, 4]); g.strokeStyle = cTex3; g.lineWidth = 1;
+  [1 + FAIXA, 1 - FAIXA].forEach(k => { g.beginPath(); g.moveTo(sx(a), sy(a * k)); g.lineTo(sx(b), sy(b * k)); g.stroke(); });
+  g.setLineDash([]); g.restore();
+  // grade de busca para a dica (células de 12 px)
+  GRADE = new Map();
+  PTS.forEach((p, i) => { const k = (p.x / 12 | 0) + ',' + (p.y / 12 | 0); if (!GRADE.has(k)) GRADE.set(k, []); GRADE.get(k).push(i); });
+  const rr = medidas(S, m), fora_dom = S.length - PTS.length;
+  $('#disp-n').textContent = nf(S.length) + ' vendas';
+  $('#disp-leg').innerHTML = '<span class="l-den">Dentro de ±' + nf(100 * FAIXA, 0) + '%: ' + nf(rr.den) + ' (' + pct(rr.den, rr.n, 1) + ')</span><span class="l-for">Fora: ' + nf(rr.n - rr.den) + '</span><span class="l-fx">Faixa: sugerido ±' + nf(100 * FAIXA, 0) + '%; linha cheia = venda igual ao sugerido</span>';
+  $('#disp-nota').textContent = 'Cada ponto é uma venda de ' + DADOS.ano + '. Acima da linha cheia, vendeu por mais que o sugerido; abaixo, por menos. Eixos em escala log (a mesma distância é a mesma diferença em %).' +
+    (fora_dom ? ' ' + nf(fora_dom) + ' vendas fora da escala não aparecem, mas contam nos números.' : '') + ' Passe o mouse num ponto para ver o carro.';
+  $('#disp').setAttribute('aria-label', 'Dispersão de ' + nf(S.length) + ' vendas: ' + pct(rr.den, rr.n, 1) + ' dentro de ±' + nf(100 * FAIXA, 0) + '% do valor sugerido pelo modelo ' + MODS[m][1]);
+}
+function perto(px, py) {
+  if (!GRADE) return null;
+  let best = null, bd = 100;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const lst = GRADE.get(((px / 12 | 0) + i) + ',' + ((py / 12 | 0) + j)); if (!lst) continue;
+    lst.forEach(k => { const p = PTS[k], d = (p.x - px) ** 2 + (p.y - py) ** 2; if (d < bd) { bd = d; best = p; } });
+  }
+  return best;
+}
+function mostra(p, ex, ey) {
+  const mira = $('#disp-mira'), g = mira.getContext('2d'), dpr = window.devicePixelRatio || 1;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, GEO.W, GEO.H);
+  const d = $('#dica');
+  if (!p) { d.hidden = true; return; }
+  g.lineWidth = 2; g.strokeStyle = cor('--texto'); g.beginPath(); g.arc(p.x, p.y, 5, 0, 7); g.stroke();
+  const o = p.o, m = MI[F.mod], dv = 100 * (o.venda / o.sug[m] - 1);
+  d.innerHTML = '<div class="t">' + esc(o.mm) + '</div><div class="f">' + (o.b ? 'Dealers' : 'Cars2You') + ' · ' + dt(o.fim) + ' · classe ' + o.c + ' · ' + nf(o.lojas) + ' loja(s)</div>' +
+    '<div>FIPE ' + rs(o.fipe) + '</div><div>Sugerido ' + rs(o.sug[m]) + ' <span class="f">(deságio ' + p1(o.d[m]) + ')</span></div>' +
+    '<div>Venda ' + rs(o.venda) + ' <span class="f">(deságio ' + p1(100 * (1 - o.venda / o.fipe)) + ')</span></div>' +
+    '<div><strong>' + sinalPct(dv) + '</strong> contra o sugerido · ' + (Math.abs(dv) <= 100 * FAIXA ? 'dentro da faixa' : 'fora da faixa') + '</div>';
+  d.hidden = false;
+  const w = d.offsetWidth, h = d.offsetHeight;
+  let x = ex + 14, y = ey + 14;
+  if (x + w > window.innerWidth - 8) x = ex - w - 14;
+  if (y + h > window.innerHeight - 8) y = ey - h - 14;
+  d.style.left = Math.max(8, x) + 'px'; d.style.top = Math.max(8, y) + 'px';
+}
+const cvd = $('#disp');
+const aoMover = e => { const b = cvd.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; mostra(perto(t.clientX - b.left, t.clientY - b.top), t.clientX, t.clientY); };
+cvd.addEventListener('mousemove', aoMover);
+cvd.addEventListener('click', aoMover);
+cvd.addEventListener('touchstart', aoMover, { passive: true });
+cvd.addEventListener('mouseleave', () => mostra(null));
+let TRES;
+window.addEventListener('resize', () => { clearTimeout(TRES); TRES = setTimeout(() => dispersao(filtra(false)), 150); });
+
+function render() {
+  const S0 = filtra(true), S = filtra(false);
+  classes(S0); kpis(S); dispersao(S); tabModelos(S); porClasse(S);
+}
+
+/* ============================================================================
+   TEMA — nasce no declarado no <html> (escuro, regra 7); a troca NÃO é gravada.
+   ========================================================================== */
+const LOGO = {
+  claro:  { extensa:"__LOGO_CLARO__",  curta:"__LOGO_CURTA_CLARO__"  },
+  escuro: { extensa:"__LOGO_ESCURO__", curta:"__LOGO_CURTA_ESCURO__" }
+};
+const ICO_TEMA = {
+  claro:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  escuro:'<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'
+};
+function aplicaTema(t) {
+  document.documentElement.dataset.tema = t;
+  $('#logo').src = LOGO[t].extensa;
+  $('#logo-curta').src = LOGO[t].curta;
+  const alvo = t === 'escuro' ? 'claro' : 'escuro';
+  const b = $('#b-tema');
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO_TEMA[alvo] + '</svg>';
+  b.setAttribute('aria-label', 'Mudar para o tema ' + alvo);
+  b.setAttribute('title', 'Tema ' + alvo);
+}
+aplicaTema(document.documentElement.dataset.tema || 'escuro');
+$('#b-tema').addEventListener('click', () => { aplicaTema(document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro'); dispersao(filtra(false)); });
+
+render();
+</script>
+</body>
+</html>

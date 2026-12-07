@@ -157,9 +157,26 @@ const LOJAS_DO_GRUPO =
    do prazo do MCP ("context deadline exceeded" aos ~16 s, todas as rodadas
    de 13/11). Só pelo grupo: 4,8 s e 5,5 s, com o mesmo resultado (210
    lojas, linha a linha). */
+/* 03/12: de novo "context deadline exceeded" na consulta de lojas, em todas
+   as rodadas desde as 9h (72418 a 72482): mesmo só pelo grupo, a volta lia
+   o histórico inteiro de acesso das 3.657 lojas dos grupos 69 e 146. Pela
+   conexão direta ela levava 2,9 s e a consulta de lojas 3,7 s, mas pelo MCP
+   o nó inteiro passou dos ~16 s. Agora a volta lê só os ids de access_logs
+   depois do último anterior à campanha, pelo mesmo índice de shop_id (que
+   carrega o id junto): 0,4 s, e a consulta de lojas 1,9 s, com o mesmo
+   resultado linha a linha (344 voltas, 334 lojas). O id é fixo porque o
+   início da campanha é fixo: medido em 03/12, o último access_logs antes de
+   01/12 é o 3943094 (30/11 23:58:18) e o seguinte, o 3943095, é de 01/12
+   00:02:17; nenhuma linha de dezembro abaixo dele nos 2 milhões de ids
+   anteriores. O filtro por data continua, como garantia. Achar o id na hora
+   (ORDER BY id DESC LIMIT 1) custava 3,5 s, mais que a economia. Trocou o
+   INICIO_CAMPANHA? Medir de novo:
+     SELECT id, created_at FROM access_logs WHERE created_at < '<inicio>'
+     ORDER BY id DESC LIMIT 1 */
+const ID_ANTES_DA_CAMPANHA = 3943094;
 const VOLTA =
   "SELECT al.shop_id, MIN(al.created_at) AS volta FROM (" + LOJAS_DO_GRUPO + ") gv" +
-  " INNER JOIN access_logs al ON al.shop_id = gv.shop_id" +
+  " INNER JOIN access_logs al ON al.shop_id = gv.shop_id AND al.id > " + ID_ANTES_DA_CAMPANHA +
   " WHERE al.created_at >= '" + INICIO_CAMPANHA + "' GROUP BY al.shop_id";
 const COMPRAS =
   "SELECT DISTINCT o.buyer_shop_id AS shop_id FROM offers o" +
@@ -362,7 +379,8 @@ const itens = TABELAS.map((t, i) => {
       meta: {
         wl: WL_C6, semana: [SEMANA_INI, SEMANA_FIM], eventos_ids: EVENTOS_IDS, agora_br: AGORA_BR, partes_acesso: PARTES_ACESSO,
         inicio_campanha: INICIO_CAMPANHA, sem_compra_desde: SEM_COMPRA_DESDE,
-        meses_sem_compra: MESES_SEM_COMPRA, grupos_c6: GRUPOS_C6
+        meses_sem_compra: MESES_SEM_COMPRA, grupos_c6: GRUPOS_C6,
+        id_antes_da_campanha: ID_ANTES_DA_CAMPANHA
       }
     }
   };

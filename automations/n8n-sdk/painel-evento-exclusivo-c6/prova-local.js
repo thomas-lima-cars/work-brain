@@ -118,8 +118,11 @@ prova('loja nova: compra = oferta vencedora de negociação 2, 3 ou 7, em [6 mes
   conta(sqlL, "'" + SEM_COMPRA + "'") === 1);
 /* 13/11: a passada é só nas lojas do grupo (pelo índice de shop_id), não no
    access_logs inteiro desde o início — esse passou do prazo do MCP */
-prova('loja nova: a volta é UMA passada agrupada, só nas lojas do grupo, sem correlação por loja',
-  conta(sqlL, "gv INNER JOIN access_logs al ON al.shop_id = gv.shop_id WHERE al.created_at >= '" + INICIO + "' GROUP BY al.shop_id) va ON va.shop_id = sc.id") === 1 &&
+/* 03/12: e só nos ids depois do último acesso anterior à campanha (o 3943094,
+   de 30/11 23:58), pelo mesmo índice — de novo o prazo do MCP */
+prova('loja nova: a volta é UMA passada agrupada, só nas lojas do grupo e nos ids da campanha, sem correlação por loja',
+  conta(sqlL, "gv INNER JOIN access_logs al ON al.shop_id = gv.shop_id AND al.id > 3943094 WHERE al.created_at >= '" + INICIO + "' GROUP BY al.shop_id) va ON va.shop_id = sc.id") === 1 &&
+  itens[0].json.meta.id_antes_da_campanha === 3943094 &&
   conta(sqlL, 'MIN(al.created_at) AS volta FROM (SELECT DISTINCT us.shop_id FROM user_clients_group ucg') === 1 &&
   conta(sqlL, 'FROM user_clients_group ucg') === 2 &&
   conta(sqlL, 'access_logs') === 2 && sqlL.indexOf('al.shop_id = sc.id') < 0 && sqlL.indexOf('al.shop_id = s.id') < 0);
@@ -917,7 +920,7 @@ prova('nada da Fenauto fora do dado (logo, título, CSV)', ['FENAUTO', 'Fenauto'
 const cab = semScript.slice(semScript.indexOf('<header class="topo">'), semScript.indexOf('</header>') + 9);
 prova('topo: C6 Auto → título e subtítulo → Cars2You', (() => {
   const c = cab.indexOf('<span class="marca logo-c6" id="logo-c6">' + injetor.logoC6 + '</span>');
-  const t = cab.indexOf('<div class="topo-tit"><h1>Evento exclusivo C6</h1><p class="sub" id="sub"></p></div>');
+  const t = cab.indexOf('<div class="topo-tit"><h1>Campanha Pós Black Friday</h1><p class="sub" id="sub"></p></div>');
   const f = cab.indexOf('<span class="marca logo-c2y" id="logo-c2y">' + injetor.logoC2Y + '</span>');
   return c > 0 && t > c && f > t;
 })());
@@ -940,8 +943,8 @@ prova('rodapé e glossário falam dos eventos escolhidos, pelo número', scr.ind
 prova('Cars2You na tinta do C6: #242424 no claro, branco no escuro, pelo CSS', h.indexOf('.logo-c2y path{fill:#242424}[data-tema="escuro"] .logo-c2y path{fill:#FFFFFF}') > 0 &&
   injetor.logoC2Y.indexOf('3A4552') < 0); /* o #3A4552 segue no tema base (o --texto do claro); na logo, não */
 prova('as duas logos não dependem de JS para o tema', scr.indexOf('LOGO') < 0 && scr.indexOf("$('#logo") < 0);
-prova('aba do navegador e título: Evento exclusivo C6', h.indexOf('<title>Evento exclusivo C6</title>') > 0 &&
-  h.indexOf('<h1>Evento exclusivo C6</h1>') > 0 && h.indexOf('Mega evento') < 0);
+prova('aba do navegador e título: Campanha Pós Black Friday', h.indexOf('<title>Campanha Pós Black Friday</title>') > 0 &&
+  h.indexOf('<h1>Campanha Pós Black Friday</h1>') > 0 && h.indexOf('Mega evento') < 0);
 prova('Cars2You com 22px e C6 Auto com 24px; 13 e 15 no telefone', h.indexOf('.logo-c2y svg{display:block;height:22px;width:auto;aspect-ratio:933/168}') > 0 &&
   h.indexOf('.logo-c6 svg{display:block;height:24px;') > 0 &&
   h.indexOf('@media (max-width:620px){.logo-c6 svg{height:15px}.logo-c2y svg{height:13px}') > 0);
@@ -1178,8 +1181,11 @@ prova('nada de "Arremate" na tela; Recuperações nas colunas e no cartão', (()
   JSON.parse(dl.mcp[iV].json.structuredContent.rows[0][1] || '[]').forEach((a) => {
     const ev = Number(a[colsV.indexOf('evento')]); porEv[ev] = (porEv[ev] || 0) + 1;
   });
-  prova('coleta: negociações por evento iguais às medidas à parte (40, 42 e 0), 02/12',
-    (porEv[24575] || 0) === 40 && (porEv[24592] || 0) === 42 && (porEv[24594] || 0) === 0, porEv);
+  /* medidas à parte, direto em advertisement_negotiations (deleted_at nulo,
+     por event_id): 40, 42 e 0 em 02/12; 40, 44 e 2 em 03/12 ~15h, com a
+     coleta refeita depois do corte por id da volta */
+  prova('coleta: negociações por evento iguais às medidas à parte (40, 44 e 2), 03/12',
+    (porEv[24575] || 0) === 40 && (porEv[24592] || 0) === 44 && (porEv[24594] || 0) === 2, porEv);
   /* o aviso de id que não veio: com a coleta inteira, nenhum; tirando um
      evento da resposta, ele aparece com o número */
   const outL = roda('montar-painel.js', { 'Montar Consultas': dl.consultas, 'MCP Consultas': dl.mcp })[0].json;

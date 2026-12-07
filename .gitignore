@@ -136,3 +136,9 @@ automations/n8n-sdk/painel-eventos-fenauto-*/fenauto_*.html
 
 # Validação do Painel de Eventos contra os fechamentos: dado de comitente (27/11)
 automations/n8n-sdk/painel-eventos-cars2you/validacao-fechamentos-*.xlsx
+
+# Estudo de conservacao: dados com id de veiculo e link de laudo, textos de laudo
+automations/precificacao/conservacao/dados/
+
+# Modelo de desagio (03/12): dados com id de veiculo, valor de venda e VMV
+automations/precificacao/desagio/dados/
