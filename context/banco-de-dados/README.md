@@ -55,6 +55,7 @@ O que vale para as duas bases e para qualquer projeto.
 | [`mega-evento-fenauto/`](projetos/mega-evento-fenauto/) | C6 + IGA da semana, a campanha da Fenauto 2025 (226 lojas), a semana atual e a de prova (03/11) |
 | [`republicacoes-dealers/`](projetos/republicacoes-dealers/) | O mesmo carro na Cars2You e na Dealers em 2026: casamento por chassi/placa, ordem, intervalo e venda em cada base (18/11) |
 | [`vendas-dealersclub/`](projetos/vendas-dealersclub/) | Vendas por mês do banco `dealersclub` (o sistema de operação, pelo conector do Claude), jan/24 a nov/26 (24/11). O banco em si: [`dealersclub/README.md`](dealersclub/README.md) |
+| [`campanha-audiencia/`](projetos/campanha-audiencia/) | Pontos por lojista de 07/12 a 30/12/2026: lojistas, pontos por origem, funil dos novos, tempo das consultas (07/12) |
 | [`radar-de-estoque/`](projetos/radar-de-estoque/) | _(a preencher — hoje em `automations/n8n-sdk/rel-veiculos/README.md` — o projeto se chama **Radar de Estoque**)_ |
 
 ## ⚠️ O estado da documentação

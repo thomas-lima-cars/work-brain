@@ -1,7 +1,17 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-07 (tarde; sessão de 03 a 07/12).
+> **Última atualização:** 2026-12-09 (tarde; sessão de 07 a 09/12).
+> - **Radar: especificação da aderência (09/12)** para um time de desenvolvimento implementar em qualquer linguagem:
+>   `automations/n8n-sdk/rel-veiculos/especificacao-sistema.md` + documento compartilhado (claude.ai/artifact/5GP5Bq3Mp2niD5D5Zb1RHn),
+>   só regras e fórmulas, sem nada do modelo atual; zip com os dois nos Downloads. Em 08/12, balão nos dois botões de
+>   exportação do Radar, versão `a770eb84` publicada.
+> - **Campanha de Audiência Cars2You no ar (07/12, pedido do dia):** pontos por lojista de 07/12 a 31/12 (estendido em 09/12), **só Cars2You (7) e Trucks2you (4)**
+>   (novo cadastro 8, login diário 1, lance 3 cada, compra 8 cada; comitentes e testes fora), com funil, distribuição,
+>   pontos por dia e tabela de lojistas com contato e CSV. Workflow **`mu6glw8kZ0hKi5oB`** (projeto Cars2You), de hora
+>   em hora 9h-18h, run 73032 ✅ já só com 7 e 4; em 08/12 a dica no Exportar CSV (salvar o HTML e abrir no navegador), run 73305 ✅; em 09/12 cabeçalho
+>   centralizado e período até o fim do ano, **versão `8f477cbb`**, run 73451 ✅. Para sozinho em 01/01 10:00; 🔴 **despublicar em 01/01**.
+>   Escolhas minhas a confirmar no README (`automations/n8n-sdk/campanha-audiencia-cars2you/`).
 > - **Relatório Estoque e precificação no ar desde 04/12** (`automations/precificacao/desagio/`): o modelo de
 >   deságio do zero, estoque publicado, futuro e só cadastrado com valor sugerido, faixa e cluster de conservação,
 >   e avaliação nos últimos 6 meses (73,0% a ±10% nas disputadas). O PC monta e o n8n (Receber Estudos, chave
@@ -314,6 +324,7 @@
 - 🔵 **Relatório Estoque e precificação:** responder se as tabelas dos 26 sinais / 26 itens entram no relatório.
 - 🔵 **Cluster do Itaú:** confirmar com o Itaú o que separa G9/G10/G11, G6/G7/G8 e G13/G17; e o viés do modelo nos
   carros do Itaú em Regular 2 e Ruim (+8 e +11%).
+- [ ] 🔥 **Campanha de Audiência:** abrir `Campanha de Audiencia Cars2You/campanha-audiencia-cars2you.html` no SharePoint e mandar o link a quem vai usar · 🔴 **01/01: despublicar `mu6glw8kZ0hKi5oB`** (para sozinho às 10h)
 - [ ] 🔴 **Terça 08/12: despublicar o Evento exclusivo C6** (`Uz7RWNV8z4S97w5c`) — depois de 07/12 16h ele só dispara à toa
 - [ ] Perguntar à operação se o evento **24207 "Evento Exclusivo C6 Auto – Dezembro"** vai ser usado (criado 19/10, vazio)
 - [ ] **Segunda 30/11:** conferir a 1ª rodada semanal do Estudo de Republicações (`rodadas.log` e a data

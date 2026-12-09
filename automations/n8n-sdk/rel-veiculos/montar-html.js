@@ -1758,6 +1758,8 @@ const PONTE = [
   '.dica .dica-t{font-weight:650;font-size:12.5px;margin-bottom:8px}',
   '.dica ul{margin:0;padding-left:16px}',
   '.dica li+li{margin-top:6px}',
+  /* balao dos botoes de exportar (08/12): texto corrido, entao teto estreito */
+  '.dica .dica-exp{max-width:320px}',
   '.dica table{width:100%;border-collapse:collapse;font-size:11.5px}',
   '.dica th{text-align:right;font-weight:600;color:var(--texto-3);',
   'padding:3px 7px;white-space:nowrap;border-bottom:1px solid var(--borda)}',
@@ -2562,6 +2564,12 @@ const APP = [
   '$("#f_rp").onchange=function(){escolhidos={};pintaFiltros();pinta();};',
   '$("#f_fa").onchange=function(){escolhidos={};pintaFiltros();pinta();};',
   '$("#exp_v").onclick=exportaV;$("#exp_l").onclick=exportaL;',
+  /* Balao dos botoes de exportar (08/12, pedido do Thomas): aberto direto
+     no SharePoint o download nao acontece; precisa salvar o HTML e abrir
+     no navegador. Substitui o title de antes, para nao abrir dois baloes. */
+  'const AVISO_EXP="<b>Para baixar</b>, salve este HTML no computador (no SharePoint, Baixar; ou Ctrl+S) e abra o arquivo salvo no navegador. Aberto direto no SharePoint, o botão não baixa.";',
+  'const DICA_EXP={exp_v:"Baixa em CSV o que está na tabela de veículos, com os filtros aplicados",exp_l:"Baixa em CSV o que está na tabela de lojas, com contato e o modelo selecionado"};',
+  'Object.keys(DICA_EXP).forEach(function(id){const b=$("#"+id);const corpo="<div class=dica-exp><div class=dica-t>"+DICA_EXP[id]+"</div>"+AVISO_EXP+"</div>";b.onmouseenter=b.onfocus=function(){mostraDica(b,corpo);};b.onmouseleave=b.onblur=escondeDica;});',
   '$("#limpar").onclick=function(){escolhidos={};selV=null;selL=null;$("#f_v").value="";$("#f_l").value="";$("#f_ev").value="";$("#f_wl").value="";$("#f_uf").value="";$("#f_rp").value="";$("#f_fa").value="";pintaFiltros();pinta();};',
   'pintaFiltros();pinta();'
 ].join('\n');
@@ -2666,9 +2674,9 @@ const html = [
   /* o `<div id="alerta">` morava aqui e foi pro topo, como icone (21/09) */
   '<div id="ctx" class="ctx" style="display:none"></div>',
   '<div class="grid">',
-  '<div class="card"><div class="card-h">' + chip(ICO_CARD.veiculos) + 'Veículos <span class="n" id="cv"></span><button type="button" class="exp" id="exp_v" title="Baixa em CSV o que está na tabela de veículos, com os filtros aplicados">Exportar analítico</button></div>',
+  '<div class="card"><div class="card-h">' + chip(ICO_CARD.veiculos) + 'Veículos <span class="n" id="cv"></span><button type="button" class="exp" id="exp_v">Exportar analítico</button></div>',
   '<div class="wrap"><table id="t_v"></table></div><div id="v_vazio"></div></div>',
-  '<div class="card"><div class="card-h">' + chip(ICO_CARD.lojas) + 'Lojas <span class="n" id="cl"></span><button type="button" class="exp" id="exp_l" title="Baixa em CSV o que está na tabela de lojas, com contato e o modelo selecionado">Exportar analítico</button></div>',
+  '<div class="card"><div class="card-h">' + chip(ICO_CARD.lojas) + 'Lojas <span class="n" id="cl"></span><button type="button" class="exp" id="exp_l">Exportar analítico</button></div>',
   '<div class="wrap"><table id="t_l"></table></div><div id="l_vazio"></div></div>',
   '</div>',
   '<div id="extrato" style="display:none"></div>',

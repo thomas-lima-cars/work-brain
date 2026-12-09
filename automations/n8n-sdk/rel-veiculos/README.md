@@ -1311,6 +1311,17 @@ Contato é PII, mas já estava no HTML publicado — a exportação só o põe e
 segue fora. Provado no navegador com o HTML sintético (`saida-teste-local.html`); **não
 transcrito ao n8n** — o nó `Montar HTML` publicado ainda é a versão sem o botão.
 
+**Balão nos dois botões (08/12, pedido do Thomas):** o `title` virou o balão da página (`#dica`), com o que o
+botão baixa e o aviso de que, para baixar, é preciso **salvar o HTML no computador e abrir no navegador** (aberto
+direto no SharePoint, não baixa). Mesmo texto do botão da Campanha de Audiência. Provas, `_prova-modelo.js` e
+tela conferidos no local. O Thomas colou no nó `Montar HTML` (passa do teto da API); os 4 nós **idênticos byte a
+byte** (`_confere_transcricao.py`), **versão `a770eb84` publicada** (08/12 14h24). Vale a partir do run das 7h.
+
+**Especificação da aderência (09/12):** [`especificacao-sistema.md`](especificacao-sistema.md), para um time de
+desenvolvimento reimplementar o cálculo em qualquer linguagem (também como documento compartilhado,
+claude.ai/artifact/5GP5Bq3Mp2niD5D5Zb1RHn). Só regras e fórmulas: nada do n8n, da publicação nem da carteira, que
+ficam aqui. Mudou a regra aqui, mudar lá também.
+
 ## Quais pares saem por veículo (22/10) — o teto fixo de 30 acabou
 
 Cada veículo publica **todas as lojas com score ≥ 70** (o padrão da barra deslizante do
