@@ -257,3 +257,6 @@
 - Cadastros depois do fim do evento não contam: o corte é no minuto do fim. Runs 72294 e 72296 ✅.
 - **Despublicar em 08/12.**
 - 01/12 teve pico de cadastro no WL 43, com 92 lojas. Números em `projetos/c6/indicadores.md`.
+
+## 2026-12-09
+- **Campanha Pós Black Friday** (`Uz7RWNV8z4S97w5c`): campanha encerrada em 07/12 16:00, mas, a pedido do Thomas, o status dos veículos segue atualizado de hora em hora até **15/12 18:00** (`FIM_ULTIMO`; eventos, janela e novos/reativados inalterados). Versão `97bcd78b`, run 73565 ✅. **Despublicar em 16/12.**

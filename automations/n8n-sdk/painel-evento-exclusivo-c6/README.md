@@ -50,6 +50,10 @@ Rodar ──────────────────────┴→ P
   resultado linha a linha. Versão `3eb05683`, publicada, mas a rodada 72490 caiu igual: o MCP está lento para
   outras automações também (análise de base geral e mais quatro às 8h, mesmo erro). Coletas local e de prova
   refeitas em 03/12.
+- **09/12:** "a campanha acabou, mas atualize o status dos veículos até o dia 15". `FIM_ULTIMO` passou para
+  `2026-12-15 18:00`; eventos, janela (até 08/12 00:00), novos e reativados seguem cortados em 07/12 16:00. Só o
+  status, as ofertas e as vendas dos veículos voltam a ser lidos de hora em hora. 304 provas; os 5 nós iguais por md5;
+  versão `97bcd78b`, publicada. **Despublicar em 16/12.**
 - Mudou o painel? Rode o ciclo abaixo, depois `node _divide.js && node prova-divide.js` e `python build_wf.py`. Mande
   só os nós que mudaram, cada um num `update_workflow`, e confira com `_confere_n8n.py`. **Feche a aba do workflow no
   editor antes de enviar.**

@@ -1,0 +1,18 @@
+# Credenciais e sessao — NUNCA versionar
+.env
+.perfil/
+
+# Ambiente Python
+.venv/
+
+# Dados reais e diagnostico (podem conter dados do banco / PII)
+downloads/
+debug/
+saida-real/
+saida-teste/
+
+# Gravador de cliques (seletores/textos podem conter PII) e sinais
+cliques.jsonl
+.rec_on
+.rec_stop
+.env.db

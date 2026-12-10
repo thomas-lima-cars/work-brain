@@ -148,19 +148,24 @@ prova('janela fixa (02/12): 30/11 00:00 a 08/12 00:00, agora de verdade',
   ler('montar-consultas.js').indexOf('JANELA_FIXA') < 0 && /^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$/.test(itens[0].json.meta.agora_br),
   itens[0].json.meta);
 /* a agenda (02/12): o gatilho dispara das 9h às 18h todo dia; o Montar
-   Consultas para em silêncio depois do fim do último evento (07/12 16:00,
-   Brasília = 19:00 UTC). A rodada das 16:00 publica; a das 17:00, não */
+   Consultas para em silêncio depois da última rodada. Até 09/12 era o fim
+   do último evento (07/12 16:00); desde 09/12, a rodada das 18:00 de 15/12
+   (Brasília = 21:00 UTC), só para o status dos veículos andar */
 const comRelogio = (iso) => {
   const real = Date.now;
   Date.now = () => Date.parse(iso);
   try { return roda('montar-consultas.js'); } finally { Date.now = real; }
 };
-prova('agenda: às 16:00 de 07/12 ainda consulta (foto do fechamento), com o agora certo', (() => {
-  const r = comRelogio('2026-12-07T19:00:30Z');
-  return r.length === itens.length && r[0].json.meta.agora_br === '2026-12-07 16:00';
+prova('agenda: às 18:00 de 15/12 ainda consulta (última rodada), com o agora certo', (() => {
+  const r = comRelogio('2026-12-15T21:00:30Z');
+  return r.length === itens.length && r[0].json.meta.agora_br === '2026-12-15 18:00';
 })());
-prova('agenda: às 16:01 e às 17:00 de 07/12 e em 08/12 o nó devolve nada (o fluxo para sem publicar)',
-  ['2026-12-07T19:01:00Z', '2026-12-07T20:00:00Z', '2026-12-08T12:00:00Z'].every((q) => comRelogio(q).length === 0));
+prova('agenda (09/12): depois do fim do evento segue consultando — 07/12 17:00, 09/12 17:00, 15/12 09:00',
+  ['2026-12-07T20:00:00Z', '2026-12-09T20:00:00Z', '2026-12-15T12:00:00Z'].every((q) => comRelogio(q).length === itens.length));
+prova('agenda: às 18:01 de 15/12, em 16/12 e depois o nó devolve nada (o fluxo para sem publicar)',
+  ['2026-12-15T21:01:00Z', '2026-12-16T12:00:00Z', '2027-01-05T12:00:00Z'].every((q) => comRelogio(q).length === 0));
+prova('agenda (09/12): a campanha não andou — janela até 08/12 00:00 e novos cortados no fim do evento',
+  comRelogio('2026-12-10T13:00:00Z')[0].json.meta.semana[1] === '2026-12-08 00:00:00');
 prova('agenda: no meio do evento (03/12 10:00) consulta normal', comRelogio('2026-12-03T13:00:00Z').length === itens.length);
 prova('acesso ao evento (08/10): por igualdade no event_id, cortado no horário do próprio evento, no minuto',
   PARTES_NOMES.concat(['lojas']).every((n) => sqlDe(n).indexOf('INNER JOIN access_logs al ON al.event_id = e.id') > 0 &&

@@ -105,8 +105,13 @@ const SEMANA_FIM = JANELA[1];
    último evento"): o gatilho dispara todo dia das 9h às 18h; depois do fim
    do 24594 (07/12 16:00, Brasília) o nó devolve nada e o fluxo para em
    silêncio, sem consultar o banco nem publicar. A rodada das 16:00 ainda
-   publica: é a foto do fechamento. O botão Rodar segue o mesmo corte */
-const FIM_ULTIMO = '2026-12-07 16:00';
+   publica: é a foto do fechamento. O botão Rodar segue o mesmo corte.
+   09/12 (Thomas: "a campanha acabou, mas atualize o status dos veículos até
+   o dia 15"): a parada passou para a última rodada de 15/12 (18:00). Nada da
+   campanha muda: eventos, janela, novos e reativados seguem cortados no fim
+   do 24594 (07/12 16:00). Só o status dos veículos (ofertas, vendas, situação
+   da negociação) volta a ser lido de hora em hora até lá */
+const FIM_ULTIMO = '2026-12-15 18:00';
 if (AGORA_BR > FIM_ULTIMO) return [];
 
 /* o recorte de evento, escrito uma vez só e reusado em todas as consultas.

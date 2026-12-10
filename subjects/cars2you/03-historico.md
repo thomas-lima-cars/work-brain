@@ -423,3 +423,6 @@ precificar.
   lojistas ordenável, sem texto explicativo fora do glossário, tabela de eventos nasce fechada.
 - A `8ad1b148` caiu por tempo no MCP (run 72165) com a lista de CNPJ nas 12 partes do `cli_lojas`; a lista foi para a
   consulta `cli_carteira`, publicada a `d29e48f2`, run 72175 ✅. Voltar atrás: `d08d5d8c`.
+
+## 2026-12-09
+- **Acompanhamento Financeiro (Omie) assumido** do Everton (passado em 07/12): `automations/omie-acompanhamento-financeiro/`. Roda no PC do Thomas, manual, toda manhã de dia útil (raspagem do Contas a Receber → comitente pelo banco → HTML no SharePoint, pasta "Acompanhamento financeiro" do site N8N). 1ª atualização nossa publicada em 09/12 16:04. Regras de negócio mudam só com ok do Everton ou do Caio Ledesma.

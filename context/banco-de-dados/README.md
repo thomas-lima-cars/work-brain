@@ -56,6 +56,7 @@ O que vale para as duas bases e para qualquer projeto.
 | [`republicacoes-dealers/`](projetos/republicacoes-dealers/) | O mesmo carro na Cars2You e na Dealers em 2026: casamento por chassi/placa, ordem, intervalo e venda em cada base (18/11) |
 | [`vendas-dealersclub/`](projetos/vendas-dealersclub/) | Vendas por mês do banco `dealersclub` (o sistema de operação, pelo conector do Claude), jan/24 a nov/26 (24/11). O banco em si: [`dealersclub/README.md`](dealersclub/README.md) |
 | [`campanha-audiencia/`](projetos/campanha-audiencia/) | Pontos por lojista de 07/12 a 30/12/2026: lojistas, pontos por origem, funil dos novos, tempo das consultas (07/12) |
+| [`acompanhamento-financeiro/`](projetos/acompanhamento-financeiro/) | Contas a Receber do Omie: carteira em aberto, funil de recebimento e taxa de cancelamento; referência do Everton de 07/12 e nossas rodadas |
 | [`radar-de-estoque/`](projetos/radar-de-estoque/) | _(a preencher — hoje em `automations/n8n-sdk/rel-veiculos/README.md` — o projeto se chama **Radar de Estoque**)_ |
 
 ## ⚠️ O estado da documentação

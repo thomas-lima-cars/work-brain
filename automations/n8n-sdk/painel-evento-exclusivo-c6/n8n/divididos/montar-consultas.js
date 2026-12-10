@@ -18,7 +18,7 @@ const agora = new Date(Date.now() + FUSO_MIN * 60000);
 const AGORA_BR = dataDe(agora) + ' ' + pad(agora.getUTCHours()) + ':' + pad(agora.getUTCMinutes());
 const SEMANA_INI = JANELA[0];
 const SEMANA_FIM = JANELA[1];
-const FIM_ULTIMO = '2026-12-07 16:00';
+const FIM_ULTIMO = '2026-12-15 18:00';
 if (AGORA_BR > FIM_ULTIMO) return [];
 const EVENTO =
   " e.deleted_at IS NULL AND e.start_date_offer < '" + SEMANA_FIM + "' AND e.finish_date_event >= '" + SEMANA_INI + "'" +

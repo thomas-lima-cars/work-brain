@@ -1,7 +1,14 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-09 (tarde; sessão de 07 a 09/12).
+> **Última atualização:** 2026-12-09 (noite; sessão de 07 a 09/12).
+> - **Campanha Pós Black Friday estendida (09/12):** a campanha fechou em 07/12, mas o status dos veículos segue
+>   atualizado de hora em hora **até 15/12 18:00** (versão `97bcd78b`, run 73565 ✅). 🔴 **Despublicar em 16/12.**
+> - **Acompanhamento Financeiro (Omie) assumido (09/12, hand-on):** o painel do Contas a Receber que o Everton
+>   passou em 07/12 agora mora em `automations/omie-acompanhamento-financeiro/` (README com estado, pendências e
+>   1ª rodada; `roda.ps1` com o banco do brain em `~/.omie-db.env`). **1ª atualização nossa publicada em 09/12 16:04**
+>   (login confiável feito, carteira 112 títulos · R$ 291.383, números batem com os de 07/12). A senha do `powerbi@`
+>   passou pelo chat: **trocar**. Referência de 07/12 em `projetos/acompanhamento-financeiro/indicadores.md`.
 > - **Radar: especificação da aderência (09/12)** para um time de desenvolvimento implementar em qualquer linguagem:
 >   `automations/n8n-sdk/rel-veiculos/especificacao-sistema.md` + documento compartilhado (claude.ai/artifact/5GP5Bq3Mp2niD5D5Zb1RHn),
 >   só regras e fórmulas, sem nada do modelo atual; zip com os dois nos Downloads. Em 08/12, balão nos dois botões de
@@ -30,7 +37,7 @@
 > - **Evento exclusivo C6, painel novo no ar (02/12):** cópia do Eventos Fenauto C6 com os eventos **24575, 24592 e
 >   24594** (WL 43), loja nova desde **01/12** (grupos 69 e 146), logo da Cars2You no lugar da Fenauto. Workflow
 >   **`Uz7RWNV8z4S97w5c`** publicado (versão `32692bfe`), **de hora em hora 9h-18h só até 07/12 16:00** (depois para
->   sozinho sem publicar); cadastro depois do fim do evento não conta. Runs 72294 e 72296 ✅. 🔴 **Despublicar em 08/12.**
+>   sozinho sem publicar); cadastro depois do fim do evento não conta. Runs 72294 e 72296 ✅. (Estendido em 09/12, ver acima.)
 > - Eventos do C6 até 10/01: só 24575, 24592, 24594 e o 24207 "Dezembro" (sem veículo, parece reserva). Datalake no
 >   n8n: dá pelo MCP Client, falta o endereço e um token de serviço (sessão `2026-12-02.md`).
 >
@@ -100,6 +107,12 @@
 > Antes: em 16/11 a Fenauto foi congelada em 09 a 13/11 e a Rotina Fenauto desligada; o Painel de Eventos Cars2You ganhou 16 px de respiro. Em 13/11 a volta dos reativados passou a olhar só as lojas do grupo (prazo do MCP). Em 12/11 entraram os novos pelo grupo, novos e reativados separados, vendidos com a vencedora sem loja e um veículo só. Em 06/11 o Painel de Eventos Cars2You foi ao ar. Em 29–30/10 a Projeção 2027 ficou pronta, e ainda falta mandar. No Radar, três mudanças de 22–23/10 continuam **sem run**. ⚠️ Vários blocos abaixo são de 30/09.
 
 ## 🔹 Frentes quentes agora
+- **Acompanhamento Financeiro (Omie)** — 🔥 assumido em 09/12 (passado pelo Everton em 07/12), pasta
+  `automations/omie-acompanhamento-financeiro/`, frente `cars2you`. Três abas (Carteira em aberto, Funil de
+  recebimento, Taxa de Cancelamento), montado no PC: raspagem Playwright com `.perfil/` → comitente por placa no
+  banco (VPN) → HTML na pasta "Acompanhamento financeiro" do SharePoint. Manual. **Publicado por nós em 09/12 16:04**
+  (rodar no terminal do Thomas; o `roda.ps1` pede `-ExecutionPolicy Bypass`). Regras do Everton não mudam sem ok
+  dele ou do Caio. O banco do brain dá as mesmas contagens da réplica do Everton.
 - **Projeção de vendas 2027** — 🔥 nasceu em 29/10, pedido do **Tuunelis** (ata
   `memory/inputs/meetings/2026-10-29-projecao-2027.md`), pasta `automations/projecao-vendas-2027/`.
   Excel por fórmulas a partir dos 9 fechamentos (jan–set/26, aba geral + caixa): Base consolidada e
@@ -179,7 +192,7 @@
   - **Antes de enviar pelo MCP, fechar a aba do editor**: em 12/11 um salvamento numa aba antiga desfez 7 nós.
 - **Evento exclusivo C6** (`painel-evento-exclusivo-c6/`, frente `c6`, desde 02/12): os eventos 24575, 24592 e 24594
   pelo id, janela fixa 30/11 a 07/12, novos e reativados desde 01/12 cortados no minuto do fim do evento. Workflow
-  `Uz7RWNV8z4S97w5c`, ativo 9h-18h até 07/12 16:00 (`FIM_ULTIMO` no Montar Consultas). 302 provas. **Despublicar em 08/12.**
+  `Uz7RWNV8z4S97w5c`, ativo 9h-18h até 07/12 16:00 (`FIM_ULTIMO` no Montar Consultas). 302 provas. Em 09/12, parada estendida para 15/12 18h (só status dos veículos; versão `97bcd78b`). **Despublicar em 16/12.**
 - **Os três painéis da Fenauto** (fonte da rotina; congelados em 09 a 13/11 desde 16/11; mudou um, rodar o ciclo dele e o da rotina):
   - **Eventos Fenauto C6** (`painel-eventos-fenauto-c6/`, frente `c6`): WL 43, só eventos com
     "Fenauto" no nome, na semana; **logo C6 Auto** (`design/marca/c6-auto/`) à esquerda, título no
@@ -320,12 +333,17 @@
   **Canal único de alerta de falha dos crons.**
 
 ## 📌 Cobranças minhas (preciso agir)
+- 🔴 **Omie:** combinar com o Everton que ele para de rodar (sessão única) · trocar a senha do `powerbi@` (passou
+  pelo chat em 09/12; trocar refaz o 1º login) · trazer a planilha de carteiras viva (aqui só a de setembro: 17 dos
+  112 títulos sem consultor) e rodar só o painel de novo
+- 🔵 **Omie:** confirmar com o financeiro o título de R$ 176.790 da carteira de 07/12 · a senha do `powerbi@` está
+  "a trocar" (trocar refaz o 1º login) · quem usa o painel e com que frequência
 - 🔴 **08/12: conferir a rodada do Estoque e precificação** (laudos novos lidos, "sem laudo lido" de volta a ~200).
 - 🔵 **Relatório Estoque e precificação:** responder se as tabelas dos 26 sinais / 26 itens entram no relatório.
 - 🔵 **Cluster do Itaú:** confirmar com o Itaú o que separa G9/G10/G11, G6/G7/G8 e G13/G17; e o viés do modelo nos
   carros do Itaú em Regular 2 e Ruim (+8 e +11%).
 - [ ] 🔥 **Campanha de Audiência:** abrir `Campanha de Audiencia Cars2You/campanha-audiencia-cars2you.html` no SharePoint e mandar o link a quem vai usar · 🔴 **01/01: despublicar `mu6glw8kZ0hKi5oB`** (para sozinho às 10h)
-- [ ] 🔴 **Terça 08/12: despublicar o Evento exclusivo C6** (`Uz7RWNV8z4S97w5c`) — depois de 07/12 16h ele só dispara à toa
+- [ ] 🔴 **Quarta 16/12: despublicar a Campanha Pós Black Friday** (`Uz7RWNV8z4S97w5c`) — em 09/12 a parada foi estendida para 15/12 18h só para o status dos veículos andar (versão `97bcd78b`); depois disso ele só dispara à toa
 - [ ] Perguntar à operação se o evento **24207 "Evento Exclusivo C6 Auto – Dezembro"** vai ser usado (criado 19/10, vazio)
 - [ ] **Segunda 30/11:** conferir a 1ª rodada semanal do Estudo de Republicações (`rodadas.log` e a data
       do arquivo em `Estudos/`). Ligar a VPN de manhã para ela sair
@@ -485,4 +503,7 @@
   `GgjVZlU04wvJzLbK` (`MODO='producao'`, gatilho 08h).
 
 ## 📅 Compromissos próximos
-- **07/12 16:00** — fim do 24594, última publicação do Evento exclusivo C6; **08/12** despublicar o workflow
+- 🌅 **Todo dia útil, ao começar: atualizar o Acompanhamento Financeiro (Omie)** — no seu terminal, com VPN:
+  `powershell -ExecutionPolicy Bypass -File .\automations\omie-acompanhamento-financeiro\roda.ps1` (~5 min). A `/rotina`
+  abre com esse item enquanto o Excel do dia não existir (pedido de 09/12).
+- **07/12 16:00** — fim do 24594 (campanha fechada); status dos veículos segue até **15/12 18:00**; **16/12** despublicar o workflow
