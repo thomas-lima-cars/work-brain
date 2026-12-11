@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base de Clientes e Campanhas — C6 Auto</title>
+<!--
+  Painel gerado por automations/dashboard-c6-eventos/monta-dashboard.js.
+  Visual: design/tokens/tema.css + tema-c6.css (+ o bloco de extras abaixo).
+  Autossuficiente: CSS, logo e gráficos (SVG feito à mão) dentro do arquivo, zero rede.
+-->
+<style>/*__CSS__*/</style>
+<style>
+/* ===== extras deste painel (só o que o tema.css não tem) ===== */
+:root,[data-tema="claro"]{ --evento:#B8860B; --sobre-acento:#FFFFFF }
+[data-tema="escuro"]{ --evento:#FFC000; --sobre-acento:#1A1A1A }
+:root{ --evento-veu:color-mix(in srgb,var(--evento) 20%,transparent) }
+html{ scroll-padding-top:calc(var(--topo-h) + 8px) }
+.hidden{ display:none !important }
+.painel{ display:none; flex-direction:column; gap:var(--gap) }
+.painel.on{ display:flex }
+.g2h{ display:grid; gap:var(--gap); grid-template-columns:1fr 1fr }
+.g3{ display:grid; gap:var(--gap); grid-template-columns:repeat(3,1fr) }
+.g5{ display:grid; gap:var(--gap); grid-template-columns:repeat(5,1fr) }
+@media (max-width:1100px){ .g2h,.g3{ grid-template-columns:1fr } .g5{ grid-template-columns:repeat(2,1fr) } }
+@media (max-width:620px){ .g5{ grid-template-columns:1fr } }
+.g5 .cartao{ padding:13px 14px } .g5 .cartao-topo{ margin-bottom:6px; gap:8px }
+.g5 .chip{ width:26px; height:26px } .g5 .chip svg{ width:14px; height:14px }
+.cartao-topo .kpi-rot{ flex:1; min-width:0 }
+
+/* abas */
+.abas{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 6px; scrollbar-width:thin }
+.aba{ flex:none; font:inherit; font-size:13px; font-weight:600; color:var(--texto-2); background:var(--superficie-2);
+  border:1px solid var(--borda); border-radius:999px; padding:8px 16px; cursor:pointer; white-space:nowrap }
+.aba:hover{ border-color:var(--borda-forte); color:var(--texto) }
+.aba[aria-selected="true"]{ background:var(--acento); color:var(--sobre-acento); border-color:var(--acento) }
+.aba:focus-visible,.seg button:focus-visible{ outline:2px solid var(--acento); outline-offset:2px }
+
+/* filtros: grade de colunas iguais (regra 6) */
+.filtros{ display:grid; gap:12px 14px; align-items:end; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)) }
+.fg{ display:flex; flex-direction:column; gap:4px; min-width:0 }
+.fg label{ font-size:11.5px; font-weight:600; color:var(--texto-2) }
+.fg .ctrl,.fg input,.fg select{ width:100% }
+.fg .nota-f{ font-size:12px; color:var(--texto-2); align-self:center }
+.cartao.filtro-c{ padding:13px 14px }
+.leg-evt{ display:inline-flex; align-items:center; gap:6px }
+.sw-evt{ display:inline-block; width:14px; height:10px; border-radius:2px; background:var(--evento-veu); border:1px solid var(--evento); vertical-align:-1px }
+
+/* controle segmentado */
+.seg{ display:inline-flex; gap:4px; flex-wrap:wrap }
+.seg button{ font:inherit; font-size:12.5px; font-weight:600; color:var(--texto-2); background:var(--superficie-2);
+  border:1px solid var(--borda); border-radius:var(--r-p); padding:6px 11px; cursor:pointer }
+.seg button:hover{ border-color:var(--borda-forte); color:var(--texto) }
+.seg button.on{ background:var(--acento); color:var(--sobre-acento); border-color:var(--acento) }
+.seg button.on.ev{ background:var(--evento); border-color:var(--evento); color:#1A1A1A }
+.barra-c{ display:flex; gap:10px 18px; flex-wrap:wrap; align-items:center; margin-bottom:12px }
+.barra-c .rot{ font-size:12px; font-weight:600; color:var(--texto-2) }
+
+/* dica (um balão só para a página) */
+.dica{ position:fixed; z-index:60; display:none; pointer-events:none; width:max-content; max-width:min(520px,92vw);
+  background:var(--superficie); color:var(--texto); border:1px solid var(--borda-forte); border-radius:var(--r-p);
+  box-shadow:var(--sombra); padding:9px 12px; font-size:12.5px; line-height:1.5; font-variant-numeric:tabular-nums }
+.dica .sw{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px }
+.dica .ev-t{ color:var(--evento); font-weight:600 }
+.info{ flex:none; width:19px; height:19px; border-radius:50%; border:1px solid var(--borda-forte); background:transparent;
+  color:var(--texto-2); font:inherit; font-size:11px; font-weight:700; line-height:1; cursor:help; display:inline-grid; place-items:center; padding:0 }
+.info:hover,.info:focus-visible{ color:var(--texto); border-color:var(--texto-2); outline:none }
+
+/* gráficos */
+.graf .banda{ fill:var(--evento); fill-opacity:.2 }
+.graf .banda-t{ fill:var(--evento) }
+.graf .guia{ stroke:var(--texto-3); stroke-width:1; stroke-dasharray:3 3 }
+.graf .eixo-d{ font-size:10.5px; fill:var(--texto-3) }
+.graf .rotulo-b{ font-size:10.5px; font-weight:650; fill:var(--texto); font-variant-numeric:tabular-nums }
+.leg{ display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12px; color:var(--texto-2); margin:0 0 8px }
+.leg span{ display:inline-flex; align-items:center; gap:6px }
+.leg i{ width:10px; height:10px; border-radius:2px; display:inline-block }
+.cg{ position:relative }
+
+/* funil (regra 3b) */
+.funil-g{ display:flex; justify-content:center; align-items:center }
+.funil-svg{ max-width:720px }
+.funil-svg .f-rot{ fill:var(--texto); font-size:13px; font-weight:600 }
+.funil-svg .f-pc{ fill:var(--texto); font-size:13px; font-weight:700; font-variant-numeric:tabular-nums }
+.funil-svg .f-forma{ fill:color-mix(in srgb,var(--acento-cheio) 20%,transparent); stroke:color-mix(in srgb,var(--acento-cheio) 45%,transparent); stroke-width:1; stroke-linejoin:round }
+[data-tema="escuro"] .funil-svg .f-forma{ fill:rgba(255,255,255,.09); stroke:rgba(255,255,255,.20) }
+.funil-svg .f-txt{ fill:var(--texto); font-size:13px; font-weight:650; font-variant-numeric:tabular-nums; pointer-events:none }
+.funil-svg .f-conv{ fill:var(--texto-3); font-size:11px; font-weight:600; font-variant-numeric:tabular-nums }
+
+/* ranking / barras */
+.rank .sub,.cell-sub{ display:block; font-size:11.5px; color:var(--texto-3); font-weight:400 }
+.rank li.ev .barra i{ background:var(--evento) }
+.rank li.neg .barra i{ background:var(--negativo) }
+.rank.largo li{ grid-template-columns:150px 1fr auto }
+.rank.largo .pos{ text-align:left; color:var(--texto-2); font-size:12.5px }
+.rank.largo .barra{ margin-top:0 }
+.rank .val.up{ color:var(--positivo) } .rank .val.down{ color:var(--negativo) }
+.blocos{ display:grid; gap:var(--gap); grid-template-columns:repeat(3,1fr) }
+.blocos h3{ font-size:13px; margin:0 0 10px; font-weight:650 }
+@media (max-width:1100px){ .blocos{ grid-template-columns:1fr } }
+
+/* tabelas densas e numéricas: número à direita (regra 8) */
+.tab-d td.r,.tab-d th.r{ text-align:right }
+.tab-d th.gh{ text-align:center; border-left:1px solid var(--borda) }
+.tab-d td.l,.tab-d th.l{ text-align:left }
+.tab-d tbody td{ white-space:nowrap }
+.tab-d td.quebra{ white-space:normal }
+.rolo.alto{ max-height:560px; overflow:auto }
+.tab-d tr.ev td{ background:var(--evento-veu) }
+.tab-d tr.ev:hover td{ background:color-mix(in srgb,var(--evento) 30%,transparent) }
+.ev-star{ color:var(--evento); font-weight:800; margin-right:5px }
+.tab-d th.evh{ color:var(--evento) }
+.tag.ev{ background:var(--evento-veu); color:var(--texto) }
+.pmark{ color:var(--texto-3); margin-left:1px }
+.up{ color:var(--positivo); font-weight:650 } .down{ color:var(--negativo); font-weight:650 } .neu{ color:var(--texto-2) }
+.mut{ color:var(--texto-3) }
+.vazio{ padding:26px; text-align:center; color:var(--texto-3) }
+.top1 td{ font-weight:650 }
+.cross{ font-weight:650 }
+.cross::before{ content:"★ "; color:var(--evento) }
+th.sortable{ cursor:pointer; user-select:none }
+th.sortable:hover{ color:var(--texto) }
+.ctrl.busca{ min-width:240px; cursor:text }
+
+/* destaque do período e callout */
+.ins{ display:grid; grid-template-columns:auto 1fr; gap:4px 12px; padding:10px 0; border-bottom:1px solid var(--borda) }
+.ins:last-child{ border-bottom:none }
+.ins p{ font-size:13.5px } .ins strong{ font-weight:650 }
+.callout{ border-left:3px solid var(--evento); background:var(--evento-veu); border-radius:0 var(--r-p) var(--r-p) 0;
+  padding:10px 14px; font-size:13.5px; margin-bottom:14px }
+.recorte{ font-size:12.5px; color:var(--texto-2); margin:-2px 2px 0 }
+
+/* raio-x */
+.dist-grid{ display:grid; gap:var(--gap); grid-template-columns:repeat(4,1fr); margin-top:14px }
+@media (max-width:1100px){ .dist-grid{ grid-template-columns:repeat(2,1fr) } }
+@media (max-width:620px){ .dist-grid{ grid-template-columns:1fr } }
+.caixa{ background:var(--superficie-2); border:1px solid var(--borda); border-radius:var(--r-m); padding:12px 14px }
+.caixa h4{ margin:0 0 8px; font-size:12.5px; font-weight:650 }
+.mini-g{ display:grid; gap:10px; grid-template-columns:repeat(6,1fr); margin-top:12px }
+@media (max-width:1100px){ .mini-g{ grid-template-columns:repeat(3,1fr) } }
+.mini .l{ font-size:11.5px; color:var(--texto-2) } .mini .v{ font-size:18px; font-weight:700; margin-top:2px; font-variant-numeric:tabular-nums }
+.dist-row{ display:grid; grid-template-columns:minmax(0,1fr) 90px auto; gap:8px; align-items:center; font-size:12.5px; padding:3px 0 }
+.dist-row > span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.dist-bar-bg{ height:5px; border-radius:3px; background:var(--acento-veu); overflow:hidden }
+.dist-bar{ height:100%; background:var(--acento-cheio) }
+.comprador-n{ font-size:16px; font-weight:700 }
+.combo{ position:relative; max-width:520px; margin-top:6px }
+.combo-campo{ display:flex; align-items:center; gap:8px; cursor:pointer }
+.combo-campo .valor{ flex:1; min-width:0; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.combo-campo .valor.ph{ color:var(--texto-3) }
+.combo-painel{ position:absolute; z-index:20; left:0; right:0; top:calc(100% + 6px); background:var(--superficie); border:1px solid var(--borda-forte);
+  border-radius:var(--r-m); box-shadow:var(--sombra); padding:8px }
+.combo-painel input{ width:100%; margin-bottom:6px; cursor:text }
+.combo-lista{ max-height:280px; overflow:auto }
+.combo-item{ padding:7px 9px; border-radius:8px; cursor:pointer; font-size:13px }
+.combo-item:hover,.combo-item.sel{ background:var(--acento-veu) }
+.combo-vazio{ padding:12px; text-align:center; color:var(--texto-3); font-size:13px }
+.limpar{ border:none; background:transparent; color:var(--texto-3); cursor:pointer; font-size:14px; padding:0 2px }
+.limpar:hover{ color:var(--texto) }
+
+/* glossário em colunas (regra 4) */
+.gloss .gl-corpo{ padding:0 18px 18px }
+.gl-sub{ display:flex; align-items:center; gap:10px; margin:16px 0 10px; font-size:13.5px }
+.gl-sub:first-child{ margin-top:2px }
+.gloss dl{ padding:0 0 0 44px; display:block; columns:2 34em; column-gap:44px; margin:0 }
+.gloss dt{ break-inside:avoid; break-after:avoid; margin-top:10px; white-space:normal }
+.gloss dt:first-child{ margin-top:0 }
+.gloss dd{ break-inside:avoid; break-before:avoid; margin:2px 0 0 }
+@media (max-width:620px){ .gloss dl{ padding-left:0 } }
+.rodape{ padding:4px 2px 0 }
+@media print{ .abas,.filtro-c,.seg,.barra-c{ display:none } .painel{ display:flex !important } }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-in">
+    <span class="marca"><img class="logo" id="logo" src="" alt="C6 Auto"></span>
+    <div class="topo-tit">
+      <h1>Base de Clientes e Campanhas</h1>
+      <p class="sub">Canal de Vendas C6 Auto · 3 anos de histórico · campanhas em amarelo</p>
+    </div>
+    <div class="topo-acoes">
+      <button class="ctrl so-icone" id="b-tema" type="button" aria-label="Mudar o tema"></button>
+    </div>
+  </div>
+</header>
+
+<main class="area">
+  <nav class="abas" id="abas" role="tablist" aria-label="Análises"></nav>
+
+  <section class="cartao filtro-c" id="filtros" aria-label="Filtros">
+    <div class="filtros">
+      <div class="fg"><label for="f-preset">Período</label>
+        <select class="ctrl" id="f-preset">
+          <option value="36m">Últimos 3 anos</option><option value="12m">Últimos 12 meses</option>
+          <option value="ano0">Ano corrente</option><option value="ano1">Ano anterior</option>
+          <option value="ano2">Dois anos atrás</option><option value="custom">Personalizado</option>
+        </select></div>
+      <div class="fg"><label for="f-ini">De</label><input class="ctrl" type="date" id="f-ini"></div>
+      <div class="fg"><label for="f-fim">Até</label><input class="ctrl" type="date" id="f-fim"></div>
+      <div class="fg"><label for="f-ev">Evento</label><select class="ctrl" id="f-ev"></select></div>
+      <div class="fg"><label for="f-cat">Categoria</label>
+        <select class="ctrl" id="f-cat"><option value="todas">Todas as categorias</option><option value="0">Leves (carros, utilitários e motos)</option><option value="1">Pesados (caminhões, ônibus, reboques, máquinas)</option><option value="2">Outras (equipamentos e sem categoria)</option></select></div>
+    </div>
+    <p class="nota-f" style="margin:10px 0 0"><span id="f-info"></span> · <span class="leg-evt"><i class="sw-evt"></i>campanha</span></p>
+  </section>
+
+  <div class="painel on" id="p-geral"></div>
+  <div class="painel" id="p-funil"></div>
+  <div class="painel" id="p-diario"></div>
+  <div class="painel" id="p-eventos"></div>
+  <div class="painel" id="p-comparar"></div>
+  <div class="painel" id="p-matriz"></div>
+  <div class="painel" id="p-individual"></div>
+
+  <details class="cartao gloss" id="gloss">
+    <summary class="cartao-topo">
+      <span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 012-2h13v18H6a2 2 0 01-2-2z"/><path d="M4 19a2 2 0 012-2h13"/></svg></span>
+      <h2>Glossário</h2>
+      <span class="dir"><span class="tag" id="gloss-n">—</span><span class="seta" aria-hidden="true">▾</span></span>
+    </summary>
+    <div class="gl-corpo" id="gloss-corpo"></div>
+  </details>
+
+  <p class="rodape">Atualizado em <span id="gerado"></span> · Canal de Vendas C6 Auto (whitelabel 43) · base cars2you_production · uso interno, contém dados de clientes</p>
+</main>
+
+<div class="dica" id="dica" role="tooltip"></div>
+
+<script>
+/*DADOS*/
+</script>
+<script>
+(function(){
+'use strict';
+const D = window.DADOS;
+const $ = s => document.querySelector(s);
+const nf = (n,d) => Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:d||0,minimumFractionDigits:d||0});
+const pc = (a,b,d) => b>0 ? nf(a/b*100,d==null?1:d)+'%' : '—';
+const brlK = v => v>=1e6 ? 'R$ '+nf(v/1e6,1)+' Mi' : v>=1e3 ? 'R$ '+nf(v/1e3)+' mil' : 'R$ '+nf(v);
+const br = d => d ? d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4) : '—';
+const brm = m => ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(5,7)-1]+'/'+m.slice(2,4);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const T0 = Date.UTC(2000,0,1);
+const dnum = s => Math.round((Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))-T0)/864e5);
+const dstr = n => new Date(T0+n*864e5).toISOString().slice(0,10);
+const HOJE = D.gerado, INI = D.ini, ANO = +HOJE.slice(0,4);
+
+/* ── ícones (traço, 24×24) ───────────────────────────────────────── */
+const ICO = {
+  users:'<path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>',
+  bars:'<path d="M3 3v18h18"/><path d="M8 17v-5M12 17V8M16 17v-3"/>',
+  funnel:'<path d="M3 4h18l-7 8v6l-4 2v-8z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  map:'<path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  list:'<path d="M4 6h16"/><path d="M4 12h11"/><path d="M4 18h6"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+  dollar:'<path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>',
+  bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0012 3z"/>',
+  cmp:'<path d="M7 4v16M17 4v16"/><path d="M3 8l4-4 4 4M13 16l4 4 4-4"/>',
+  flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.5 11h11l2-8H6.5"/>'
+};
+const svgI = k => '<svg viewBox="0 0 24 24">'+ICO[k]+'</svg>';
+const card = o => '<article class="cartao'+(o.cls?' '+o.cls:'')+'"'+(o.id?' id="'+o.id+'"':'')+'><div class="cartao-topo"><span class="chip" aria-hidden="true">'+svgI(o.ico)+'</span><h2>'+o.t+'</h2>'+
+  (o.dica?'<button type="button" class="info" data-dica="'+esc(o.dica)+'" aria-label="Como ler">i</button>':'')+'<span class="dir">'+(o.dir||'')+'</span></div>'+o.body+'</article>';
+const kpi = (ico,rot,val,sub,dica,cor) => '<article class="cartao"><div class="cartao-topo"><span class="chip" aria-hidden="true">'+svgI(ico)+'</span><span class="kpi-rot">'+rot+'</span>'+
+  (dica?'<button type="button" class="info" data-dica="'+esc(dica)+'" aria-label="Como ler">i</button>':'')+'</div><p class="kpi-val num"'+(cor?' style="color:'+cor+'"':'')+'>'+val+'</p><p class="kpi-delta neutro">'+sub+'</p></article>';
+const leg = (it,ev) => '<div class="leg">'+it.map(x=>'<span><i style="background:'+x[0]+';opacity:'+(x[2]||1)+'"></i>'+x[1]+'</span>').join('')+(ev?'<span><i class="sw-evt"></i>Campanha</span>':'')+'</div>';
+const svgG = (id,alt) => '<svg class="graf" id="'+id+'" role="img" aria-label="'+esc(alt)+'" viewBox="0 0 1100 260"></svg>';
+
+/* ── dias, campanhas, séries diárias ─────────────────────── */
+const DIAS = [], IDX = {};
+for (let n=dnum(INI); n<=dnum(HOJE); n++){ const s=dstr(n); IDX[s]=DIAS.length; DIAS.push(s); }
+const ESP = D.especiais.map((e,i)=>({i,grupo:e.grupo,nome:e.nome,ini:e.ini.slice(0,10),fim:e.fim.slice(0,10),ids:e.ids||[],nota:e.nota||''}));
+const EVD = DIAS.map(()=>[]);
+ESP.forEach(e=>{ for (let n=dnum(e.ini); n<=dnum(e.fim); n++){ const k=IDX[dstr(n)]; if(k!=null) EVD[k].push(e.i); } });
+const emEvento = k => EVD[k].length>0;
+const S = {}; ['cad','login','loginN','ofU','ofN','cpU','cpN','vol'].forEach(k=>{ S[k]=DIAS.map(()=>0); });
+const U0 = D.usuarios;   // [id,cad,sit,pa,ua,po,uo,pc,uc,ncomp,vol,uf]
+U0.forEach(u=>{ u[2]=+u[2]; u[9]=+u[9]||0; u[10]=+u[10]||0; });   // o banco entrega texto em alguns campos
+let U = U0, UC = U0, AM = {}, UM = {a:{},o:{},c:{}};
+U0.forEach(u=>{ const k=IDX[u[1]]; if(k!=null) S.cad[k]++; });
+D.login_d.forEach(r=>{ const k=IDX[r[0]]; if(k!=null){ S.login[k]=r[1]; S.loginN[k]=r[2]; } });
+const MET = [{k:'cad',n:'Cadastros'},{k:'login',n:'Logins únicos'},{k:'ofU',n:'Ofertantes únicos'},{k:'ofN',n:'Ofertas'},{k:'cpU',n:'Compradores únicos'},{k:'cpN',n:'Compras'},{k:'vol',n:'Volume (R$)'}];
+const fmtM = (m,v) => m.k==='vol' ? brlK(v) : nf(v,v<10&&v%1?1:0);
+const MESES = [], MI = {};
+DIAS.forEach(d=>{ const m=d.slice(0,7); if(MI[m]==null){ MI[m]=MESES.length; MESES.push(m); } });
+const mesFlag = MESES.map(m=>DIAS.some((d,k)=>d.slice(0,7)===m&&emEvento(k)));
+const MSUM = {};
+const notaMes = m => ESP.filter(e=>e.ini.slice(0,7)<=m && e.fim.slice(0,7)>=m).map(e=>e.nome);
+
+/* ── filtros globais: período, evento, categoria ────────────────── */
+const F = {ini:INI,fim:HOJE}, G = {ev:'todos',cat:'todas'};
+let KS=[], DM=[], DP=[], MS=[], MSset=new Set(), padrao=true, UB=U0, ATV={lg:0,of:0,cp:0,neg:0,vol:0,ult:''};
+function presetDatas(p){ const y=ANO;
+  if(p==='36m') return [INI,HOJE];
+  if(p==='12m'){ const d=new Date(Date.UTC(+HOJE.slice(0,4),+HOJE.slice(5,7)-12,1)); return [d.toISOString().slice(0,10),HOJE]; }
+  if(p==='ano0') return [y+'-01-01',HOJE]; if(p==='ano1') return [(y-1)+'-01-01',(y-1)+'-12-31']; return [(y-2)+'-01-01',(y-2)+'-12-31']; }
+function clampF(){ if(F.ini<INI)F.ini=INI; if(F.fim>HOJE)F.fim=HOJE; if(F.ini>HOJE)F.ini=HOJE; if(F.fim<F.ini)F.fim=F.ini; }
+const CATN = () => ({'0':'Leves','1':'Pesados','2':'Outras'}[G.cat]||'Todas');
+const catOk = c => G.cat==='todas' || String(c)===G.cat;
+function evDia(k){ const v=G.ev; if(v==='todos')return true; if(v==='com')return emEvento(k); if(v==='sem')return !emEvento(k);
+  if(v.indexOf('g:')===0){ const g=v.slice(2); return EVD[k].some(j=>ESP[j].grupo===g); } return EVD[k].indexOf(+v.slice(2))>=0; }
+const dayOk = d => { const k=IDX[d]; return k!=null&&DM[k]; };
+const diasF = () => ({a:KS[0],b:KS[KS.length-1],n:KS.length});
+const mesesF = () => MS;
+function recalc(){
+  clampF(); const a=IDX[F.ini], b=IDX[F.fim], cat=G.cat;
+  KS=[]; DM=DIAS.map(()=>false); DP=DIAS.map(()=>false);
+  for(let k=a;k<=b;k++){ DP[k]=true; if(evDia(k)){ DM[k]=true; KS.push(k); } }
+  padrao = F.ini===INI && F.fim===HOJE && G.ev==='todos';
+  const ms=new Set(KS.map(k=>DIAS[k].slice(0,7))); MS=MESES.filter(m=>ms.has(m)); MSset=ms;
+  /* categoria: ofertas, compras e volume (acesso e cadastro não têm categoria) */
+  ['ofU','ofN','cpU','cpN','vol'].forEach(k=>S[k].fill(0));
+  if(cat==='todas'){
+    D.oferta_d.forEach(r=>{ const k=IDX[r[0]]; if(k!=null){ S.ofU[k]=r[1]; S.ofN[k]=r[2]; } });
+    D.compra_d.forEach(r=>{ const k=IDX[r[0]]; if(k!=null){ S.cpU[k]=r[1]; S.cpN[k]=r[2]; S.vol[k]=r[3]; } });
+    U=U0;
+  } else {
+    D.oferta_dc.forEach(r=>{ if(String(r[1])!==cat)return; const k=IDX[r[0]]; if(k!=null){ S.ofU[k]=r[2]; S.ofN[k]=r[3]; } });
+    D.compra_dc.forEach(r=>{ if(String(r[1])!==cat)return; const k=IDX[r[0]]; if(k!=null){ S.cpU[k]=r[2]; S.cpN[k]=r[3]; S.vol[k]=r[4]; } });
+    const mo={}, mc={}; D.uo_cat.forEach(r=>{ if(String(r[1])===cat) mo[r[0]]=r; }); D.uc_cat.forEach(r=>{ if(String(r[1])===cat) mc[r[0]]=r; });
+    U=U0.map(u=>{ const o=mo[u[0]], c=mc[u[0]]; return [u[0],u[1],u[2],u[3],u[4],o?o[2]:'',o?o[3]:'',c?c[2]:'',c?c[3]:'',c?c[4]:0,c?c[5]:0,u[11]]; });
+  }
+  UC = padrao ? U : U.filter(u=>dayOk(u[1]));
+  ['cad','ofN','cpN','vol'].forEach(k=>{ MSUM[k]=MESES.map(()=>0); KS.forEach(d=>{ MSUM[k][MI[DIAS[d].slice(0,7)]]+=S[k][d]; }); });
+  /* usuários únicos por mês e no recorte: contagem exata sobre os dias escolhidos */
+  const um={a:{},o:{},c:{}}, sa={}, so={}, sc={}, la=new Set(), lo=new Set(), lc=new Set();
+  D.lgd.forEach(r=>{ const k=IDX[r[1]]; if(k==null||!DM[k])return; const m=r[1].slice(0,7); (sa[m]=sa[m]||new Set()).add(r[0]); la.add(r[0]); });
+  D.ofd.forEach(r=>{ const k=IDX[r[1]]; if(k==null||!DM[k]||!catOk(r[2]))return; const m=r[1].slice(0,7); (so[m]=so[m]||new Set()).add(r[0]); lo.add(r[0]); });
+  D.cpd.forEach(r=>{ const k=IDX[r[1]]; if(k==null||!DM[k]||!catOk(r[2]))return; const m=r[1].slice(0,7); (sc[m]=sc[m]||new Set()).add(r[0]); lc.add(r[0]); });
+  for(const m in sa) um.a[m]=sa[m].size; for(const m in so) um.o[m]=so[m].size; for(const m in sc) um.c[m]=sc[m].size; UM=um;
+  let neg=0,vol=0,ult=''; KS.forEach(k=>{ neg+=S.cpN[k]; vol+=S.vol[k]; if(S.cpN[k]>0)ult=DIAS[k]; });
+  ATV={lg:la.size,of:lo.size,cp:lc.size,neg,vol,ult};
+  UB = padrao ? U : U.filter(u=>u[1]<=F.fim);
+  AM={}; D.ads_mc.forEach(r=>{ if(!catOk(r[1]))return; const x=AM[r[0]]||(AM[r[0]]={pub:0,cri:0,ofe:0,ven:0}); x.pub+=r[2]; x.cri+=r[3]; x.ofe+=r[4]; x.ven+=r[5]; });
+}
+const faixas = flags => { const out=[]; let ini=null; flags.forEach((f,i)=>{ if(f&&ini==null)ini=i; if((!f||i===flags.length-1)&&ini!=null){ out.push([ini,f?i:i-1]); ini=null; } }); return out; };
+
+/* ══ MOTOR DE GRÁFICO (SVG à mão, sem biblioteca) ═══════════════════
+   Regra da casa: rótulo em cada ponto e SEM eixo Y; série densa onde o rótulo
+   colide: eixo Y com grade e sem rótulo. A escolha é por medição.
+   Faixa amarela = campanha rolando. */
+function escala(lo,mx,n,hiFix){
+  const rng=((hiFix!=null?hiFix:mx)-lo)||1, raw=rng/n, mag=Math.pow(10,Math.floor(Math.log10(raw)));
+  const st=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=raw*0.999)||raw;
+  let hi=hiFix!=null?hiFix:Math.ceil((mx-lo)/st-1e-9)*st+lo; if(hi<=lo)hi=lo+st;
+  const t=[]; for(let v=lo; v<=hi+st*1e-6; v+=st) t.push(+v.toFixed(8));
+  return {lo,hi,t};
+}
+function graf(el,o){
+  if(!o.rot.length){ el.setAttribute('viewBox','0 0 1100 80'); el.innerHTML='<text class="eixo" x="550" y="44" text-anchor="middle">Sem dados para o recorte escolhido</text>'; el.onmousemove=null; el.onmouseleave=null; return; }
+  const W=o.W||1100, H=o.H||260, n=o.rot.length, SR=o.ser, f=o.f||nf, f1=o.f1||f;
+  const bars=SR.filter(s=>s.t==='b'), y1=SR.some(s=>s.e===1);
+  const bwE=(W-24)/Math.max(1,n);
+  const maxLen=Math.max(1,...SR.map(s=>Math.max(0,...s.d.map(v=>v==null?0:String(f(v)).length))));
+  const auto=!o.pilha && SR.length<=2 && (maxLen*6.4+10)<=bwE/Math.max(1,bars.length);
+  const rot=(o.rotulos==null||o.rotulos==='auto')?auto:!!o.rotulos;
+  const L=rot?14:56, R=y1?(rot?14:56):14, T=rot?28:14, B=30;
+  const iw=W-L-R, ih=H-T-B, bw=iw/Math.max(1,n);
+  const eixo=e=>{ let mx=-Infinity;
+    const ss=SR.filter(s=>(s.e||0)===e);
+    if(o.pilha&&e===0){ for(let i=0;i<n;i++){ let t=0; ss.filter(s=>s.t==='b').forEach(s=>{ t+=s.d[i]||0; }); mx=Math.max(mx,t); } ss.filter(s=>s.t!=='b').forEach(s=>s.d.forEach(v=>{ if(v!=null)mx=Math.max(mx,v); })); }
+    else ss.forEach(s=>s.d.forEach(v=>{ if(v!=null)mx=Math.max(mx,v); }));
+    if(!isFinite(mx)||mx<=0)mx=1;
+    const lo=e===0?(o.ymin!=null?o.ymin:0):(o.y1min!=null?o.y1min:0), hi=e===0?o.ymax:o.y1max;
+    return escala(lo,mx,4,hi); };
+  const E=[eixo(0), y1?eixo(1):null];
+  const yy=(e,v)=>T+ih-(v-E[e].lo)/((E[e].hi-E[e].lo)||1)*ih;
+  const xc=i=>L+bw*(i+.5);
+  const p=[];
+  if(!rot) E[0].t.forEach(v=>{ const y=yy(0,v); p.push('<line class="linha-grade" x1="'+L+'" y1="'+y.toFixed(1)+'" x2="'+(W-R)+'" y2="'+y.toFixed(1)+'"/><text class="eixo-d" x="'+(L-8)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end">'+esc(f(v))+'</text>'); });
+  if(y1&&!rot) E[1].t.forEach(v=>{ const y=yy(1,v); p.push('<text class="eixo-d" x="'+(W-R+8)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="start">'+esc(f1(v))+'</text>'); });
+  (o.bandas||[]).forEach(b=>{ const x0=L+bw*b[0], w=bw*(b[1]-b[0]+1); p.push('<rect class="banda" x="'+x0.toFixed(1)+'" y="'+T+'" width="'+w.toFixed(1)+'" height="'+ih+'"/><rect class="banda-t" x="'+x0.toFixed(1)+'" y="'+T+'" width="'+w.toFixed(1)+'" height="2.5"/>'); });
+  /* barras */
+  const gw=bw*(o.pilha?.8:.78), nbs=o.pilha?1:Math.max(1,bars.length);
+  const acum=new Array(n).fill(0); let bi=0;
+  SR.forEach(s=>{ if(s.t!=='b')return;
+    const w=Math.max(.4,gw/nbs-(nbs>1?1:0));
+    s.d.forEach((v,i)=>{ if(!v)return;
+      const cp=s.cp?s.cp(i):null, col=cp?cp.c:s.c, op=cp?cp.o:(s.o==null?1:s.o);
+      const x=o.pilha?xc(i)-gw/2:xc(i)-gw/2+bi*(gw/nbs);
+      let y,h; if(o.pilha){ const a=acum[i]; y=yy(0,a+v); h=yy(0,a)-y; acum[i]+=v; } else { y=yy(0,v); h=yy(0,E[0].lo>0?E[0].lo:0)-y; }
+      if(h<=0)return;
+      p.push('<rect class="bar" x="'+x.toFixed(2)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(2)+'" height="'+h.toFixed(1)+'" rx="'+(w>6?2:0)+'" style="fill:'+col+';fill-opacity:'+op+'"/>');
+      if(rot&&!o.pilha) p.push('<text class="rotulo-b" x="'+(x+w/2).toFixed(1)+'" y="'+(y-6).toFixed(1)+'" text-anchor="middle">'+esc(f(v))+'</text>');
+    });
+    if(!o.pilha)bi++; });
+  /* linhas */
+  SR.forEach(s=>{ if(s.t!=='l')return; const e=s.e||0; let d='',first=null,last=null; const fm=e===1?f1:f;
+    s.d.forEach((v,i)=>{ if(v==null)return; const x=xc(i),y=yy(e,v); d+=(d?'L':'M')+x.toFixed(1)+' '+y.toFixed(1); if(first==null)first=x; last=x; });
+    if(!d)return;
+    if(s.area) p.push('<path d="'+d+' L'+last.toFixed(1)+' '+(T+ih)+' L'+first.toFixed(1)+' '+(T+ih)+' Z" style="fill:'+s.c+';fill-opacity:.09"/>');
+    p.push('<path class="ln" d="'+d+'" style="fill:none;stroke:'+s.c+';stroke-opacity:'+(s.o==null?1:s.o)+';stroke-width:'+(s.w||2.2)+';stroke-linecap:round;stroke-linejoin:round'+(s.dash?';stroke-dasharray:'+s.dash:'')+'"/>');
+    s.d.forEach((v,i)=>{ if(v==null)return; const x=xc(i),y=yy(e,v);
+      if(n<=60) p.push('<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="2.8" style="fill:'+s.c+';fill-opacity:'+(s.o==null?1:s.o)+'"/>');
+      if(rot) p.push('<text class="rotulo-b" x="'+x.toFixed(1)+'" y="'+(y-10).toFixed(1)+'" text-anchor="middle">'+esc(fm(v))+'</text>'); }); });
+  /* eixo X */
+  const ml=Math.max(...o.rot.map(r=>String(r).length)), k=Math.max(1,Math.ceil((ml*5.8+14)/bw));
+  o.rot.forEach((r,i)=>{ if(i%k===0) p.push('<text class="eixo" x="'+xc(i).toFixed(1)+'" y="'+(H-9)+'" text-anchor="middle">'+esc(r)+'</text>'); });
+  p.push('<line class="guia" y1="'+T+'" y2="'+(T+ih)+'" style="display:none"/>');
+  el.setAttribute('viewBox','0 0 '+W+' '+H); el.innerHTML=p.join('');
+  const guia=el.querySelector('.guia');
+  const tip=i=>{ let h='<b>'+esc(o.tit?o.tit(i):o.rot[i])+'</b>';
+    SR.forEach(s=>{ const v=s.d[i]; if(v==null)return; h+='<br><span class="sw" style="background:'+s.c+';opacity:'+(s.o==null?1:s.o)+'"></span>'+esc(s.n)+': '+esc((s.e===1?f1:f)(v)); });
+    if(o.pilha&&o.total){ let t=0; bars.forEach(s=>{ t+=s.d[i]||0; }); h+='<br><b>'+esc(o.total)+': '+esc(f(t))+'</b>'; }
+    const nn=o.nota?o.nota(i):null; if(nn&&nn.length) h+='<br><span class="ev-t">★ '+nn.map(esc).join(' · ')+'</span>'; return h; };
+  el.onmousemove=ev=>{ const r=el.getBoundingClientRect(), x=(ev.clientX-r.left)/r.width*W, i=Math.floor((x-L)/bw);
+    if(i<0||i>=n){ guia.style.display='none'; dicaOculta(); return; }
+    guia.setAttribute('x1',xc(i).toFixed(1)); guia.setAttribute('x2',xc(i).toFixed(1)); guia.style.display='';
+    dicaMostra(tip(i),ev.clientX+14,ev.clientY+14); };
+  el.onmouseleave=()=>{ guia.style.display='none'; dicaOculta(); };
+}
+
+/* ── dica: um balão só ───────────────────────────────────────────── */
+const dicaEl = $('#dica');
+function dicaMostra(html,x,y){ dicaEl.innerHTML=html; dicaEl.style.display='block';
+  const w=dicaEl.offsetWidth,h=dicaEl.offsetHeight;
+  if(x+w>innerWidth-8)x=Math.max(8,x-w-28); if(y+h>innerHeight-8)y=Math.max(8,y-h-28);
+  dicaEl.style.left=x+'px'; dicaEl.style.top=y+'px'; }
+function dicaOculta(){ dicaEl.style.display='none'; }
+function dicaDoBotao(b){ const r=b.getBoundingClientRect(); dicaMostra(esc(b.dataset.dica),Math.min(r.left,innerWidth-340),r.bottom+8); }
+document.addEventListener('mouseover',e=>{ const b=e.target.closest&&e.target.closest('.info'); if(b)dicaDoBotao(b); });
+document.addEventListener('mouseout',e=>{ if(e.target.closest&&e.target.closest('.info'))dicaOculta(); });
+document.addEventListener('focusin',e=>{ if(e.target.classList&&e.target.classList.contains('info'))dicaDoBotao(e.target); });
+document.addEventListener('focusout',e=>{ if(e.target.classList&&e.target.classList.contains('info'))dicaOculta(); });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.info'); if(b){ dicaEl.style.display==='block'?dicaOculta():dicaDoBotao(b); } });
+
+/* ── funil (regra 3b) ────────────────────────────────────────────── */
+function funil(alvo,etapas){
+  const W=720,COL_ROT=130,COL_PC=64,FW=W-COL_ROT-COL_PC-16,ALT=38,VAO=20, v0=etapas[0][1]||0, MIN=3*7.4+16;
+  const lg=etapas.map(e=>MIN+(FW-MIN)*(v0?e[1]/v0:0)), H=etapas.length*ALT+(etapas.length-1)*VAO, c=COL_ROT+8+FW/2;
+  let s='<svg class="graf funil-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Funil">';
+  etapas.forEach((e,i)=>{ const y=i*(ALT+VAO), meio=y+ALT/2+4.5, wt=lg[i], wb=i<etapas.length-1?lg[i+1]:Math.max(MIN,lg[i]*.94);
+    const pts=[[c-wt/2,y],[c+wt/2,y],[c+wb/2,y+ALT],[c-wb/2,y+ALT]].map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
+    const pt=v0?pc(e[1],v0,1):'—', t=nf(e[1]), cabe=Math.min(wt,wb)>=t.length*7.4+14;
+    s+='<text class="f-rot" x="0" y="'+meio+'">'+esc(e[0])+'</text><polygon class="f-forma" points="'+pts+'"/>'+
+      (cabe?'<text class="f-txt" x="'+c+'" y="'+meio+'" text-anchor="middle">'+t+'</text>':'<text class="f-txt" x="'+(c+Math.max(wt,wb)/2+6).toFixed(1)+'" y="'+meio+'">'+t+'</text>')+
+      '<text class="f-pc" x="'+W+'" y="'+meio+'" text-anchor="end">'+pt+'</text>';
+    if(i<etapas.length-1) s+='<text class="f-conv" x="'+c+'" y="'+(y+ALT+VAO/2+4)+'" text-anchor="middle">↓ '+(etapas[i][1]?pc(etapas[i+1][1],etapas[i][1],1):'—')+'</text>'; });
+  alvo.innerHTML='<div class="funil-g">'+s+'</svg></div>';
+}
+
+/* paleta de séries: neutros do tema. O amarelo é só da campanha. */
+const K = {a:['var(--texto)',1],b:['var(--texto)',.62],c:['var(--texto)',.36],d:['var(--texto)',.16]};
+const LN = ['var(--texto)','var(--texto-2)','var(--serie-2)'];
+
+/* ══ VISÃO GERAL ════════════════════════════════════════════════════ */
+function montaGeral(){
+  const gr=(id,t,ico,dica,legH,dir)=>card({t,ico,dica,dir,body:'<div class="cg">'+(legH||'')+svgG(id,t)+'</div>'});
+  const L4=leg([[K.a[0],'Compraram',K.a[1]],[K.b[0],'Ofertaram, sem comprar',K.b[1]],[K.c[0],'Só acessaram',K.c[1]],[K.d[0],'Nunca interagiram',K.d[1]]],true);
+  const nr=(id,t,dica)=>gr(id,t,'users',dica,leg([[K.a[0],'Novos',1],[K.c[0],'Recorrentes',.45]],true));
+  $('#p-geral').innerHTML=
+    '<p class="recorte" id="g-badge"></p>'+
+    '<section class="g4" id="g-k1" aria-label="Indicadores"></section><section class="g4" id="g-k2" aria-label="Indicadores"></section>'+
+    '<section class="g2h">'+card({t:'Funil de conversão',ico:'funnel',dica:'Caminho do cliente: quantos se cadastraram, acessaram, deram lance e compraram. Cada etapa considera todo o histórico. Percentual à direita sobre a base; a passagem entre etapas está entre as faixas.',body:'<div id="g-funil"></div>'})+
+      card({t:'Cadastros por situação',ico:'users',dica:'Situação cadastral atual dos clientes do recorte.',body:'<div id="g-sit"></div>'})+'</section>'+
+    card({t:'Recência — há quanto tempo sem agir',ico:'clock',dica:'Tempo desde a última ação de cada cliente, considerando apenas quem já fez aquela ação ao menos uma vez. O acesso considera todo o histórico disponível.',body:'<div class="blocos" id="g-rec"></div>'})+
+    gr('ch_uniq','Usuários únicos por etapa','chart','Clientes únicos que logaram, ofertaram e compraram em cada mês. Os últimos 3 anos; o mês corrente é parcial. Faixas amarelas: meses com campanha.',leg([[LN[0],'Logaram'],[LN[1],'Ofertaram'],[LN[2],'Compraram']],true))+
+    nr('ch_nr_login','Acessos — novos vs. recorrentes','Clientes que acessaram em cada mês, separados entre quem acessava pela primeira vez na história e quem já tinha acessado antes. As duas partes somam o total de clientes únicos do mês.')+
+    nr('ch_nr_oferta','Ofertas — novos vs. recorrentes','Clientes que ofertaram em cada mês, separados entre quem deu o primeiro lance da história e quem já tinha ofertado. As duas partes somam o total de clientes únicos do mês.')+
+    nr('ch_nr_compra','Compras — novos vs. recorrentes','Clientes que compraram em cada mês, separados entre quem fez a primeira compra da história e quem já tinha comprado. As duas partes somam o total de clientes únicos do mês.')+
+    gr('ch_vol','Volume financeiro mensal','dollar','Valor total pago nas compras concluídas em cada mês, em R$ milhões.',leg([[K.a[0],'Volume (R$ Mi)']],true))+
+    gr('ch_cad','Novos cadastros na base','users','Novos cadastros por mês, separados pelo que cada grupo fez depois.',L4)+
+    card({t:'Base acumulada — como a base evoluiu',ico:'users',dica:'Toda a base cadastrada até cada mês, separada pelo que cada pessoa já tinha feito naquela data.',
+      dir:'<span class="seg" id="ba-seg"><button type="button" data-v="abs" class="on">Pessoas</button><button type="button" data-v="pct">%</button></span>',
+      body:'<div class="cg">'+L4+svgG('ch_base_acum','Base acumulada')+'</div>'})+
+    gr('ch_cad_dia','Cadastros por dia — últimos 30 dias','cal','Cadastros diários dos últimos 30 dias, com linha de tendência (regressão linear). Barras amarelas: dias com campanha.',leg([[K.a[0],'Cadastros/dia',.4],[LN[1],'Tendência']],true))+
+    gr('ch_oferta_anuncio','Média de ofertas recebidas por anúncio publicado','chart','Veículos anunciados, vendidos e ofertas recebidas em cada mês. As ofertas consideram todos os compradores da plataforma, não só os clientes desta base. Cada veículo conta uma vez no mês, mesmo anunciado mais de uma vez, e só é vendido no mês em que a venda ocorreu.',leg([[K.c[0],'Anúncios publicados',K.c[1]],[K.b[0],'Veículos vendidos',K.b[1]],[LN[1],'Média de ofertas por anúncio (eixo direito)']],true))+
+    gr('ch_exito_venda','Êxito de venda por mês','chart','Percentual dos veículos anunciados que foi vendido no mês. Mesma informação do gráfico anterior, como percentual.',leg([[K.a[0],'Êxito de venda (%)']],true))+
+    gr('ch_media_publicacoes','Média de publicações por veículo','chart','Quantas vezes, em média, cada veículo precisou ser anunciado. 1,00 = anunciado uma única vez; acima disso, a mesma placa foi anunciada de novo. Mede o esforço de recolocação, não a demanda.',leg([[LN[0],'Publicações por veículo']],true))+
+    card({t:'Velocidade de ativação por coorte',ico:'clock',dica:'Mesmo grupo de cadastrados, por faixa de dias contada do próprio cadastro em que cada pessoa fez aquilo pela primeira vez. As faixas são exclusivas: quem acessou em até 30 dias não conta de novo em 31–60. Serve para comparar meses em pé de igualdade. O asterisco marca o mês em que parte dos cadastrados ainda não completou o prazo da coluna: o número já aconteceu e só pode subir.',body:'<div class="rolo alto"><table class="tab-d" id="g-coorte"></table></div>'})+
+    card({t:'Distribuição geográfica (UF)',ico:'map',dica:'Cadastros por estado: estado das lojas vinculadas a cada cliente, em todo o período. Quem tem loja em mais de um estado aparece em cada um, por isso a soma fica acima do total de clientes.',body:'<div class="g3" id="g-uf-cad"></div>'})+
+    gr('ch_uf_compra','Compradores por estado (UF)','map','Estado da loja que comprou, em todo o período. "Não identificada" = compra sem loja informada ou com endereço incompleto.',leg([[K.b[0],'Compras',K.b[1]],[LN[1],'Volume (R$ Mi, eixo direito)']],false))+
+    card({t:'Top 10 clientes — compras no período total',ico:'star',dica:'Ranking por número de compras em todo o período.',body:'<div class="rolo"><table class="tab-d" id="g-top-hist"></table></div>'})+
+    card({t:'Top 10 clientes — compras em '+ANO,ico:'star',dica:'Ranking do ano corrente. ★ também aparece no Top 10 de ofertas do ano.',body:'<div class="rolo"><table class="tab-d" id="g-top-ano"></table></div>'})+
+    '<section class="g2h">'+card({t:'Top 10 acesso — '+ANO,ico:'user',dica:'Acesso ordenado pelo número de dias diferentes em que o cliente acessou a plataforma. ★ marca quem também está nos rankings de compra.',body:'<div class="rolo"><table class="tab-d" id="g-top-ac"></table></div>'})+
+      card({t:'Top 10 oferta — '+ANO,ico:'bars',dica:'Ranking por número de ofertas no ano. ★ marca quem também está nos rankings de compra.',body:'<div class="rolo"><table class="tab-d" id="g-top-of"></table></div>'})+'</section>'+
+    card({t:'Destaques do período',ico:'bulb',body:'<div id="g-insights"></div>'});
+}
+let baModo='abs', BA=null, BA_TOT=null;
+function desenhaBA(){
+  const tot=BA_TOT, pctM=baModo==='pct';
+  const ser=[['Compraram',K.a],['Ofertaram, sem comprar',K.b],['Só acessaram',K.c],['Nunca interagiram',K.d]].map((n,i)=>({n:n[0],t:'b',c:n[1][0],o:n[1][1],d:pctM?BA[i].map((v,j)=>tot[j]?v/tot[j]*100:0):BA[i]}));
+  graf($('#ch_base_acum'),{rot:MS.map(brm),pilha:true,total:'Base no mês',bandas:faixas(MS.map(m=>mesFlag[MI[m]])),nota:i=>notaMes(MS[i]),ser,f:pctM?(v=>nf(v,0)+'%'):nf,ymax:pctM?100:undefined});
+}
+function renderGeral(){
+  const rotM=MS.length?brm(MS[0])+' a '+brm(MS[MS.length-1]):'sem meses no recorte';
+  $('#g-badge').textContent=padrao?'Período analisado: histórico completo da base (evolução mensal de '+rotM+')':'Recorte: '+nf(KS.length)+' dias · base cadastrada até '+br(F.fim)+' · logins, ofertantes e compradores contam quem agiu nesses dias · cadastros e coorte, quem se cadastrou neles · gráficos mensais de '+rotM;
+  const tot=UB.length, lg=padrao?UB.filter(u=>u[3]).length:ATV.lg, of=padrao?UB.filter(u=>u[5]).length:ATV.of, cp=padrao?UB.filter(u=>u[7]).length:ATV.cp;
+  let neg=0,vol=0,ult=''; if(padrao){ UB.forEach(u=>{ neg+=u[9]; vol+=u[10]; if(u[8]>ult)ult=u[8]; }); } else { neg=ATV.neg; vol=ATV.vol; ult=ATV.ult; }
+  $('#g-k1').innerHTML=kpi('users','Clientes na base',nf(tot),padrao?'lojistas cadastrados no C6 Auto':'cadastrados até '+br(F.fim),'Total de lojistas cadastrados no canal C6 Auto (até o fim do período do filtro). Exclui acessos internos da Cars2You e do próprio C6.')+
+    kpi('user',padrao?'Com login':'Com login no recorte',nf(lg),pc(lg,tot)+' da base','Clientes que acessaram a plataforma (histórico completo; com filtro, só nos dias escolhidos).')+
+    kpi('user',padrao?'Sem login':'Sem login no recorte',nf(Math.max(0,tot-lg)),padrao?'nunca acessaram a plataforma':'sem acesso nos dias escolhidos','Clientes cadastrados que não acessaram a plataforma (histórico completo; com filtro, nos dias escolhidos).')+
+    kpi('bars','Ofertantes',nf(of),pc(of,lg)+' dos com login','Clientes que deram pelo menos um lance (histórico completo; com filtro, nos dias escolhidos), na categoria escolhida.');
+  $('#g-k2').innerHTML=kpi('cart','Compradores',nf(cp),pc(cp,of)+' dos ofertantes','Clientes que concluíram pelo menos uma compra (histórico completo; com filtro, nos dias escolhidos), na categoria escolhida.')+
+    kpi('list','Negociações vendidas',nf(neg),'status 2, 3 e 7','Total de compras concluídas por clientes desta base.')+
+    kpi('dollar','Volume total',brlK(vol),'valor total pago nas compras','Soma do valor pago em todas as compras concluídas.')+
+    kpi('cal','Última compra',br(ult),'compra mais recente','Data da compra mais recente de um cliente desta base.');
+  const SIT={1:'Pré-cadastrado',2:'Para aprovação',3:'Aprovado',4:'Reprovado',5:'Bloqueado',6:'Inadimplente'};
+  const sitQ=[1,2,3,4,5,6].map(x=>UB.filter(u=>u[2]===x).length), smax=Math.max(...sitQ,1);
+  $('#g-sit').innerHTML='<ol class="rank">'+sitQ.map((q,i)=>'<li><span class="pos num">'+(i+1)+'</span><span><span class="nome">'+SIT[i+1]+'</span><span class="barra"><i style="width:'+(q/smax*100).toFixed(1)+'%"></i></span></span><span class="val num">'+nf(q)+' <span class="mut" style="font-weight:400">· '+pc(q,tot)+'</span></span></li>').join('')+'</ol>';
+  const hj=dnum(HOJE), fx=[['0–30d',0,30],['31–90d',31,90],['91–180d',91,180],['180d+',181,1e9]];
+  $('#g-rec').innerHTML=[['Parou de logar',4],['Parou de ofertar',6],['Parou de comprar',8]].map(c=>{
+    const arr=UB.filter(u=>u[c[1]]).map(u=>hj-dnum(u[c[1]])), mx=Math.max(arr.length,1);
+    return '<div><h3>'+c[0]+'</h3><ol class="rank">'+fx.map(f=>{ const q=arr.filter(d=>d>=f[1]&&d<=f[2]).length; return '<li style="grid-template-columns:62px 1fr auto"><span class="pos num" style="text-align:left">'+f[0]+'</span><span><span class="barra" style="margin-top:0"><i style="width:'+(q/mx*100).toFixed(1)+'%"></i></span></span><span class="val num">'+nf(q)+'</span></li>'; }).join('')+'</ol></div>'; }).join('');
+  funil($('#g-funil'),[['Base',tot],['Login',lg],['Oferta',of],['Compra',cp]]);
+  const lab=MS.map(brm), base={rot:lab,bandas:faixas(MS.map(m=>mesFlag[MI[m]])),nota:i=>notaMes(MS[i])}, mi={}; MS.forEach((m,i)=>{ mi[m]=i; });
+  graf($('#ch_uniq'),Object.assign({},base,{ser:[
+    {n:'Logaram',t:'l',c:LN[0],d:MS.map(m=>UM.a[m]||0),area:true},{n:'Ofertaram',t:'l',c:LN[1],d:MS.map(m=>UM.o[m]||0),area:true},{n:'Compraram',t:'l',c:LN[2],d:MS.map(m=>UM.c[m]||0),area:true,dash:'5 3'}]}));
+  [['ch_nr_login',3,'a'],['ch_nr_oferta',5,'o'],['ch_nr_compra',7,'c']].forEach(c=>{
+    const nov={}; U.forEach(u=>{ if(u[c[1]]){ const m=u[c[1]].slice(0,7); nov[m]=(nov[m]||0)+1; } });
+    const tt=MS.map(m=>UM[c[2]][m]||0), nv=MS.map((m,i)=>Math.min(nov[m]||0,tt[i]));
+    graf($('#'+c[0]),Object.assign({},base,{pilha:true,total:'Total do mês',H:200,ser:[{n:'Novos',t:'b',c:K.a[0],o:K.a[1],d:nv},{n:'Recorrentes',t:'b',c:K.c[0],o:.45,d:tt.map((t,i)=>t-nv[i])}]}));
+  });
+  graf($('#ch_vol'),Object.assign({},base,{H:230,f:v=>'R$ '+nf(v,1)+' Mi',ser:[{n:'Volume',t:'b',c:K.a[0],d:MS.map(m=>Math.round(MSUM.vol[MI[m]]/1e5)/10)}]}));
+  const cad=[0,1,2,3].map(()=>MS.map(()=>0)); UC.forEach(u=>{ const i=mi[u[1].slice(0,7)]; if(i==null)return; cad[u[7]?0:u[5]?1:u[3]?2:3][i]++; });
+  const N4=['Compraram','Ofertaram, sem comprar','Só acessaram','Nunca interagiram'], C4=[K.a,K.b,K.c,K.d];
+  graf($('#ch_cad'),Object.assign({},base,{pilha:true,total:'Novos cadastros',H:220,ser:N4.map((n,i)=>({n,t:'b',c:C4[i][0],o:C4[i][1],d:cad[i]}))}));
+  BA=[0,1,2,3].map(()=>MS.map(()=>0));
+  MS.forEach((m,i)=>{ const e=m+'-31'; U.forEach(u=>{ if(u[1]>e)return; BA[(u[7]&&u[7]<=e)?0:(u[5]&&u[5]<=e)?1:(u[3]&&u[3]<=e)?2:3][i]++; }); });
+  BA_TOT=MS.map((_,i)=>BA[0][i]+BA[1][i]+BA[2][i]+BA[3][i]); desenhaBA();
+  /* cadastros por dia, 30 dias */
+  const a=DIAS.length-30, dd=DIAS.slice(a), vals=S.cad.slice(a), nn=vals.length; let sx=0,sy=0,sxy=0,sxx=0;
+  vals.forEach((v,i)=>{ sx+=i; sy+=v; sxy+=i*v; sxx+=i*i; }); const sl=(nn*sxy-sx*sy)/(nn*sxx-sx*sx||1), ic=(sy-sl*sx)/nn;
+  graf($('#ch_cad_dia'),{rot:dd.map(x=>x.slice(8,10)+'/'+x.slice(5,7)),tit:i=>br(dd[i]),H:230,bandas:faixas(dd.map((_,i)=>emEvento(a+i))),nota:i=>EVD[a+i].map(j=>ESP[j].nome),
+    ser:[{n:'Cadastros/dia',t:'b',c:'var(--texto)',o:.4,d:vals,cp:i=>emEvento(a+i)?{c:'var(--evento)',o:1}:null},{n:'Tendência',t:'l',c:LN[1],w:2,d:vals.map((_,i)=>Math.round((ic+sl*i)*10)/10)}]});
+  /* anúncios */
+  const g=k=>MS.map(m=>AM[m]?AM[m][k]:0), pub=g('pub'), ven=g('ven'), cri=g('cri'), ofe=g('ofe');
+  graf($('#ch_oferta_anuncio'),Object.assign({},base,{H:240,f1:v=>nf(v,1),ser:[
+    {n:'Anúncios publicados',t:'b',c:K.c[0],o:K.c[1],d:pub},{n:'Veículos vendidos',t:'b',c:K.b[0],o:K.b[1],d:ven},
+    {n:'Média de ofertas por anúncio',t:'l',e:1,c:LN[1],d:pub.map((p,i)=>p?Math.round(ofe[i]/p*100)/100:0)}]}));
+  graf($('#ch_exito_venda'),Object.assign({},base,{H:220,f:v=>nf(v,0)+'%',ymax:100,ser:[{n:'Êxito de venda',t:'b',c:K.a[0],o:.85,d:pub.map((p,i)=>p?Math.round(ven[i]/p*1000)/10:0)}]}));
+  graf($('#ch_media_publicacoes'),Object.assign({},base,{H:220,f:v=>nf(v,2),ymin:1,ser:[{n:'Publicações por veículo',t:'l',c:LN[0],d:pub.map((p,i)=>p?Math.round(cri[i]/p*100)/100:1)}]}));
+  renderCoorte('#g-coorte',MS.slice().reverse(),false);
+  const okm=ym=>padrao||MSset.has(ym), ua={}; D.uf_cadm.forEach(r=>{ if(okm(r[1])) ua[r[0]]=(ua[r[0]]||0)+r[2]; });
+  const ufs=Object.keys(ua).map(k=>[k,ua[k]]).sort((x,y)=>y[1]-x[1]), tU=ufs.reduce((s,r)=>s+r[1],0), ch=Math.ceil(ufs.length/3)||1; let cols='';
+  for(let c=0;c<3;c++) cols+='<div class="rolo"><table class="tab-d"><thead><tr><th>UF</th><th class="r">Cadastros</th><th class="r">%</th></tr></thead><tbody>'+ufs.slice(c*ch,(c+1)*ch).map(r=>'<tr><td>'+esc(r[0])+'</td><td class="r num">'+nf(r[1])+'</td><td class="r num">'+pc(r[1],tU)+'</td></tr>').join('')+'</tbody></table></div>';
+  $('#g-uf-cad').innerHTML=cols;
+  const uq={}; D.uf_cmc.forEach(r=>{ if(!catOk(r[2])||!MSset.has(r[1]))return; const x=uq[r[0]]||(uq[r[0]]=[r[0],0,0]); x[1]+=r[3]; x[2]+=r[4]; });
+  const uc=Object.keys(uq).map(k=>uq[k]).sort((x,y)=>y[1]-x[1]).slice(0,20);
+  graf($('#ch_uf_compra'),{rot:uc.map(r=>r[0]),H:300,f1:v=>nf(v,1),ser:[{n:'Compras',t:'b',c:K.b[0],o:K.b[1],d:uc.map(r=>r[1]),cp:i=>uc[i][0]==='Não identificada'?{c:'var(--texto)',o:.25}:null},{n:'Volume (R$ Mi)',t:'l',e:1,c:LN[1],d:uc.map(r=>Math.round(r[2]/1e5)/10)}]});
+  const T=topos(); renderTops(T); renderInsights(T,tot,lg,of,cp,vol);
+}
+const pes = id => D.pessoas[String(id)] || [String(id),'',''];
+const nomeLoja = id => { const p=pes(id); return (p[1]||p[2]) ? '<span class="cell-sub">'+esc(p[1])+(p[2]?' · CNPJ '+esc(p[2]):'')+'</span>' : ''; };
+/* rankings calculados no navegador, para obedecer período, evento e categoria (por mês inteiro) */
+function topos(){
+  const ya=String(ANO), agg=(rows,fm,fk)=>{ const o={}; rows.forEach(r=>{ if(!fm(r))return; const x=o[r[0]]||(o[r[0]]=[r[0],pes(r[0])[0],0,0,'']); fk(x,r); }); return Object.keys(o).map(k=>o[k]).sort((p,q)=>q[2]-p[2]||q[3]-p[3]).slice(0,10); };
+  const cpf=(x,r)=>{ x[2]+=r[3]; x[3]+=r[4]; if(r[1]>x[4])x[4]=r[1]; }, ok=r=>catOk(r[2])&&MSset.has(r[1]);
+  return {hist:agg(D.cpm,ok,cpf), ano:agg(D.cpm,r=>ok(r)&&r[1].slice(0,4)===ya,cpf),
+    acesso:agg(D.lgm,r=>MSset.has(r[1])&&r[1].slice(0,4)===ya,(x,r)=>{ x[2]+=r[2]; x[3]+=r[3]; }),
+    oferta:agg(D.ofm,r=>ok(r)&&r[1].slice(0,4)===ya,(x,r)=>{ x[2]+=r[3]; })};
+}
+function renderTops(T){
+  const idsC={}, idsO={}; T.hist.concat(T.ano).forEach(r=>{ idsC[r[0]]=1; }); T.oferta.forEach(r=>{ idsO[r[0]]=1; });
+  const tb=(id,head,rows)=>{ $(id).innerHTML='<thead><tr>'+head+'</tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="vazio">Sem dados no recorte.</td></tr>')+'</tbody>'; };
+  const nm=(r,star)=>(star?'<span class="cross">'+esc(r[1])+'</span>':esc(r[1]))+nomeLoja(r[0]);
+  const um=m=>m?brm(m):'—';
+  tb('#g-top-hist','<th>#</th><th class="l">Cliente</th><th class="r">Compras (recorte)</th><th class="r">Volume (recorte)</th><th class="r">Última compra</th>',T.hist.map((r,i)=>'<tr'+(i===0?' class="top1"':'')+'><td>'+(i+1)+'</td><td class="l quebra">'+nm(r)+'</td><td class="r num">'+nf(r[2])+'</td><td class="r num">'+brlK(r[3])+'</td><td class="r num">'+um(r[4])+'</td></tr>').join(''));
+  tb('#g-top-ano','<th>#</th><th class="l">Cliente</th><th class="r">Compras '+ANO+'</th><th class="r">Volume '+ANO+'</th><th class="r">Última compra</th>',T.ano.map((r,i)=>'<tr'+(i===0?' class="top1"':'')+'><td>'+(i+1)+'</td><td class="l quebra">'+nm(r,idsO[r[0]])+'</td><td class="r num">'+nf(r[2])+'</td><td class="r num">'+brlK(r[3])+'</td><td class="r num">'+um(r[4])+'</td></tr>').join(''));
+  tb('#g-top-ac','<th>#</th><th class="l">Mais dias ativos</th><th class="r">Dias distintos</th>',T.acesso.map((r,i)=>'<tr><td>'+(i+1)+'</td><td class="l quebra">'+nm(r,idsC[r[0]])+'</td><td class="r num">'+nf(r[2])+'</td></tr>').join(''));
+  tb('#g-top-of','<th>#</th><th class="l">Mais ofertas</th><th class="r">Ofertas</th>',T.oferta.map((r,i)=>'<tr><td>'+(i+1)+'</td><td class="l quebra">'+nm(r,idsC[r[0]])+'</td><td class="r num">'+nf(r[2])+'</td></tr>').join(''));
+}
+function renderInsights(T,tot,lg,of,cp,vol){
+  const h=dnum(HOJE), inat=UB.filter(u=>u[4]&&h-dnum(u[4])>180).length, t10=T.hist.reduce((s,r)=>s+r[3],0);
+  const acIds={}; T.acesso.forEach(r=>{ acIds[r[0]]=1; }); const ov=T.oferta.filter(r=>acIds[r[0]]).length;
+  const it=(ok,tit,txt)=>'<div class="ins"><span class="tag '+(ok?'ok':'atencao')+'">'+(ok?'Destaque positivo':'Ponto de atenção')+'</span><p><strong>'+tit+'</strong> '+txt+'</p></div>';
+  const out=[
+    it(of&&cp/of>=.6,'Conversão de oferta em compra.','Dos '+nf(of)+' clientes que já ofertaram, '+nf(cp)+' ('+pc(cp,of)+') converteram em pelo menos uma compra.'),
+    it(lg&&of/lg>=.4,'Ativação para oferta.',nf(of)+' dos '+nf(lg)+' clientes com login ('+pc(of,lg)+') chegaram a ofertar.'),
+    it(lg&&inat/lg<=.4,'Base de login ativa.',pc(inat,lg)+' dos '+nf(lg)+' clientes com login estão inativos há mais de 180 dias.'),
+    it(ov>=5,'Sobreposição entre acesso e oferta.',nf(ov)+' dos 10 clientes que mais ofertaram em '+ANO+' também estão entre os que mais acessam.'),
+    it(vol&&t10/vol<.3,'Concentração de volume.','Os 10 maiores compradores do recorte somam '+brlK(t10)+' ('+pc(t10,vol)+' do volume de '+brlK(vol)+').')];
+  const c=cmpNumeros('todos','todos');
+  if(c&&c.cp!=null) out.push(it(c.cp>=0,'Campanhas.','Nos dias com campanha, o canal fez '+(c.cp>=0?'+':'')+nf(c.cp,0)+'% de compras por dia e '+(c.lg>=0?'+':'')+nf(c.lg,0)+'% de logins únicos por dia, comparado aos dias sem evento.'));
+  $('#g-insights').innerHTML=out.join('');
+}
+/* coorte: usada na Visão Geral e no Funil */
+function renderCoorte(id,ms,lim){
+  const h=dnum(HOJE), fxs=[[0,30],[31,60],[61,90],[91,180]]; let vel='';
+  ms.forEach(m=>{
+    const us=U.filter(u=>u[1].slice(0,7)===m&&(padrao||dayOk(u[1]))); if(!us.length)return;
+    const cad=us.length, ev=mesFlag[MI[m]]; let ult=0; us.forEach(u=>{ ult=Math.max(ult,dnum(u[1])); }); const mat=h-ult;
+    const cel=ix=>fxs.map(f=>{ let q=0,fut=0; us.forEach(u=>{ if(h-dnum(u[1])<f[1])fut++; if(!u[ix])return; const d=dnum(u[ix])-dnum(u[1]); if(d>=f[0]&&d<=f[1])q++; });
+      const parc=mat<f[1]; return '<td class="r num"'+(parc?' title="'+fut+' de '+cad+' cadastrados ainda não completaram '+f[1]+' dias, então este número ainda pode subir"':'')+'>'+nf(q)+(parc?'<span class="pmark">*</span>':'')+'</td>'; }).join('');
+    vel+='<tr'+(ev?' class="ev"':'')+'><td class="l num">'+(ev?'<span class="ev-star">★</span>':'')+brm(m)+'</td><td class="r num"><b>'+nf(cad)+'</b></td>'+cel(3)+cel(5)+cel(7)+'</tr>'; });
+  const fh='<th class="r">até 30d</th><th class="r">31–60d</th><th class="r">61–90d</th><th class="r">91–180d</th>';
+  $(id).innerHTML='<thead><tr><th class="l" rowspan="2">Mês do cadastro</th><th class="r" rowspan="2">Cadastrados</th><th class="gh" colspan="4">Acessaram pela 1ª vez</th><th class="gh" colspan="4">Ofertaram pela 1ª vez</th><th class="gh" colspan="4">Compraram pela 1ª vez</th></tr><tr>'+fh+fh+fh+'</tr></thead><tbody>'+(vel||'<tr><td colspan="14" class="vazio">Sem cadastros no período.</td></tr>')+'</tbody>';
+}
+
+/* ══ FUNIL DE CADASTRO E AUDIÊNCIA ══════════════════════════════════ */
+let FUNIL_REC='todos';
+const recorte = (u,r) => { const k=IDX[u[1]]; if(k==null||!DM[k])return false; return r==='todos'||(r==='evento'?emEvento(k):!emEvento(k)); };
+const contaFunil = r => { const c={cad:0,apr:0,ac:0,of:0,cp:0}; U.forEach(u=>{ if(!recorte(u,r))return; c.cad++; if(u[2]===3)c.apr++; if(u[3])c.ac++; if(u[5])c.of++; if(u[7])c.cp++; }); return c; };
+function segOn(sel,b){ document.querySelectorAll(sel+' button').forEach(x=>x.classList.toggle('on',x===b)); }
+function montaFunil(){
+  $('#p-funil').innerHTML='<p class="recorte" id="funil-badge"></p>'+
+    '<section class="g2h">'+card({t:'Funil de cadastro',ico:'funnel',dica:'Do cadastro até a compra, para quem se cadastrou no período e no recorte escolhido. Acesso, oferta e compra contam em qualquer momento depois do cadastro: cadastros recentes ainda não tiveram tempo de converter.',
+      body:'<div class="barra-c"><span class="rot">Cadastros feitos</span><span class="seg" id="funil-rec"><button type="button" data-v="todos" class="on">Em todo o período</button><button type="button" data-v="evento" class="ev">Durante evento</button><button type="button" data-v="fora">Fora de evento</button></span></div><div id="funil-f"></div>'})+
+      card({t:'Cadastros em evento × fora de evento',ico:'cmp',dica:'Os mesmos indicadores para quem se cadastrou em dias com campanha e em dias sem. As taxas são sobre os cadastrados de cada grupo.',body:'<div class="rolo"><table class="tab-d" id="funil-cmp"></table></div>'})+'</section>'+
+    card({t:'Audiência por etapa',ico:'chart',dica:'Usuários únicos por mês em cada etapa do funil, no período do filtro. Meses com campanha em amarelo.',body:'<div class="cg">'+leg([[LN[0],'Logaram'],[LN[1],'Ofertaram'],[LN[2],'Compraram']],true)+svgG('ch_aud','Audiência por etapa')+'</div>'})+
+    card({t:'Coorte de cadastro por mês',ico:'table',dica:'Percentuais sobre os cadastrados do mês. Meses com campanha em amarelo (★).',body:'<div class="rolo alto"><table class="tab-d" id="funil-coorte"></table></div>'});
+  $('#funil-rec').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; FUNIL_REC=b.dataset.v; segOn('#funil-rec',b); renderFunil(); });
+}
+function renderFunil(){
+  const d=diasF(); $('#funil-badge').textContent='Cadastros do recorte: '+br(F.ini)+' a '+br(F.fim)+' · '+nf(d.n)+' dias';
+  const c=contaFunil(FUNIL_REC);
+  funil($('#funil-f'),[['Cadastros',c.cad],['Aprovados',c.apr],['Acessaram',c.ac],['Ofertaram',c.of],['Compraram',c.cp]]);
+  const e=contaFunil('evento'), f=contaFunil('fora'); let dE=0,dF=0; KS.forEach(k=>{ emEvento(k)?dE++:dF++; });
+  const lin=(l,fn)=>'<tr><td class="l">'+l+'</td><td class="r num">'+fn(e,dE)+'</td><td class="r num">'+fn(f,dF)+'</td></tr>';
+  $('#funil-cmp').innerHTML='<thead><tr><th class="l">Indicador</th><th class="r evh">Em evento</th><th class="r">Fora de evento</th></tr></thead><tbody>'+
+    lin('Dias no período',(x,n)=>nf(n))+lin('Cadastros',x=>nf(x.cad))+lin('Cadastros por dia',(x,n)=>nf(x.cad/(n||1),1))+lin('% aprovados',x=>pc(x.apr,x.cad))+lin('% acessaram',x=>pc(x.ac,x.cad))+lin('% ofertaram',x=>pc(x.of,x.cad))+lin('% compraram',x=>pc(x.cp,x.cad))+'</tbody>';
+  const ms=mesesF();
+  graf($('#ch_aud'),{rot:ms.map(brm),bandas:faixas(ms.map(m=>mesFlag[MI[m]])),nota:i=>notaMes(ms[i]),ser:[
+    {n:'Logaram',t:'l',c:LN[0],d:ms.map(m=>UM.a[m]||0),area:true},{n:'Ofertaram',t:'l',c:LN[1],d:ms.map(m=>UM.o[m]||0),area:true},{n:'Compraram',t:'l',c:LN[2],d:ms.map(m=>UM.c[m]||0),area:true,dash:'5 3'}]});
+  let rows=''; ms.slice().reverse().forEach(m=>{ const us=U.filter(u=>u[1].slice(0,7)===m&&dayOk(u[1])); if(!us.length)return;
+    const cad=us.length, ac=us.filter(u=>u[3]).length, of=us.filter(u=>u[5]).length, cp=us.filter(u=>u[7]).length, ev=mesFlag[MI[m]];
+    const cel=q=>'<td class="r num">'+nf(q)+' <span class="mut">'+pc(q,cad)+'</span></td>';
+    rows+='<tr'+(ev?' class="ev"':'')+'><td class="l num">'+(ev?'<span class="ev-star">★</span>':'')+brm(m)+'</td><td class="r num"><b>'+nf(cad)+'</b></td>'+cel(ac)+cel(of)+cel(cp)+cel(cad-ac)+'</tr>'; });
+  $('#funil-coorte').innerHTML='<thead><tr><th class="l">Mês do cadastro</th><th class="r">Cadastrados</th><th class="r">Acessaram</th><th class="r">Ofertaram</th><th class="r">Compraram</th><th class="r">Nunca acessaram</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6" class="vazio">Sem cadastros no período.</td></tr>')+'</tbody>';
+}
+
+/* ══ EVOLUÇÃO DIÁRIA E MENSAL ═══════════════════════════════════════ */
+let DIA_MET='login', DIA_GRAN='d';
+const mm = (a,w) => a.map((_,i)=>{ let s=0,n=0; for(let j=Math.max(0,i-w+1);j<=i;j++){ s+=a[j]; n++; } return s/n; });
+function montaDiario(){
+  $('#p-diario').innerHTML='<p class="recorte" id="dia-badge"></p><section class="g5" id="dia-kpis"></section>'+
+    card({t:'<span id="dia-titulo">Evolução</span>',ico:'chart',dica:'Barras = valor do período · linha = média móvel (7 dias no diário, 3 meses no mensal) · barras e faixa amarelas = campanha rolando. Passe o mouse para ver o valor e o nome do evento.',
+      body:'<div class="barra-c"><span class="rot">Visão</span><span class="seg" id="dia-gran"><button type="button" data-v="d" class="on">Diária</button><button type="button" data-v="m">Mensal</button></span><span class="rot">Métrica</span><span class="seg" id="dia-met"></span></div><div class="cg">'+
+        '<div class="leg"><span><i style="background:var(--texto);opacity:.62"></i><span id="dia-l1">Valor</span></span><span><i style="background:var(--evento)"></i>Dia (ou mês) com campanha</span><span><i style="background:var(--texto-2)"></i><span id="dia-l2">Média móvel</span></span></div>'+svgG('ch_dia','Evolução diária ou mensal')+'</div>'});
+  $('#dia-met').innerHTML=MET.map(x=>'<button type="button" data-v="'+x.k+'"'+(x.k===DIA_MET?' class="on"':'')+'>'+x.n+'</button>').join('');
+  $('#dia-met').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; DIA_MET=b.dataset.v; segOn('#dia-met',b); renderDiario(); });
+  $('#dia-gran').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; DIA_GRAN=b.dataset.v; segOn('#dia-gran',b); renderDiario(); });
+}
+function renderDiario(){
+  const m=MET.filter(x=>x.k===DIA_MET)[0], d=diasF(); let ser,lab,flags,unit,tit,nota,ms;
+  if(DIA_GRAN==='d'){ ser=KS.map(k=>S[DIA_MET][k]); const dias=KS.map(k=>DIAS[k]); flags=KS.map(k=>emEvento(k));
+    lab=dias.map(x=>x.slice(8,10)+'/'+x.slice(5,7)+(d.n>400?'/'+x.slice(2,4):'')); unit='dia'; tit=i=>br(dias[i]); nota=i=>EVD[KS[i]].map(j=>ESP[j].nome);
+    $('#dia-badge').textContent='Período analisado: '+br(F.ini)+' a '+br(F.fim)+' · '+nf(d.n)+' dias'+(G.ev==='todos'?'':' no recorte do evento'); }
+  else { ms=mesesF(); const src={cad:MSUM.cad,login:MESES.map(x=>UM.a[x]||0),ofU:MESES.map(x=>UM.o[x]||0),ofN:MSUM.ofN,cpU:MESES.map(x=>UM.c[x]||0),cpN:MSUM.cpN,vol:MSUM.vol}[DIA_MET];
+    ser=ms.map(x=>src[MI[x]]); flags=ms.map(x=>mesFlag[MI[x]]); lab=ms.map(brm); unit='mês'; tit=i=>lab[i]; nota=i=>notaMes(ms[i]);
+    $('#dia-badge').textContent=ms.length?'Período analisado: '+brm(ms[0])+' a '+brm(ms[ms.length-1])+' · '+ms.length+' meses':'Sem meses no recorte'; }
+  let sE=0,nE=0,sF=0,nF=0,tot=0; ser.forEach((v,i)=>{ tot+=v; flags[i]?(sE+=v,nE++):(sF+=v,nF++); });
+  const vE=nE?sE/nE:0, vF=nF?sF/nF:0, pl=unit==='dia'?'dias':'meses';
+  $('#dia-kpis').innerHTML=kpi('chart','Total no período',fmtM(m,tot),nf(ser.length)+' '+pl,'Soma da métrica em todos os dias (ou meses) do período filtrado.')+
+    kpi('chart','Média por '+unit,fmtM(m,tot/(ser.length||1)),'todos os '+pl,'Total do período dividido pelo número de dias (ou meses).')+
+    kpi('flag','Média nos '+pl+' de evento',nE?fmtM(m,vE):'—',nf(nE)+' '+pl+' com evento','Média da métrica só nos dias ou meses em que alguma campanha estava rolando.','var(--evento)')+
+    kpi('chart','Média fora de evento',nF?fmtM(m,vF):'—',nf(nF)+' '+pl+' sem evento','Média da métrica nos dias ou meses sem nenhuma campanha.')+
+    kpi('cmp','Variação com evento',nE&&nF&&vF?(vE>=vF?'+':'')+nf((vE/vF-1)*100,0)+'%':'—','média com evento ÷ média sem evento','Média com evento dividida pela média sem evento, menos 1.');
+  $('#dia-titulo').textContent=m.n+(unit==='dia'?' por dia':' por mês');
+  $('#dia-l1').textContent=m.n; $('#dia-l2').textContent=unit==='dia'?'Média móvel de 7 dias':'Média móvel de 3 meses';
+  graf($('#ch_dia'),{rot:lab,tit,nota,H:340,bandas:faixas(flags),f:v=>m.k==='vol'?brlK(v):nf(v,v<10&&v%1?1:0),
+    ser:[{n:m.n,t:'b',c:'var(--texto)',o:.62,d:ser,cp:i=>flags[i]?{c:'var(--evento)',o:1}:null},{n:unit==='dia'?'Média móvel 7 dias':'Média móvel 3 meses',t:'l',c:'var(--texto)',w:2,d:mm(ser,unit==='dia'?7:3).map(v=>Math.round(v*10)/10)}]});
+}
+
+/* ══ CAMPANHAS ══════════════════════════════════════════════ */
+let EV_SO='todos';
+const EC = {}; D.eventos_cat.forEach(r=>{ (EC[r[0]]=EC[r[0]]||[]).push(r); });
+const K_EC = {veic:2,lances:3,vendidos:4,volume:5};
+const evv = (x,k) => { if(G.cat==='todas'&&k!=='lojas') return x[k]; if(k==='lojas') return G.cat==='todas'?x.lojas:0; return (EC[x.id]||[]).filter(r=>catOk(r[1])).reduce((s,r)=>s+r[K_EC[k]],0); };
+const evOk = e => e.fim>=F.ini && e.ini<=F.fim && (G.ev==='todos'||G.ev==='com'||(G.ev!=='sem'&&(G.ev.indexOf('g:')===0?e.grupo===G.ev.slice(2):e.i===+G.ev.slice(2))));
+const janela = e => { let a=IDX[e.ini],b=IDX[e.fim]; if(a==null)a=0; if(b==null)b=DIAS.length-1; return [a,b]; };
+const soma = (arr,a,b) => { let s=0; for(let k=a;k<=b;k++)s+=arr[k]; return s; };
+function montaEventos(){
+  $('#p-eventos').innerHTML='<p class="recorte" id="ev-badge"></p>'+
+    card({t:'Tabela de campanhas',ico:'flag',dica:'As datas vêm do arquivo eventos-especiais.json: edite e gere o painel de novo para mudar. Cadastros, logins, ofertas, compras e volume são do canal nos dias da janela. Veículos, lances, vendidos e lojas vêm dos eventos do banco ligados ao grupo.',body:'<div class="rolo"><table class="tab-d" id="ev-tab"></table></div>'})+
+    card({t:'Eventos do canal no banco',ico:'list',dica:'Todos os eventos do whitelabel 43 que cruzam o período do filtro. Os que fazem parte da tabela de campanhas aparecem em amarelo.',
+      body:'<div class="barra-c"><input class="ctrl busca" id="ev-busca" placeholder="Buscar pelo nome ou número do evento..."><span class="seg" id="ev-so"><button type="button" data-v="esp" class="ev">Só campanhas</button><button type="button" data-v="todos" class="on">Todos</button></span></div><div class="rolo alto"><table class="tab-d" id="ev-db"></table></div>'});
+  $('#ev-so').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; EV_SO=b.dataset.v; segOn('#ev-so',b); renderEventos(); });
+  $('#ev-busca').addEventListener('input',renderEventos);
+}
+function renderEventos(){
+  $('#ev-badge').textContent=ESP.length+' campanhas em '+new Set(ESP.map(e=>e.grupo)).size+' grupos · lista do banco no período '+br(F.ini)+' a '+br(F.fim);
+  let h='<thead><tr><th class="l">Grupo</th><th class="l">Evento</th><th class="r">Início</th><th class="r">Fim</th><th class="r">Dias</th><th class="r">Cadastros</th><th class="r">Logins/dia</th><th class="r">Ofertas</th><th class="r">Compras</th><th class="r">Volume</th><th class="r">Veículos</th><th class="r">Lances</th><th class="r">Vendidos</th><th class="r">Lojas</th><th class="l">Nota</th></tr></thead><tbody>';
+  ESP.filter(evOk).forEach(e=>{ const w=janela(e), n=w[1]-w[0]+1, db=D.eventos.filter(x=>e.ids.indexOf(x.id)>=0), sm=k=>db.reduce((s,x)=>s+evv(x,k),0);
+    h+='<tr class="ev"><td class="l"><span class="tag ev">'+esc(e.grupo)+'</span></td><td class="l">'+esc(e.nome)+'</td><td class="r num">'+br(e.ini)+'</td><td class="r num">'+br(e.fim)+'</td><td class="r num">'+nf(n)+'</td>'+
+      '<td class="r num">'+nf(soma(S.cad,w[0],w[1]))+'</td><td class="r num">'+nf(soma(S.login,w[0],w[1])/n,0)+'</td><td class="r num">'+nf(soma(S.ofN,w[0],w[1]))+'</td><td class="r num">'+nf(soma(S.cpN,w[0],w[1]))+'</td><td class="r num">'+brlK(soma(S.vol,w[0],w[1]))+'</td>'+
+      (db.length?'<td class="r num">'+nf(sm('veic'))+'</td><td class="r num">'+nf(sm('lances'))+'</td><td class="r num">'+nf(sm('vendidos'))+'</td><td class="r num">'+(G.cat==='todas'?nf(sm('lojas')):'—')+'</td>':'<td class="r mut">—</td><td class="r mut">—</td><td class="r mut">—</td><td class="r mut">—</td>')+
+      '<td class="l mut">'+esc(e.nota)+'</td></tr>'; });
+  $('#ev-tab').innerHTML=h+(h.indexOf('<tr class="ev">')<0?'<tr><td colspan="15" class="vazio">Nenhuma campanha no recorte escolhido.</td></tr>':'')+'</tbody>';
+  const q=($('#ev-busca').value||'').toLowerCase().trim(), idsEsp={}; ESP.forEach(e=>e.ids.forEach(i=>{ idsEsp[i]=1; }));
+  const Ls=D.eventos.filter(x=>x.ini.slice(0,10)<=F.fim&&x.fim.slice(0,10)>=F.ini&&(EV_SO==='todos'||idsEsp[x.id])&&(G.cat==='todas'||evv(x,'veic')>0)&&(!q||(x.nome+' '+x.id).toLowerCase().indexOf(q)>=0));
+  let hh='<thead><tr><th class="l">Nº</th><th class="l">Evento</th><th class="r">Início</th><th class="r">Fim</th><th class="r">Veículos</th><th class="r">Lances</th><th class="r">Vendidos</th><th class="r">Volume</th><th class="r">Lojas</th></tr></thead><tbody>';
+  Ls.slice().reverse().forEach(x=>{ hh+='<tr'+(idsEsp[x.id]?' class="ev"':'')+'><td class="l num">'+x.id+'</td><td class="l">'+esc(x.nome)+'</td><td class="r num">'+esc(x.ini)+'</td><td class="r num">'+esc(x.fim)+'</td><td class="r num">'+nf(evv(x,'veic'))+'</td><td class="r num">'+nf(evv(x,'lances'))+'</td><td class="r num">'+nf(evv(x,'vendidos'))+'</td><td class="r num">'+brlK(evv(x,'volume'))+'</td><td class="r num">'+(G.cat==='todas'?nf(x.lojas):'—')+'</td></tr>'; });
+  $('#ev-db').innerHTML=hh+(Ls.length?'':'<tr><td colspan="9" class="vazio">Nenhum evento no período.</td></tr>')+'</tbody>';
+}
+
+/* ══ COM EVENTO × SEM EVENTO ════════════════════════════════════════ */
+const evsDe = v => v==='todos' ? ESP.filter(e=>e.ini<=HOJE) : v.indexOf('g:')===0 ? ESP.filter(e=>e.grupo===v.slice(2)&&e.ini<=HOJE) : [ESP[+v.slice(2)]];
+function diasBase(evs,modo,comEv,ini,fim){
+  const out={}, com={}; comEv.forEach(k=>{ com[k]=1; });
+  if(modo==='todos'){ for(let k=ini;k<=fim;k++) if(!emEvento(k)) out[k]=1; return Object.keys(out).map(Number); }
+  evs.forEach(e=>{ const w=janela(e), n=w[1]-w[0]+1; let c=0,k=modo==='antes'?w[0]-1:w[1]+1; const st=modo==='antes'?-1:1; while(c<n&&k>=0&&k<DIAS.length){ if(!emEvento(k)){ out[k]=1; c++; } k+=st; } });
+  return Object.keys(out).map(Number).filter(k=>!com[k]);
+}
+function cmpDias(evsSel,modo){ const d={a:IDX[F.ini],b:IDX[F.fim]}, com={}; evsSel.forEach(e=>{ const w=janela(e); for(let k=w[0];k<=w[1];k++){ if(modo!=='todos'||DP[k]) com[k]=1; } });
+  const cd=Object.keys(com).map(Number); return {cd,bd:diasBase(evsSel,modo,cd,d.a,d.b)}; }
+const media = (k,arr) => { if(!arr.length)return null; let s=0; arr.forEach(i=>{ s+=S[k][i]; }); return s/arr.length; };
+function cmpNumeros(vEv,modo){ const o=cmpDias(evsDe(vEv),modo); if(!o.cd.length||!o.bd.length)return null;
+  const v=k=>{ const a=media(k,o.cd), b=media(k,o.bd); return b?(a/b-1)*100:null; }; return {cp:v('cpN'),lg:v('login'),vol:v('vol')}; }
+function montaComparar(){
+  const g=[]; ESP.forEach(e=>{ if(g.indexOf(e.grupo)<0)g.push(e.grupo); });
+  const opts='<option value="todos">Todas as campanhas</option>'+g.map(x=>'<option value="g:'+esc(x)+'">Grupo: '+esc(x)+'</option>').join('')+ESP.map(e=>'<option value="e:'+e.i+'">'+esc(e.nome)+'</option>').join('');
+  $('#p-comparar').innerHTML='<p class="recorte" id="cmp-badge"></p>'+
+    card({t:'Evento rolando × período sem evento',ico:'cmp',dica:'Compara a média por dia dos dias em que o evento estava rolando com a dos dias sem nenhuma campanha. "Mesmos dias antes/depois" usa o mesmo número de dias sem evento imediatamente antes ou depois de cada evento, ignorando o filtro de período.',
+      body:'<div class="filtros" style="margin-bottom:14px"><div class="fg"><label for="cmp-ev">Evento</label><select class="ctrl" id="cmp-ev">'+opts+'</select></div>'+
+        '<div class="fg"><label for="cmp-base">Comparar com</label><select class="ctrl" id="cmp-base"><option value="todos">Todos os dias sem evento do período</option><option value="antes">Mesmos dias imediatamente antes do evento</option><option value="depois">Mesmos dias imediatamente depois do evento</option></select></div></div>'+
+        '<div class="callout" id="cmp-ins"></div><div class="rolo"><table class="tab-d" id="cmp-tab"></table></div>'})+
+    '<section class="g2h">'+card({t:'Variação com evento',ico:'bars',dica:'Média por dia com evento sobre a média por dia sem evento, em %.',body:'<div id="cmp-var"></div>'})+
+      card({t:'Dia a dia alinhado ao início do evento',ico:'chart',dica:'Cada grupo de eventos, de 10 dias antes a 20 dias depois do início. A faixa amarela marca o início do evento em diante.',
+        body:'<div class="barra-c"><span class="rot">Métrica</span><select class="ctrl" id="cmp-met">'+MET.map(m=>'<option value="'+m.k+'">'+m.n+'</option>').join('')+'</select></div><div class="cg"><div class="leg" id="cmp-leg"></div>'+svgG('ch_cmp_al','Evento alinhado')+'</div>'})+'</section>'+
+    card({t:'Cada evento contra os dias imediatamente anteriores',ico:'table',dica:'Para cada evento, a média por dia durante o evento e a média nos mesmos dias sem evento imediatamente antes.',body:'<div class="rolo"><table class="tab-d" id="cmp-por"></table></div>'});
+  $('#cmp-met').value='login';
+  ['cmp-ev','cmp-base','cmp-met'].forEach(id=>$('#'+id).addEventListener('change',renderComparar));
+}
+function renderComparar(){
+  const modo=$('#cmp-base').value, evs=evsDe($('#cmp-ev').value), o=cmpDias(evs,modo), cd=o.cd, bd=o.bd;
+  $('#cmp-badge').textContent='Período: '+br(F.ini)+' a '+br(F.fim)+(G.cat==='todas'?'':' · categoria '+CATN()+' (ofertas, compras e volume)')+(modo==='todos'?'':' · a base de comparação ignora o filtro de período')+' · o evento comparado é o escolhido nesta aba (o filtro Evento só o pré-seleciona)';
+  let h='<thead><tr><th class="l">Métrica</th><th class="r evh">Dias com evento</th><th class="r evh">Média/dia com evento</th><th class="r">Dias sem evento</th><th class="r">Média/dia sem evento</th><th class="r">Variação</th></tr></thead><tbody>'; const vars=[];
+  MET.forEach(m=>{ const a=media(m.k,cd), b=media(m.k,bd), v=(a!=null&&b)?(a/b-1)*100:null; vars.push(v);
+    h+='<tr><td class="l">'+m.n+'</td><td class="r num">'+nf(cd.length)+'</td><td class="r num"><b>'+(a==null?'—':fmtM(m,a))+'</b></td><td class="r num">'+nf(bd.length)+'</td><td class="r num">'+(b==null?'—':fmtM(m,b))+'</td><td class="r num '+(v==null?'neu':v>=0?'up':'down')+'">'+(v==null?'—':(v>=0?'+':'')+nf(v,0)+'%')+'</td></tr>'; });
+  $('#cmp-tab').innerHTML=h+'</tbody>';
+  const nome=$('#cmp-ev').options[$('#cmp-ev').selectedIndex].text, sg=v=>v==null?'—':(v>=0?'+':'')+nf(v,0)+'%';
+  $('#cmp-ins').innerHTML=(!cd.length||!bd.length)?'<strong>Sem base para comparar.</strong> '+(cd.length?'Não há dias sem evento':'O evento não tem dias')+' dentro do recorte escolhido. Ajuste o período ou a comparação.':
+    '<strong>'+esc(nome)+'</strong>: '+nf(cd.length)+' dias com evento contra '+nf(bd.length)+' sem. Logins únicos/dia '+sg(vars[1])+', compras/dia '+sg(vars[5])+', volume/dia '+sg(vars[6])+'.';
+  const mx=Math.max(1,...vars.map(v=>v==null?0:Math.abs(v)));
+  $('#cmp-var').innerHTML='<ol class="rank largo">'+MET.map((m,i)=>{ const v=vars[i]; return '<li class="'+(v!=null&&v<0?'neg':'ev')+'"><span class="pos">'+m.n+'</span><span><span class="barra"><i style="width:'+(v==null?0:Math.abs(v)/mx*100).toFixed(1)+'%"></i></span></span><span class="val num '+(v==null?'':v>=0?'up':'down')+'">'+sg(v)+'</span></li>'; }).join('')+'</ol>';
+  const mt=MET.filter(x=>x.k===$('#cmp-met').value)[0]||MET[1], grupos=[], seen={};
+  ESP.forEach(e=>{ if(e.ini<=HOJE&&!seen[e.grupo]){ seen[e.grupo]=1; grupos.push(e); } });
+  const NL=31, ls=['var(--texto)','var(--texto-2)','var(--serie-2)','var(--evento)','var(--texto-3)'];
+  $('#cmp-leg').innerHTML=grupos.map((e,i)=>'<span><i style="background:'+ls[i%5]+'"></i>'+esc(e.grupo)+'</span>').join('')+'<span><i class="sw-evt"></i>Evento rolando</span>';
+  graf($('#ch_cmp_al'),{W:560,H:260,rot:Array.from({length:NL},(_,j)=>j-10===0?'início':((j-10>0?'+':'')+(j-10))),bandas:[[10,NL-1]],
+    ser:grupos.map((e,i)=>{ const ge=ESP.filter(x=>x.grupo===e.grupo&&x.ini<=HOJE), w0=Math.min(...ge.map(x=>janela(x)[0]));
+      return {n:e.grupo,t:'l',c:ls[i%5],dash:i%2?'5 3':null,d:Array.from({length:NL},(_,j)=>{ const k=w0-10+j; return k>=0&&k<DIAS.length?S[mt.k][k]:null; })}; }),
+    f:v=>mt.k==='vol'?brlK(v):nf(v)});
+  let p='<thead><tr><th class="l">Evento</th><th class="r">Dias</th><th class="r">Logins/dia</th><th class="r">antes</th><th class="r">Ofertas/dia</th><th class="r">antes</th><th class="r">Compras/dia</th><th class="r">antes</th><th class="r">Variação compras</th></tr></thead><tbody>';
+  ESP.forEach(e=>{ if(e.ini>HOJE)return; const w=janela(e), c=[]; for(let k=w[0];k<=w[1];k++)c.push(k); const b=diasBase([e],'antes',c,0,0);
+    const ce=x=>x==null?'—':nf(x,1), vc=media('cpN',b)?(media('cpN',c)/media('cpN',b)-1)*100:null;
+    p+='<tr class="ev"><td class="l">'+esc(e.nome)+'</td><td class="r num">'+c.length+'</td><td class="r num"><b>'+ce(media('login',c))+'</b></td><td class="r num mut">'+ce(media('login',b))+'</td><td class="r num"><b>'+ce(media('ofN',c))+'</b></td><td class="r num mut">'+ce(media('ofN',b))+'</td><td class="r num"><b>'+ce(media('cpN',c))+'</b></td><td class="r num mut">'+ce(media('cpN',b))+'</td><td class="r num '+(vc==null?'neu':vc>=0?'up':'down')+'">'+sg(vc)+'</td></tr>'; });
+  $('#cmp-por').innerHTML=p+'</tbody>';
+}
+
+/* ══ RAIO-X (mesma lógica do relatório de Base de Clientes C6) ══════ */
+const RX=D.rx, LAUDO={aprovado:'Aprovado',aprovado_com_apontamento:'Aprovado c/ apontamento',reprovado:'Reprovado',nao_informado:'Não informado',sem_registro:'Sem registro'};
+const MESN=['','Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const RXN={}, RXS={}; RX.buyers.forEach(b=>{ RXN[b[0]]=b[1]; RXS[b[0]]=[b[2]||'',b[3]||'']; });
+const shopTxt = uid => { const s=RXS[uid]||['','']; return (!s[0]&&!s[1])?'':s[0]+(s[1]?' · CNPJ '+s[1]:''); };
+const rxBRL = v => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(v||0);
+const rxPct = v => v==null?'—':((v||0)*100).toFixed(1).replace('.',',')+'%';
+const rxAll = Array.from(new Set(RX.totals.map(r=>r[1]))).sort();
+let rxYms=[], rxYears=[];
+function rxAjusta(){ rxYms=rxAll.filter(y=>MSset.has(y)); rxYears=Array.from(new Set(rxYms.map(y=>y.slice(0,4)))).sort(); }
+const anoHtmlF = () => '<option value="">Todos</option>'+rxYears.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
+const mesHtml = ano => { const ms=Array.from(new Set(rxYms.filter(y=>!ano||y.indexOf(ano)===0).map(y=>y.slice(5,7)))).sort(); return '<option value="">Todos</option>'+ms.map(m=>'<option value="'+m+'">'+MESN[parseInt(m,10)]+'</option>').join(''); };
+const rxSel = () => { const a=$('#rxAno').value, m=$('#rxMes').value; return rxYms.filter(y=>(!a||y.indexOf(a)===0)&&(!m||y.slice(5,7)===m)); };
+const rxBy = (rows,set) => { const o={}; rows.forEach(r=>{ if(!set.has(r[1])||!catOk(r[2]))return; (o[r[0]]=o[r[0]]||[]).push(r.slice(3)); }); return o; };
+function rxDom(en){ if(!en||!en.length) return {label:'—',pct:0,total:0}; const agg={}; let total=0; en.forEach(e=>{ agg[e[0]]=(agg[e[0]]||0)+e[1]; total+=e[1]; }); let best=null,bq=-1; for(const k in agg){ if(agg[k]>bq){ bq=agg[k]; best=k; } } return {label:best,pct:total?bq/total:0,total,agg}; }
+function rxBuild(set){
+  const Tt=rxBy(RX.totals,set), Mo=rxBy(RX.modelo,set), La=rxBy(RX.laudo,set), Uf=rxBy(RX.uf,set), Fa=rxBy(RX.faixa,set), Pa=rxBy(RX.partic,set), rows=[];
+  for(const uid in Tt){ let c=0,v=0,pf=0,fs=0,pm=0,ms=0; Tt[uid].forEach(x=>{ c+=x[0]; v+=x[1]; pf+=x[2]; fs+=x[3]; pm+=x[4]; ms+=x[5]; }); if(c<=0)continue;
+    let pa=0; (Pa[uid]||[]).forEach(x=>{ pa+=x[0]; });
+    const mo=rxDom(Mo[uid]), la=rxDom((La[uid]||[]).map(x=>[LAUDO[x[0]]||x[0],x[1]])), uf=rxDom(Uf[uid]), fa=rxDom(Fa[uid]);
+    rows.push({id:+uid,name:RXN[uid]||uid,shop:shopTxt(uid),compras:c,volume:v,ticket_medio:v/c,exito:pa>0?Math.min(c/pa,1):null,recfipe:fs>0?pf/fs:null,recmolicar:ms>0?pm/ms:null,modelo:mo.label,modelos_dist:mo.agg?Object.keys(mo.agg).length:0,laudo:la.label,uf:uf.label,faixa:fa.label}); }
+  return rows;
+}
+let rxRows=[], rxKey='compras', rxDir=-1;
+function montaRX(){
+  rxAjusta(); const anoHtml=anoHtmlF();
+  $('#p-matriz').innerHTML=card({t:'Raio-X de compradores',ico:'table',dica:'Perfil de compra de cada cliente que já comprou, em qualquer loja da plataforma. O filtro de ano e mês vale também para a aba Raio-X Individual. "Êxito" = compras concluídas ÷ disputas em que o cliente deu lance no período. A "faixa dominante" é a faixa de valor mais frequente das compras dele.',
+    body:'<p class="recorte" id="rx-badge" style="margin:0 0 12px"></p><div class="filtros" style="margin-bottom:14px"><div class="fg"><label for="rxAno">Ano</label><select class="ctrl" id="rxAno">'+anoHtml+'</select></div><div class="fg"><label for="rxMes">Mês</label><select class="ctrl" id="rxMes"></select></div>'+
+      '<div class="fg"><label for="rxSearch">Buscar</label><input class="ctrl busca" id="rxSearch" placeholder="Nome, loja ou CNPJ..." style="min-width:0"></div><div class="fg"><span class="nota-f" id="rxCount"></span></div></div>'+
+      '<div class="rolo alto"><table class="tab-d" id="rxMatrix"><thead><tr><th class="l sortable" data-key="name">Comprador</th><th class="r sortable" data-key="compras">Compras</th><th class="r sortable" data-key="exito">Êxito</th><th class="r sortable" data-key="ticket_medio">Ticket médio</th><th class="l sortable" data-key="faixa">Faixa dominante</th><th class="r sortable" data-key="recfipe">Rec. FIPE</th><th class="r sortable" data-key="recmolicar">Rec. Molicar</th><th class="l sortable" data-key="modelo">Modelo dominante</th><th class="r sortable" data-key="modelos_dist">Modelos distintos</th><th class="l sortable" data-key="laudo">Laudo cautelar dominante</th><th class="l sortable" data-key="uf">Localização dominante</th></tr></thead><tbody id="rxBody"></tbody></table></div>'});
+  $('#p-individual').innerHTML=card({t:'Raio-X individual do comprador',ico:'user',dica:'Selecione um comprador para ver o perfil de compra detalhado no período filtrado abaixo.',
+    body:'<p class="recorte" id="rx-badge2" style="margin:0 0 12px"></p><div class="filtros" style="margin-bottom:14px"><div class="fg"><label for="rxAno2">Ano</label><select class="ctrl" id="rxAno2">'+anoHtml+'</select></div><div class="fg"><label for="rxMes2">Mês</label><select class="ctrl" id="rxMes2"></select></div></div>'+
+      '<div class="fg"><label for="rxCampo">Comprador</label><div class="combo" id="combo"><div class="ctrl combo-campo" id="rxCampo" tabindex="0"><span class="valor ph" id="rxValor">Selecione um comprador</span><button type="button" class="limpar hidden" id="rxLimpa" aria-label="Limpar">✕</button><span aria-hidden="true">▾</span></div>'+
+      '<div class="combo-painel hidden" id="rxPainel"><input class="ctrl" id="rxBusca" placeholder="Buscar comprador..." autocomplete="off"><div class="combo-lista" id="rxLista"></div></div><input type="hidden" id="rxSelect"></div></div>'+
+      '<div id="rxDetalhe" style="margin-top:14px"><p class="mut">Selecione um comprador acima.</p></div>'});
+  const meses=()=>{ $('#rxMes').innerHTML=mesHtml($('#rxAno').value); $('#rxMes2').innerHTML=mesHtml($('#rxAno2').value); }; meses();
+  document.querySelectorAll('#rxMatrix th.sortable').forEach(th=>th.addEventListener('click',()=>{ const k=th.dataset.key; if(rxKey===k)rxDir*=-1; else{ rxKey=k; rxDir=-1; } rxRender(); }));
+  $('#rxSearch').addEventListener('input',rxRender);
+  $('#rxAno').addEventListener('change',()=>{ $('#rxAno2').value=$('#rxAno').value; meses(); rxRefresh(); });
+  $('#rxMes').addEventListener('change',()=>{ $('#rxMes2').value=$('#rxMes').value; rxRefresh(); });
+  $('#rxAno2').addEventListener('change',()=>{ $('#rxAno').value=$('#rxAno2').value; meses(); $('#rxAno2').value=$('#rxAno').value; rxRefresh(); });
+  $('#rxMes2').addEventListener('change',()=>{ $('#rxMes').value=$('#rxMes2').value; rxRefresh(); });
+  /* combo pesquisável */
+  const sorted=RX.buyers.slice().sort((a,b)=>String(a[1]).localeCompare(String(b[1])));
+  const abre=()=>{ $('#rxPainel').classList.remove('hidden'); $('#rxBusca').value=''; lista(''); $('#rxBusca').focus(); }, fecha=()=>$('#rxPainel').classList.add('hidden');
+  function lista(q){ q=q.trim().toLowerCase(); const f=q?sorted.filter(b=>(b[1]+' '+(b[2]||'')+' '+(b[3]||'')).toLowerCase().indexOf(q)>=0):sorted;
+    $('#rxLista').innerHTML=f.length?f.map(b=>{ const s=shopTxt(b[0]); return '<div class="combo-item'+(String(b[0])===$('#rxSelect').value?' sel':'')+'" data-id="'+b[0]+'" data-label="'+esc(b[1])+'">'+esc(b[1])+(s?'<span class="cell-sub">'+esc(s)+'</span>':'')+'</div>'; }).join(''):'<div class="combo-vazio">Nenhum comprador encontrado.</div>'; }
+  function escolhe(id,label){ $('#rxSelect').value=id||''; const sub=id?shopTxt(id):''; $('#rxValor').innerHTML=id?esc(label)+(sub?'<span class="cell-sub">'+esc(sub)+'</span>':''):'Selecione um comprador'; $('#rxValor').classList.toggle('ph',!id); $('#rxLimpa').classList.toggle('hidden',!id); fecha(); rxDetail(new Set(rxSel())); }
+  $('#rxCampo').addEventListener('click',e=>{ if(e.target.closest('#rxLimpa'))return; $('#rxPainel').classList.contains('hidden')?abre():fecha(); });
+  $('#rxLimpa').addEventListener('click',e=>{ e.stopPropagation(); escolhe('',''); });
+  $('#rxBusca').addEventListener('input',()=>lista($('#rxBusca').value));
+  $('#rxLista').addEventListener('click',e=>{ const it=e.target.closest('.combo-item'); if(it)escolhe(it.dataset.id,it.dataset.label); });
+  document.addEventListener('click',e=>{ if(!$('#combo').contains(e.target))fecha(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape')fecha(); });
+}
+function rxRender(){
+  const q=($('#rxSearch').value||'').toLowerCase(), rows=rxRows.filter(r=>(r.name+' '+(r.shop||'')).toLowerCase().indexOf(q)>=0);
+  rows.sort((a,b)=>{ let av=a[rxKey], bv=b[rxKey]; if(typeof av==='string')return rxDir*av.localeCompare(bv); av=av==null?-1:av; bv=bv==null?-1:bv; return rxDir*(av-bv); });
+  $('#rxCount').textContent=rows.length+' comprador(es) no período';
+  $('#rxBody').innerHTML=rows.map(r=>'<tr><td class="l quebra">'+esc(r.name)+(r.shop?'<span class="cell-sub">'+esc(r.shop)+'</span>':'')+'</td><td class="r num">'+r.compras+'</td><td class="r num">'+rxPct(r.exito)+'</td><td class="r num">'+rxBRL(r.ticket_medio)+'</td><td class="l">'+esc(r.faixa)+'</td><td class="r num">'+rxPct(r.recfipe)+'</td><td class="r num">'+rxPct(r.recmolicar)+'</td><td class="l">'+esc(r.modelo)+'</td><td class="r num">'+r.modelos_dist+'</td><td class="l">'+esc(r.laudo)+'</td><td class="l">'+esc(r.uf)+'</td></tr>').join('')||'<tr><td colspan="11" class="vazio">Nenhum comprador no período selecionado.</td></tr>';
+}
+function rxDetail(set){
+  const uid=$('#rxSelect').value, box=$('#rxDetalhe'); if(!uid){ box.innerHTML='<p class="mut">Selecione um comprador acima.</p>'; return; }
+  const row=rxRows.filter(r=>String(r.id)===String(uid))[0]; if(!row){ box.innerHTML='<p class="mut">Este comprador não teve compras no período selecionado.</p>'; return; }
+  const dist=agg=>{ if(!agg)return '<p class="mut">Sem dados no período.</p>'; let t=0; for(const k in agg)t+=agg[k]; return Object.keys(agg).sort((a,b)=>agg[b]-agg[a]).map(k=>{ const n=agg[k]; return '<div class="dist-row"><span>'+esc(k)+'</span><div class="dist-bar-bg"><div class="dist-bar" style="width:'+(n/t*100).toFixed(1)+'%"></div></div><b>'+n+' ('+rxPct(n/t)+')</b></div>'; }).join(''); };
+  const pick=(rows,fn)=>rxDom(rows.filter(r=>String(r[0])===String(uid)&&set.has(r[1])&&catOk(r[2])).map(fn)).agg;
+  const mA=pick(RX.modelo,r=>[r[3],r[4]]), lA=pick(RX.laudo,r=>[LAUDO[r[3]]||r[3],r[4]]), uA=pick(RX.uf,r=>[r[3],r[4]]), fA=pick(RX.faixa,r=>[r[3],r[4]]);
+  const mini=(l,v)=>'<div class="caixa mini"><div class="l">'+l+'</div><div class="v">'+v+'</div></div>';
+  box.innerHTML='<div class="comprador-n">'+esc(row.name)+'</div>'+(row.shop?'<span class="cell-sub">'+esc(row.shop)+'</span>':'')+'<div class="mini-g">'+mini('Compras',row.compras)+mini('Ticket médio',rxBRL(row.ticket_medio))+mini('Êxito',rxPct(row.exito))+mini('Rec. FIPE',rxPct(row.recfipe))+mini('Rec. Molicar',rxPct(row.recmolicar))+mini('Modelos distintos',row.modelos_dist)+'</div>'+
+    '<div class="dist-grid"><div class="caixa"><h4>Modelos comprados</h4>'+dist(mA)+'</div><div class="caixa"><h4>Status do laudo cautelar</h4>'+dist(lA)+'</div><div class="caixa"><h4>Localizações</h4>'+dist(uA)+'</div><div class="caixa"><h4>Faixas de ticket</h4>'+dist(fA)+'</div></div>';
+}
+function rxRefresh(){ const set=new Set(rxSel()); rxRows=rxBuild(set); rxRender(); rxDetail(set); }
+function renderRX(){
+  rxAjusta(); const a=$('#rxAno').value, m=$('#rxMes').value;
+  ['','2'].forEach(x=>{ $('#rxAno'+x).innerHTML=anoHtmlF(); $('#rxAno'+x).value=rxYears.indexOf(a)>=0?a:''; $('#rxMes'+x).innerHTML=mesHtml($('#rxAno'+x).value); });
+  ['','2'].forEach(x=>{ if(Array.from($('#rxMes'+x).options).some(o=>o.value===m)) $('#rxMes'+x).value=m; });
+  const t=rxYms.length?'Período analisado: '+MESN[+rxYms[0].slice(5,7)].toLowerCase()+' de '+rxYms[0].slice(0,4)+' a '+MESN[+rxYms[rxYms.length-1].slice(5,7)].toLowerCase()+' de '+rxYms[rxYms.length-1].slice(0,4)+(G.cat==='todas'?'':' · categoria '+CATN()):'Sem meses no recorte dos filtros';
+  $('#rx-badge').textContent=t; $('#rx-badge2').textContent=t; rxRefresh(); }
+
+/* ══ glossário (só a regra vigente) ═════════════════════════════════ */
+const GLOSS = [
+  ['Base e funil','users',[
+    ['Base','Clientes do C6 Auto (whitelabel 43). Ficam de fora usuários apagados, internos, e-mails da Cars2You, do C6 e de teste, e o grupo de clientes de teste. É o mesmo filtro do relatório de Base de Clientes e do Power BI.'],
+    ['Situação cadastral','1 Pré-cadastrado · 2 Para aprovação · 3 Aprovado · 4 Reprovado · 5 Bloqueado · 6 Inadimplente.'],
+    ['Com login','Cliente com ao menos um acesso à plataforma, em qualquer data.'],
+    ['Ofertante','Cliente que já deu ao menos um lance, em qualquer loja da plataforma.'],
+    ['Comprador','Cliente com ao menos uma negociação concluída (status 2, 3 ou 7).'],
+    ['Volume','Soma do valor pago (preço da oferta vencedora) nas compras concluídas.'],
+    ['Novos × recorrentes','Novo: fez a ação pela primeira vez na história naquele mês. Recorrente: já tinha feito antes. Os dois somam os clientes únicos do mês.'],
+    ['Base acumulada','Toda a base cadastrada até o fim de cada mês, separada pelo que cada pessoa já tinha feito até aquela data.'],
+    ['Velocidade de ativação','Dias entre o cadastro e a primeira vez que a pessoa acessou, ofertou ou comprou. O asterisco (*) marca a coluna em que parte dos cadastrados ainda não completou o prazo: o número já aconteceu e só pode subir.'],
+    ['Recência','Dias desde a última ação de cada cliente, só entre quem já fez aquela ação.'],
+    ['Êxito de venda','Veículos vendidos no mês ÷ veículos anunciados no mês.'],
+    ['Publicações por veículo','Anúncios criados ÷ veículos distintos anunciados no mês. 1,00 = cada veículo foi anunciado uma vez.']]],
+  ['Campanhas','flag',[
+    ['Campanha','Janela de datas da tabela eventos-especiais.json: Fenauto de cada ano e os três eventos da campanha Pós Black Friday. Aparece em amarelo em todo o painel.'],
+    ['Dia com evento','Qualquer dia entre o início e o fim de uma campanha, inclusive. Em mês, é o mês que tem ao menos um desses dias.'],
+    ['Média por dia','Total da métrica nos dias do grupo ÷ número de dias do grupo.'],
+    ['Variação com evento','Média por dia com evento ÷ média por dia sem evento, menos 1.'],
+    ['Mesmos dias antes / depois','Para cada evento, o mesmo número de dias sem evento imediatamente antes (ou depois) dele. Ignora o filtro de período.'],
+    ['Recorte dos filtros','Período, Evento e Categoria valem para todas as abas. Evento: todos os dias, só dias com campanha, só dias sem evento, um grupo ou um evento. Dias contam no diário; usuários únicos por mês e rankings usam o mês inteiro; clientes novos usam a data de cadastro.'],
+    ['Categoria','Leves = carros, utilitários e motos. Pesados = caminhões, ônibus, reboques, semirreboques, máquinas e guindastes. Vale para ofertas, compras, volume, anúncios e eventos; cadastros e acessos não têm categoria. Equipamentos e veículos sem categoria só entram em Todas.'],
+    ['Alinhado ao início','Cada grupo de eventos de 10 dias antes a 20 dias depois do início, para comparar a forma da curva.']]],
+  ['Raio-X de compradores','user',[
+    ['Êxito (Raio-X)','Compras concluídas ÷ disputas em que o cliente deu lance no período.'],
+    ['Rec. FIPE / Rec. Molicar','Quanto o cliente pagou em relação à tabela FIPE e à tabela Molicar dos veículos comprados.'],
+    ['Faixa, modelo, laudo e localização dominantes','O valor mais frequente nas compras do cliente no período.']]]
+];
+function montaGloss(){
+  $('#gloss-corpo').innerHTML=GLOSS.map(s=>'<h3 class="gl-sub"><span class="chip" aria-hidden="true">'+svgI(s[1])+'</span>'+esc(s[0])+'</h3><dl>'+s[2].map(t=>'<dt>'+esc(t[0])+'</dt><dd>'+esc(t[1])+'</dd>').join('')+'</dl>').join('');
+  $('#gloss-n').textContent=GLOSS.reduce((n,s)=>n+s[2].length,0)+' termos';
+}
+
+/* ══ abas, filtro, tema ═════════════════════════════════════════════ */
+const ABAS = [['geral','Visão geral da base'],['funil','Funil de cadastro e audiência'],['diario','Evolução diária e mensal'],['eventos','Campanhas'],['comparar','Com evento × sem evento'],['matriz','Raio-X de compradores'],['individual','Raio-X individual']];
+const REND = {geral:renderGeral,funil:renderFunil,diario:renderDiario,eventos:renderEventos,comparar:renderComparar,matriz:renderRX,individual:renderRX};
+let ABA='geral';
+function mostra(a){ ABA=a;
+  document.querySelectorAll('.aba').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===a?'true':'false'));
+  document.querySelectorAll('.painel').forEach(p=>p.classList.toggle('on',p.id==='p-'+a));
+  dicaOculta(); REND[a](); }
+function atualizaFiltro(){ recalc(); $('#f-ini').value=F.ini; $('#f-fim').value=F.fim;
+  let nE=0; KS.forEach(k=>{ if(emEvento(k))nE++; });
+  $('#f-info').textContent=nf(KS.length)+' dias no recorte · '+nf(nE)+' com evento'+(G.cat==='todas'?'':' · categoria vale para ofertas, compras e volume; cadastros e acessos não têm categoria');
+  const c=$('#cmp-ev'); if(c&&(G.ev.indexOf('g:')===0||G.ev.indexOf('e:')===0)) c.value=G.ev; }
+const aplica = () => { atualizaFiltro(); REND[ABA](); };
+$('#abas').innerHTML=ABAS.map(a=>'<button type="button" class="aba" role="tab" data-tab="'+a[0]+'" aria-selected="'+(a[0]==='geral'?'true':'false')+'">'+a[1]+'</button>').join('');
+$('#abas').addEventListener('click',e=>{ const b=e.target.closest('.aba'); if(b)mostra(b.dataset.tab); });
+$('#f-preset').addEventListener('change',function(){ if(this.value!=='custom'){ const r=presetDatas(this.value); F.ini=r[0]; F.fim=r[1]; } aplica(); });
+['f-ini','f-fim'].forEach(id=>$('#'+id).addEventListener('change',()=>{ if($('#f-ini').value)F.ini=$('#f-ini').value; if($('#f-fim').value)F.fim=$('#f-fim').value; $('#f-preset').value='custom'; aplica(); }));
+$('#f-ev').innerHTML='<option value="todos">Todos os dias</option><option value="com">Só dias com campanha</option><option value="sem">Só dias sem evento</option><optgroup label="Grupo de eventos">'+Array.from(new Set(ESP.map(e=>e.grupo))).map(g=>'<option value="g:'+esc(g)+'">'+esc(g)+'</option>').join('')+'</optgroup><optgroup label="Evento">'+ESP.map(e=>'<option value="e:'+e.i+'">'+esc(e.nome)+'</option>').join('')+'</optgroup>';
+$('#f-ev').addEventListener('change',function(){ G.ev=this.value; aplica(); });
+$('#f-cat').addEventListener('change',function(){ G.cat=this.value; aplica(); });
+
+/* tema: o arquivo abre no escuro; a troca vale para a sessão e não é gravada */
+const LOGO = {claro:'__LOGO_CLARO__',escuro:'__LOGO_ESCURO__'};
+const ICO_TEMA = {claro:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',escuro:'<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'};
+function aplicaTema(t){ document.documentElement.dataset.tema=t; $('#logo').src=LOGO[t];
+  const alvo=t==='escuro'?'claro':'escuro', b=$('#b-tema'); b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICO_TEMA[alvo]+'</svg>'; b.setAttribute('aria-label','Mudar para o tema '+alvo); b.setAttribute('title','Tema '+alvo); }
+$('#b-tema').addEventListener('click',()=>aplicaTema(document.documentElement.dataset.tema==='escuro'?'claro':'escuro'));
+aplicaTema(document.documentElement.dataset.tema||'escuro');
+
+$('#gerado').textContent=br(HOJE);
+recalc(); montaGeral(); montaFunil(); montaDiario(); montaEventos(); montaComparar(); montaRX(); montaGloss();
+$('#ba-seg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; baModo=b.dataset.v; segOn('#ba-seg',b); desenhaBA(); });
+$('#f-preset').value='36m'; atualizaFiltro(); mostra('geral');
+})();
+</script>
+</body>
+</html>

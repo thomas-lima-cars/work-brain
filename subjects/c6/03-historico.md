@@ -260,3 +260,8 @@
 
 ## 2026-12-09
 - **Campanha Pós Black Friday** (`Uz7RWNV8z4S97w5c`): campanha encerrada em 07/12 16:00, mas, a pedido do Thomas, o status dos veículos segue atualizado de hora em hora até **15/12 18:00** (`FIM_ULTIMO`; eventos, janela e novos/reativados inalterados). Versão `97bcd78b`, run 73565 ✅. **Despublicar em 16/12.**
+
+## 2026-12-10/11
+- **Dashboard "Base de Clientes e Campanhas"** (`automations/dashboard-c6-eventos/`): WL 43, 3 anos, campanhas em amarelo, comparação com × sem campanha, filtros de período/campanha/categoria em 7 abas. Datas das campanhas conferidas no banco (Fenauto 2024 03–05/12, 2025 19–21/11, 2026 09–13/11; Pós Black Friday 24575/24592/24594).
+- **Power BI BI0001 C6 Bank:** 4 páginas novas (Visão Geral, Raio-X de Compradores, Raio-X Individual, Evolução e Campanhas), tabelas de campanha, UF/Região e acessos por dia, e medidas limitadas ao C6 (`memory/decisions/2026-12-11-medidas-bi0001-so-c6.md`). Ticket Médio tinha erro e foi corrigido. Arquivo atual `final3.pbix` em Downloads, ainda sem publicar.
+

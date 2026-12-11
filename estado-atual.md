@@ -1,7 +1,12 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-09 (noite; sessão de 07 a 09/12).
+> **Última atualização:** 2026-12-11 (madrugada; sessão de 10 a 11/12).
+> - **Dashboard C6 Auto x Campanhas + Power BI do C6 (10 e 11/12):** HTML novo em `automations/dashboard-c6-eventos/`
+>   (7 abas, filtros de período/campanha/categoria; "evento especial" virou "campanha"). No Power BI BI0001 C6 Bank: 4 páginas
+>   novas, Capa refeita, tabelas de campanha/UF/acessos e **medidas só do C6** (Ticket Médio corrigido; decisão em
+>   `memory/decisions/2026-12-11-medidas-bi0001-so-c6.md`). Arquivo atual `final3.pbix` em Downloads, **não publicado**;
+>   falta o Thomas validar e decidir o denominador do Exito de Vendas. Omie atualizado e publicado em 10/12 21:43 (96 títulos, R$ 99.743).
 > - **Campanha Pós Black Friday estendida (09/12):** a campanha fechou em 07/12, mas o status dos veículos segue
 >   atualizado de hora em hora **até 15/12 18:00** (versão `97bcd78b`, run 73565 ✅). 🔴 **Despublicar em 16/12.**
 > - **Acompanhamento Financeiro (Omie) assumido (09/12, hand-on):** o painel do Contas a Receber que o Everton

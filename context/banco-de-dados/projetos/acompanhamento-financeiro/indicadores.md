@@ -54,3 +54,5 @@ HTML de 463 KB, três abas abertas no navegador sem erro de console.
 
 **Publicado às 16:04** pelo terminal do Thomas (mesmo Excel, mesmos números do log acima; 0 comitente alterado no
 cache): `N8N - Acompanhamento financeiro\Acompanhamento Financeiro.html` (462.629 bytes), sobrescrevendo o do Everton.
+
+**Atualização de 10/12, 21:43** (`roda.ps1`, VPN): 8.767 placas no Excel, cache de comitentes 7.545 → 7.630; carteira **96 títulos · R$ 99.743**; funil 1.261 registros; cancelamento 58 taxas. Consultor ainda da planilha de setembro (16 títulos sem). Publicado no SharePoint (autorizado pelo Thomas).

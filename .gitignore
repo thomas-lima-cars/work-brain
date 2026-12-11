@@ -147,3 +147,8 @@ automations/precificacao/desagio/dados/
 automations/n8n-sdk/campanha-audiencia-cars2you/dados-local.json
 automations/n8n-sdk/campanha-audiencia-cars2you/saida-local.html
 automations/n8n-sdk/campanha-audiencia-cars2you/dados-ficticios.json
+
+# Dashboard C6 Auto x Eventos: dado real de cliente, nao versionar
+automations/dashboard-c6-eventos/dados-*.json
+automations/dashboard-c6-eventos/dashboard-c6-eventos.html
+automations/dashboard-c6-eventos/_previa-ficticia.html

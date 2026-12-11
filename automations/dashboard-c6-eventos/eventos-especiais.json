@@ -1,0 +1,11 @@
+{
+  "_leia": "Tabela editavel das janelas de campanha. Os dias entre ini e fim (inclusive) ficam amarelos e valem na aba Com evento x Sem evento. 'ids' sao events.id do banco (resultado por evento). Datas conferidas no banco em 10/12/2026 (extrai.py --descobre).",
+  "eventos": [
+    { "grupo": "Fenauto 2024", "nome": "Fenauto 2024 - evento 20018", "ini": "2024-12-03", "fim": "2024-12-05", "ids": [20018], "nota": "03/12 10h a 05/12 16h" },
+    { "grupo": "Fenauto 2025", "nome": "Fenauto 2025 - evento 22231", "ini": "2025-11-19", "fim": "2025-11-21", "ids": [22231], "nota": "19/11 09h a 21/11 16h" },
+    { "grupo": "Fenauto 2026", "nome": "Fenauto 2026 - eventos 24368 e 24384", "ini": "2026-11-09", "fim": "2026-11-13", "ids": [24368, 24384], "nota": "Esquenta 09-10/11 + Fenauto 11-13/11" },
+    { "grupo": "Pos Black Friday", "nome": "Pos Black Friday - evento 24575", "ini": "2026-11-30", "fim": "2026-12-02", "ids": [24575], "nota": "30/11 18h a 02/12 16h" },
+    { "grupo": "Pos Black Friday", "nome": "Pos Black Friday - evento 24592", "ini": "2026-12-02", "fim": "2026-12-04", "ids": [24592], "nota": "02/12 18h a 04/12 16h" },
+    { "grupo": "Pos Black Friday", "nome": "Pos Black Friday - evento 24594", "ini": "2026-12-04", "fim": "2026-12-07", "ids": [24594], "nota": "04/12 18h a 07/12 16h" }
+  ]
+}
