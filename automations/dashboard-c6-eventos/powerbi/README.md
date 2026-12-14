@@ -12,6 +12,9 @@ imagens do menu para 9 itens (com o destaque da página atual) e coloca os botõ
 - Precisa de Pillow. **Sem `python -I`** (esconde o pacote do usuário).
 - Remove o `SecurityBindings` do pacote: sem isso o Desktop recusa ("arquivo corrompido"). Ele recria ao salvar.
 - Texto de botão de ação só aparece quando gravado com `"selector": {"id": "default"}`.
+- Cor por medida em cada barra (formatação condicional > valor do campo) só vale com
+  `"selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}` no `dataPoint`. Sem ele a medida é avaliada
+  uma vez para a série inteira e todas as barras saem de uma cor (achado em 11/12, gráficos "por mês" da Evolução).
 - O modelo (tabelas `CAMPANHAS`, `CAMPANHA_DIAS`, `USUARIOS_UF`, `ACESSOS_DIA`, colunas de Calendario, medidas) é
   feito no Desktop pelo MCP `powerbi-modeling-mcp`; o gerador só aponta para os nomes. Decisões em
   `memory/decisions/2026-12-11-medidas-bi0001-so-c6.md`.

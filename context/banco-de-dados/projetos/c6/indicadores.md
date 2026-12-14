@@ -317,3 +317,20 @@ loja nova conta desde 01/12/2026, nos grupos 69 e 146.
 dias com cadastro entre 20 e 30/11. As 115 caem todas nos grupos 69 e 146 e estão aprovadas (`situation = 3`).
 Elas se espalham pelo horário comercial (de 9 a 15 por hora, das 9h às 17h), então não parece carga em lote.
 A conferência foi uma consulta separada, `shops` com usuário externo nos grupos, e deu o mesmo 92 + 23 do painel.
+
+## Power BI BI0001 C6 Bank — Êxito de Vendas (2026-12-11, tarde)
+
+Medido por consulta DAX no modelo aberto no Desktop (`BI0001 - GERENCIAL C6 Bank - final3`), sem filtro de página.
+Anúncios pela data de fim das ofertas (`Total Anuncios`), vendas pela data da venda, status 2, 3 e 7.
+
+| ano | anúncios | vendas (todos os compradores) | vendas a clientes do C6 | Êxito de Vendas | Êxito de Veículos |
+|---|---|---|---|---|---|
+| 2023 | 540 | 186 | 186 | 34,4% | 50,7% |
+| 2024 | 549 | 401 | 399 | 73,0% | 85,0% |
+| 2025 | 4.296 | 1.583 | 1.569 | 36,8% | 80,7% |
+| 2026 | 6.497 | 1.984 | 1.891 | 30,5% | 68,5% |
+| **total** | **11.893** | **4.154** | **4.045** | **34,9%** | **73,6%** |
+
+As 109 vendas a compradores fora da base do C6 vão para 72 compradores e 75 lojas (o maior tem 7). Não é uma
+conta interna concentrada. Com o numerador só C6, o Êxito era 34,0% (2026: 29,1%). Regra em
+`memory/decisions/2026-12-11-medidas-bi0001-so-c6.md`.

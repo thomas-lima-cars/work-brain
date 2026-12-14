@@ -264,4 +264,6 @@
 ## 2026-12-10/11
 - **Dashboard "Base de Clientes e Campanhas"** (`automations/dashboard-c6-eventos/`): WL 43, 3 anos, campanhas em amarelo, comparação com × sem campanha, filtros de período/campanha/categoria em 7 abas. Datas das campanhas conferidas no banco (Fenauto 2024 03–05/12, 2025 19–21/11, 2026 09–13/11; Pós Black Friday 24575/24592/24594).
 - **Power BI BI0001 C6 Bank:** 4 páginas novas (Visão Geral, Raio-X de Compradores, Raio-X Individual, Evolução e Campanhas), tabelas de campanha, UF/Região e acessos por dia, e medidas limitadas ao C6 (`memory/decisions/2026-12-11-medidas-bi0001-so-c6.md`). Ticket Médio tinha erro e foi corrigido. Arquivo atual `final3.pbix` em Downloads, ainda sem publicar.
+- **11/12 (tarde), Êxito de Vendas fechado:** conta todas as vendas dos anúncios, seja quem for o comprador (Thomas); o Êxito de Veículos também. Medida `Total Vendas (todos os compradores)`; o resto segue só C6. Total 34,9% (era 34,0%; 2026: 30,5%). Números em `projetos/c6/indicadores.md`.
+- **11/12 (tarde), Evolução:** barras pretas fora de campanha e amarelas com campanha, no mês e no dia (medida `Cor campanha`). A cor não chegava às barras dos 4 gráficos "por mês" (faltava o seletor por ponto); corrigido no `final4.pbix`. O arquivo atual passou a ser **`Downloads/PAINEL GERENCIAL C6.pbix`** (salvo pelo Thomas às 16:10), ainda sem publicar.
 

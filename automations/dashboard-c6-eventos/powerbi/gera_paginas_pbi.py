@@ -326,7 +326,11 @@ def b_indiv(add):
 def drill_chart(m, title):
     """colunas por mes com drill ate o dia. Cor pela medida 'Cor campanha': amarelo so quando o periodo (mes ou dia) tem campanha."""
     o = basic_objs(BLK, True, False)
-    o["dataPoint"] = [{"properties": {"fill": {"solid": {"color": {"expr": M("Cor campanha")}}}}}]
+    # o seletor dataViewWildcard faz a medida ser avaliada em cada barra (mes ou dia); sem ele o Power BI
+    # avalia uma vez para a serie inteira e pinta tudo de uma cor so (corrigido em 11/12, tarde)
+    o["dataPoint"] = [{"properties": {"fill": solid(BLK)}},
+                      {"properties": {"fill": {"solid": {"color": {"expr": M("Cor campanha")}}}},
+                       "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}]
     v = vis("clusteredColumnChart", {"Category": [col("Calendario", "Ano-Mês"), col("Calendario", "Date")], "Y": [M(m)]}, title, o)
     ps = v["query"]["queryState"]["Category"]["projections"]
     ps[0]["active"] = True; ps[1]["active"] = False
