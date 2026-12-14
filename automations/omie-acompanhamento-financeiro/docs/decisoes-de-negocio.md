@@ -58,8 +58,12 @@
 
 ## Consultor ("vendedor" da Cars2You)
 
-- Vem da planilha **`carteiras-cars2you-*.xlsx`** (aba "Todos os Clientes"), cruzando pelo **CNPJ** do
-  cliente. Sem a planilha, ou com uma desatualizada, o título aparece como "Sem vendedor".
+- Vem da planilha da área comercial (aba "Todos os Clientes"), cruzando pelo **CNPJ** do cliente. Sem a
+  planilha, ou com uma desatualizada, o título aparece como "Sem vendedor".
+- **Desde 11/12/2026 a planilha chega pelo `carteira-comercial.json`** que o workflow n8n Carteira Comercial
+  (`ksZI8cqSbexqLOre`) publica todo dia às 6h em `Radar de Estoque/_dados` (o mesmo arquivo do Radar e do Painel
+  de Eventos Cars2You) e copia em `Acompanhamento financeiro/_dados`, de onde o PC lê. A regra não mudou, só a entrega: antes era uma cópia `carteiras-cars2you-*.xlsx` em
+  Downloads, que fica como reserva quando o JSON não está na máquina.
 
 ## Categoria do veículo
 

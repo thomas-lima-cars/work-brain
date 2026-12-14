@@ -56,8 +56,11 @@ Depois:
 - **SharePoint:** abrir no navegador a pasta `sites/N8N › Documentos Compartilhados › Acompanhamento financeiro`
   e clicar **Sincronizar**. O OneDrive cria uma pasta local com "Acompanhamento financeiro" no nome; o
   gerador acha sozinho (ou defina `DASHBOARD_SP_DIR` com o caminho).
-- **Planilha de carteiras:** colocar a `carteiras-cars2you-*.xlsx` mais recente em `Downloads` (ou
-  apontar `CARTEIRAS_PATH`). Liga CNPJ do cliente → consultor responsável.
+- **Carteira (CNPJ do cliente → consultor responsável):** desde 11/12/2026 vem do `carteira-comercial.json`
+  que o n8n (Carteira Comercial, todo dia às 6h) publica em `Radar de Estoque/_dados` e copia em
+  `Acompanhamento financeiro/_dados` (nó Publicar Omie), dentro da pasta do painel já sincronizada; o gerador
+  acha sozinho (ou `CARTEIRA_JSON`).
+  Sem o JSON, cai na `carteiras-cars2you-*.xlsx` mais recente em `Downloads` (ou `CARTEIRAS_PATH`).
 - **1º login / 2FA:** rodar a raspagem com janela visível (`$env:OMIE_HEADLESS="0"`). O Omie vai pedir
   um código de 6 dígitos enviado para a caixa **`powerbi@cars2you.com.br`** — a pessoa precisa de acesso
   a essa caixa (ou de alguém que repasse o código). Digitar **na janela do Chromium**, com

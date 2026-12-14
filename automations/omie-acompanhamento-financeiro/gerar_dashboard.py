@@ -69,6 +69,15 @@ DOWNLOADS_DIR = Path.home() / "Downloads"
 # copia viva vence a estatica de Downloads. CARTEIRAS_PATH (env) sobrepoe tudo:
 # pode ser o .xlsx direto ou uma pasta onde procurar.
 CARTEIRAS_PATH = os.environ.get("CARTEIRAS_PATH", "").strip()
+# Fonte PRINCIPAL desde 11/12/2026: o carteira-comercial.json que o workflow
+# n8n "Carteira Comercial" (ksZI8cqSbexqLOre) publica todo dia as 6h em
+# sites/N8N > Documentos Compartilhados > Radar de Estoque/_dados, lido da mesma
+# planilha da area comercial. E o mesmo arquivo que o Radar e o Painel de
+# Eventos Cars2You leem. Chega aqui pela pasta sincronizada pelo OneDrive (o
+# gerador procura nas raizes abaixo) ou por CARTEIRA_JSON (caminho do arquivo).
+# Sem ele, cai na planilha .xlsx (reserva, como antes).
+CARTEIRA_JSON = os.environ.get("CARTEIRA_JSON", "").strip()
+_CARTEIRA_JSON_NOME = "carteira-comercial.json"
 _CARTEIRAS_GLOB = "carteiras-cars2you-*.xlsx"
 _CARTEIRAS_RAIZES = [
     DOWNLOADS_DIR,
@@ -374,9 +383,58 @@ def _carteiras_arquivo() -> Path | None:
     return max(vivos or cands, key=lambda c: c.stat().st_mtime)
 
 
+def _carteira_json_arquivo() -> Path | None:
+    """Acha o carteira-comercial.json: CARTEIRA_JSON, senão o mais recente
+    (mtime) nas pastas sincronizadas do OneDrive/SharePoint (até 2 níveis)."""
+    if CARTEIRA_JSON:
+        p = Path(CARTEIRA_JSON)
+        return p if p.is_file() else None
+    cands: list[Path] = []
+    for raiz in _CARTEIRAS_RAIZES[1:]:  # Downloads fica fora: lá só cópia velha
+        if not raiz.exists():
+            continue
+        for pat in (_CARTEIRA_JSON_NOME, f"*/{_CARTEIRA_JSON_NOME}", f"*/*/{_CARTEIRA_JSON_NOME}"):
+            try:
+                cands += list(raiz.glob(pat))
+            except OSError:
+                pass
+    return max(cands, key=lambda c: c.stat().st_mtime) if cands else None
+
+
+def _consultor_por_cnpj_json() -> dict:
+    """carteira-comercial.json (n8n Carteira Comercial): {consultores: [..],
+    cnpj: {cnpj14: índice}}. Vazio se o arquivo não existe ou não serve."""
+    arq = _carteira_json_arquivo()
+    if arq is None:
+        return {}
+    c = json.loads(arq.read_text(encoding="utf-8"))
+    cons = c.get("consultores") or []
+    mapa = {cnpj: cons[i] for cnpj, i in (c.get("cnpj") or {}).items()
+            if isinstance(i, int) and 0 <= i < len(cons)}
+    idade = ""
+    try:
+        utc = datetime.fromisoformat(str(c.get("gerado_em_utc", "")).replace("Z", "+00:00"))
+        dias = (datetime.now(utc.tzinfo) - utc).total_seconds() / 86400
+        idade = f", {dias:.1f} dia(s)"
+    except ValueError:
+        pass
+    log(f"  carteira: carteira-comercial.json gerado em {c.get('gerado_em', '?')}{idade} "
+        f"({len(mapa)} CNPJ, {len(cons)} consultores; {arq.parent})")
+    return mapa
+
+
 def _consultor_por_cnpj() -> dict:
-    """Lê a planilha de carteiras mais recente (carteiras-cars2you-*.xlsx),
+    """CNPJ -> consultor. Primeiro o carteira-comercial.json do n8n (diário);
+    sem ele, a planilha de carteiras mais recente (carteiras-cars2you-*.xlsx),
     aba 'Todos os Clientes': CNPJ (col 2) -> Consultor Responsável (col 7)."""
+    try:
+        mapa = _consultor_por_cnpj_json()
+    except Exception as e:  # noqa: BLE001
+        log(f"  (carteira-comercial.json ilegível: {type(e).__name__}: {e}; caindo na planilha)")
+        mapa = {}
+    if mapa:
+        return mapa
+    log("  carteira: sem carteira-comercial.json, usando a planilha .xlsx (reserva)")
     arq = _carteiras_arquivo()
     if arq is None:
         return {}

@@ -426,3 +426,6 @@ precificar.
 
 ## 2026-12-09
 - **Acompanhamento Financeiro (Omie) assumido** do Everton (passado em 07/12): `automations/omie-acompanhamento-financeiro/`. Roda no PC do Thomas, manual, toda manhã de dia útil (raspagem do Contas a Receber → comitente pelo banco → HTML no SharePoint, pasta "Acompanhamento financeiro" do site N8N). 1ª atualização nossa publicada em 09/12 16:04. Regras de negócio mudam só com ok do Everton ou do Caio Ledesma.
+
+## 2026-12-11
+- **Omie passa a ler a Carteira Comercial do n8n:** o consultor vem do `carteira-comercial.json` (antes, a planilha de setembro; ela ficou de reserva). O workflow `ksZI8cqSbexqLOre` ganhou o nó Publicar Omie, que copia o JSON em `Acompanhamento financeiro/_dados` (versão `65652ec0`, run 73862 ✅). Consultor resolvido em 134 de 140 títulos (eram 75). Radar e Painel de Eventos Cars2You já liam o JSON.

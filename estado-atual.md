@@ -1,13 +1,16 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-14 (tarde; sessão lateral do Power BI gerencial do C6, de 11 a 14/12).
+> **Última atualização:** 2026-12-14 (tarde; Omie e Carteira Comercial de 11/12 + sessão lateral do Power BI gerencial do C6, de 11 a 14/12).
 > - **Dashboard C6 Auto x Campanhas + Power BI do C6 (10 e 11/12):** HTML novo em `automations/dashboard-c6-eventos/`
 >   (7 abas, filtros de período/campanha/categoria; "evento especial" virou "campanha"). No Power BI BI0001 C6 Bank: 4 páginas
 >   novas, Capa refeita, tabelas de campanha/UF/acessos e **medidas só do C6** (Ticket Médio corrigido; decisão em
 >   `memory/decisions/2026-12-11-medidas-bi0001-so-c6.md`). **Êxito fechado em 11/12: conta todas as vendas**
 >   dos anúncios (34,9%); Evolução com barras pretas e amarelas na campanha, por barra. Arquivo atual
->   **`Downloads/PAINEL GERENCIAL C6.pbix`**, 🔴 **não publicado** (publicar só com ok do Thomas). Omie atualizado e publicado em 10/12 21:43 (96 títulos, R$ 99.743).
+>   **`Downloads/PAINEL GERENCIAL C6.pbix`**, 🔴 **não publicado** (publicar só com ok do Thomas). Omie atualizado e publicado em 11/12 14:17 e de novo às 14:27 com a carteira nova (consultor em 134 de 140 títulos).
+> - **Carteira Comercial alimenta todos (11/12):** o `ksZI8cqSbexqLOre` está ativo (6h, 31 execuções sem erro); o Radar e o
+>   Painel de Eventos Cars2You já liam o `carteira-comercial.json`, e o **Omie passou a ler também** (antes, a planilha de
+>   setembro). O nó novo **Publicar Omie** copia o JSON em `Acompanhamento financeiro/_dados` (versão `65652ec0`, run 73862 ✅).
 > - **Campanha Pós Black Friday estendida (09/12):** a campanha fechou em 07/12, mas o status dos veículos segue
 >   atualizado de hora em hora **até 15/12 18:00** (versão `97bcd78b`, run 73565 ✅). 🔴 **Despublicar em 16/12.**
 > - **Acompanhamento Financeiro (Omie) assumido (09/12, hand-on):** o painel do Contas a Receber que o Everton
@@ -118,7 +121,8 @@
   recebimento, Taxa de Cancelamento), montado no PC: raspagem Playwright com `.perfil/` → comitente por placa no
   banco (VPN) → HTML na pasta "Acompanhamento financeiro" do SharePoint. Manual. **Publicado por nós em 09/12 16:04**
   (rodar no terminal do Thomas; o `roda.ps1` pede `-ExecutionPolicy Bypass`). Regras do Everton não mudam sem ok
-  dele ou do Caio. O banco do brain dá as mesmas contagens da réplica do Everton.
+  dele ou do Caio. O banco do brain dá as mesmas contagens da réplica do Everton. Desde 11/12 o consultor vem do
+  `carteira-comercial.json` do n8n (a planilha `.xlsx` ficou de reserva).
 - **Projeção de vendas 2027** — 🔥 nasceu em 29/10, pedido do **Tuunelis** (ata
   `memory/inputs/meetings/2026-10-29-projecao-2027.md`), pasta `automations/projecao-vendas-2027/`.
   Excel por fórmulas a partir dos 9 fechamentos (jan–set/26, aba geral + caixa): Base consolidada e
@@ -273,7 +277,8 @@
   com `extrai_do_n8n.py --confere` (versão `df75b54b…`, coorte em faixas). Falhou 17–19/10
   (MCP, nada saiu) e 26–28/10 (WhatsApp, o e-mail saiu). O `2ECmLRceNEgCCYyb` é legado.
 - **Carteira Comercial** (`ksZI8cqSbexqLOre`) — 6h da manhã, ~6s. Publica
-  `carteira-comercial.json`. **Falha alto de propósito**: carteira ruim substitui a boa.
+  `carteira-comercial.json` (lido pelo Radar, pelo Painel de Eventos Cars2You e, desde 11/12, pelo Omie, com cópia
+  em `Acompanhamento financeiro/_dados`). **Falha alto de propósito**: carteira ruim substitui a boa.
 - **itau** — operação IGA, 8 workflows 🟩. Evento ~1x/semana, fecha 16h.
   Pendência antiga: readicionar `fernando.tuunelis` no e-mail quando o Gui aprovar.
 - **lm** — Lista LM + Proposta LM 🟩. ❓ Sigla "LM" ainda não decifrada.
@@ -340,8 +345,7 @@
 
 ## 📌 Cobranças minhas (preciso agir)
 - 🔴 **Omie:** combinar com o Everton que ele para de rodar (sessão única) · trocar a senha do `powerbi@` (passou
-  pelo chat em 09/12; trocar refaz o 1º login) · trazer a planilha de carteiras viva (aqui só a de setembro: 17 dos
-  112 títulos sem consultor) e rodar só o painel de novo
+  pelo chat em 09/12; trocar refaz o 1º login)
 - 🔵 **Omie:** confirmar com o financeiro o título de R$ 176.790 da carteira de 07/12 · a senha do `powerbi@` está
   "a trocar" (trocar refaz o 1º login) · quem usa o painel e com que frequência
 - 🔴 **08/12: conferir a rodada do Estoque e precificação** (laudos novos lidos, "sem laudo lido" de volta a ~200).
@@ -380,8 +384,6 @@
 - [ ] Estudo IGA: refazer a decomposição pedido × demanda (ficou com o número de 08/10) e mandar o
       HTML atualizado a quem usa
 - [ ] Radar: conferir no n8n a configuração do **gatilho das 7h** (run 70877) — não estava no `crons.md`
-- [ ] **Carteira Comercial (`ksZI8cqSbexqLOre`) aparece `active: false` no n8n** (22/10) — o brain
-      diz que roda às 6h. Conferir pela interface; sem ela o Radar usa carteira velha
 - [ ] Lista de compradores do **Premium BMW** incompleta em 5 de 8 veículos (30 lojas por carro no
       arquivo). Completar pelo banco com a VPN ligada
 - [ ] 🔥 **Ligar o agendamento do Painel de Precificação** (com ok) e rodar para publicar a

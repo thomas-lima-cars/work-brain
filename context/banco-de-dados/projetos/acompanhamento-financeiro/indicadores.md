@@ -56,3 +56,7 @@ HTML de 463 KB, três abas abertas no navegador sem erro de console.
 cache): `N8N - Acompanhamento financeiro\Acompanhamento Financeiro.html` (462.629 bytes), sobrescrevendo o do Everton.
 
 **Atualização de 10/12, 21:43** (`roda.ps1`, VPN): 8.767 placas no Excel, cache de comitentes 7.545 → 7.630; carteira **96 títulos · R$ 99.743**; funil 1.261 registros; cancelamento 58 taxas. Consultor ainda da planilha de setembro (16 títulos sem). Publicado no SharePoint (autorizado pelo Thomas).
+
+**Atualização de 11/12, 14:17** (`roda.ps1`, VPN, sessão do `.perfil/` reaproveitada sem 2FA; o aviso "rodapé 'registros' não apareceu" saiu e a exportação veio inteira): 8.843 placas no Excel (no banco 7.955 · fora 261 · sem cadastro 888), cache de comitentes 7.630 → 7.710 (0 alterados); carteira **140 títulos · R$ 143.303**; categoria 136 de 140, comitente 134 de 140, **consultor só 75 de 140** (planilha de setembro: os títulos novos são de lojas fora dela); funil 1.263 registros (no prazo 817 · D3 231 · D4–D7 81 · D8+ 88 · cancelados 46); cancelamento 58 taxas · R$ 60.678 em aberto. Publicado no SharePoint (481.771 bytes).
+
+**Republicado em 11/12, 14:27** (`roda.ps1 -SoPainel`, mesmo Excel): consultor agora do `carteira-comercial.json` do n8n (gerado 14:26, 2.045 CNPJ, 7 consultores): **134 de 140** com consultor (75 com a planilha de setembro). Os outros números iguais aos de 14:17.

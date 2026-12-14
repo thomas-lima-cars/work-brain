@@ -59,7 +59,7 @@ categoria própria do Omie, com o comitente em texto do Omie.
 | Pasta do SharePoint sincronizada | ✅ `C:\Users\thoma\AUTOMAKERS INTERMEDIACOES E NEGOCIOS LTDA\N8N - Acompanhamento financeiro` (o gerador acha sozinho); 1ª publicação nossa em 09/12 16:04 |
 | Política de scripts do Windows | ⚠️ bloqueia o `roda.ps1` ("execução de scripts foi desabilitada"). Rodar com `powershell -ExecutionPolicy Bypass -File .\roda.ps1 -SoPainel`, ou as etapas direto pelo `.venv\Scripts\python.exe` com `$env:OMIE_DB_ENV = 'C:\Users\thoma\.omie-db.env'` |
 | Onde rodar | ⚠️ **No terminal do Thomas**, não no sandbox do Claude: o que o sandbox grava fora do repo (Chromium, OneDrive) não aparece para o resto do Windows |
-| Planilha de carteiras | ⚠️ só a de **setembro** em Downloads (`carteiras-cars2you-2026-09*.xlsx`); o Everton usava a de 21/10 — buscar a viva (OneDrive do Doni, ver comentário em `gerar_dashboard.py`) |
+| Carteira (consultor) | **Desde 11/12:** o gerador lê primeiro o `carteira-comercial.json` do n8n (Carteira Comercial, diário 6h, `Radar de Estoque/_dados` no site N8N), o mesmo do Radar e do Painel de Eventos Cars2You; procura nas pastas sincronizadas ou em `CARTEIRA_JSON`. Testado em 11/12 com o JSON da rodada 73861: consultor **134 de 140** (75 com a planilha de setembro). Sem o JSON, cai na planilha de setembro de Downloads (reserva). O arquivo chega por `Acompanhamento financeiro/_dados/carteira-comercial.json`, cópia que o mesmo workflow grava desde 11/12 (nó **Publicar Omie**), na pasta que esta máquina já sincroniza |
 
 ### Primeira rodada aqui (quando a senha chegar)
 

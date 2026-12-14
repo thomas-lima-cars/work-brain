@@ -5,8 +5,24 @@
 Workflow n8n **`ksZI8cqSbexqLOre`** — roda **às 6h**, leva ~6 segundos.
 
 Lê a planilha da área comercial no SharePoint e publica
-`Radar de Estoque/_dados/carteira-comercial.json`, que o
-[Radar de Estoque](../rel-veiculos/README.md) consome no nó `Baixar Carteira`.
+`Radar de Estoque/_dados/carteira-comercial.json`. **Ativo** (conferido em 11/12/2026:
+todo dia às 6h de Brasília, 31 execuções sem erro; a de 11/12 14:20, manual, leu 2.045
+CNPJ em 7 carteiras).
+
+Quem lê o arquivo (a carteira tem esta fonte só):
+
+| consumidor | como lê |
+|---|---|
+| [Radar de Estoque](../rel-veiculos/README.md) | nó `Baixar Carteira` (HTTP no SharePoint) |
+| [Painel de Eventos Cars2You](../painel-eventos-cars2you/README.md) | nó `Ler Carteira` (HTTP no SharePoint), aba Clientes |
+| [Acompanhamento Financeiro (Omie)](../../omie-acompanhamento-financeiro/README.md) | no PC, pela cópia em `Acompanhamento financeiro/_dados/carteira-comercial.json` (nó **Publicar Omie**, desde 11/12), pasta que o OneDrive já sincroniza; a planilha `.xlsx` em Downloads ficou de reserva |
+
+**Versão `65652ec0` (11/12/2026):** nó HTTP `Publicar Omie` ligado ao `Virar Arquivo`, em paralelo ao `Publicar`,
+com a mesma credencial e o mesmo drive, gravando o mesmo binário em `Acompanhamento financeiro/_dados/`. O `Publicar`
+roda antes, então uma falha da cópia deixa o arquivo do Radar já gravado (e marca o run como erro). Execução manual
+73862 ✅ (8 s); o arquivo chegou ao PC em segundos. Nós Code inalterados.
+
+O Painel de Eventos C6 usa outra carteira (representantes do C6, tabelas de dados do n8n), não esta.
 
 ```
 6h  Carteira Comercial ──> _dados/carteira-comercial.json  (1.458 CNPJ)
