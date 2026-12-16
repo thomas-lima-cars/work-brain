@@ -1,34 +1,12 @@
 import { workflow, node, trigger, newCredential, expr } from '@n8n/workflow-sdk';
 
-/* os e-mails de resultado dos comitentes, na caixa Power BI/Automações (a única
-   credencial de Outlook do n8n): a cada 10 minutos, só e-mail com anexo; o Dados
-   do E-mail solta um item por .xlsx e o Juntar Respostas descarta o que não for
-   resultado */
-const emailLm = trigger({
-  type: 'n8n-nodes-base.microsoftOutlookTrigger',
-  version: 1,
-  config: {
-    name: 'Chegou Resultado',
-    position: [0, 0],
-    parameters: {
-      pollTimes: { item: [{ mode: 'everyX', value: 10, unit: 'minutes' }] },
-      event: 'messageReceived',
-      output: 'fields',
-      fields: ['subject', 'from', 'receivedDateTime', 'hasAttachments'],
-      filters: { hasAttachments: true, readStatus: 'both' },
-      options: { downloadAttachments: true, attachmentsPrefix: 'attachment_' }
-    },
-    credentials: { microsoftOutlookOAuth2Api: newCredential('Microsoft Outlook Power BI/Automações', 'G3MiTRT9jTVPx6Wn') }
-  }
-});
-
-/* o painel refeito de hora em hora: o status de pagamento anda depois do e-mail */
+/* o painel refeito de hora em hora: a aprovação e o pagamento andam durante o dia */
 const agenda = trigger({
   type: 'n8n-nodes-base.scheduleTrigger',
   version: 1.3,
   config: {
     name: 'De hora em hora, 9h às 18h',
-    position: [896, 224],
+    position: [0, 0],
     parameters: { rule: { interval: [{ field: 'cronExpression', expression: '0 9-18 * * *' }] } }
   }
 });
@@ -36,594 +14,7 @@ const agenda = trigger({
 const rodar = trigger({
   type: 'n8n-nodes-base.manualTrigger',
   version: 1,
-  config: { name: 'Rodar', position: [896, 448] }
-});
-
-const email = node({
-  type: 'n8n-nodes-base.code',
-  version: 2,
-  config: {
-    name: 'Dados do E-mail',
-    position: [224, 0],
-    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const REMETENTES = [];
-const FUSO_MIN = -180;
-const txt = (x) => (x === null || x === undefined ? '' : String(x).trim());
-const minus = (x) => txt(x).toLowerCase();
-const endereco = (de) => {
-  if (!de) return '';
-  if (typeof de === 'string') return minus(de);
-  const e = de.emailAddress || de;
-  return minus(e.address);
-};
-const brasilia = (iso) => {
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) throw new Error('E-mail sem data de recebimento legível: "' + iso + '"');
-  return new Date(t + FUSO_MIN * 60000).toISOString().slice(0, 16).replace('T', ' ');
-};
-const saida = [];
-$input.all().forEach((it) => {
-  const m = it.json || {};
-  const de = endereco(m.from || m.sender);
-  if (REMETENTES.length && !REMETENTES.some((r) => de.slice(-r.length) === minus(r))) return;
-  const bin = it.binary || {};
-  const anexos = Object.keys(bin).filter((k) => minus(bin[k].fileName).slice(-5) === '.xlsx').sort();
-  if (!anexos.length) return;
-  const recebido = brasilia(m.receivedDateTime);
-  anexos.forEach((k, j) => {
-    saida.push({
-      json: { arquivo: txt(bin[k].fileName), recebido_em: recebido, assunto: txt(m.subject), de: de, message_id: txt(m.id), anexo: j },
-      binary: { data: bin[k] }
-    });
-  });
-});
-saida.sort((a, b) => (a.json.recebido_em < b.json.recebido_em ? -1 : a.json.recebido_em > b.json.recebido_em ? 1 : a.json.anexo - b.json.anexo));
-return saida;
-` }
-  }
-});
-
-const lerContra = node({
-  type: 'n8n-nodes-base.extractFromFile',
-  version: 1.2,
-  config: {
-    name: 'Ler Contraproposta',
-    position: [448, 0],
-    alwaysOutputData: true,
-    onError: 'continueRegularOutput',
-    parameters: { operation: 'xlsx', binaryPropertyName: 'data', options: { sheetName: 'CONTRAPROPOSTA', rawData: true } }
-  }
-});
-
-const anexo = node({
-  type: 'n8n-nodes-base.code',
-  version: 2,
-  config: {
-    name: 'Anexo de Novo',
-    position: [672, 0],
-    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `return $('Dados do E-mail').all().map((it) => ({ json: it.json, binary: it.binary }));
-` }
-  }
-});
-
-const lerResp = node({
-  type: 'n8n-nodes-base.extractFromFile',
-  version: 1.2,
-  config: {
-    name: 'Ler Planilha',
-    position: [896, 0],
-    alwaysOutputData: true,
-    onError: 'continueRegularOutput',
-    parameters: { operation: 'xlsx', binaryPropertyName: 'data', options: { headerRow: false, rawData: true } }
-  }
-});
-
-const lerAcum = node({
-  type: 'n8n-nodes-base.httpRequest',
-  version: 4.5,
-  config: {
-    name: 'Ler Acumulado',
-    position: [1120, 0],
-    onError: 'continueRegularOutput',
-    executeOnce: true,
-    parameters: {
-      method: 'GET',
-      url: 'https://automakers.sharepoint.com/sites/N8N/_api/v2.0/drives/b!WIoPIE-Ra0WlwvYnLSod44VOGNL5_GRNoDqrqsWDT53xop-CS7vvT4Ura4LiRKaM/root:/Painel%20de%20Resultados/_dados/acumulado-resultados.json:/content',
-      authentication: 'predefinedCredentialType',
-      nodeCredentialType: 'microsoftSharePointOAuth2Api',
-      options: { timeout: 60000, response: { response: { responseFormat: 'json' } } }
-    },
-    credentials: { microsoftSharePointOAuth2Api: newCredential('Microsoft SharePoint Conta PowerBI/Automações', 'AOTm9J6pFcF0DS6g') }
-  }
-});
-
-const juntar = node({
-  type: 'n8n-nodes-base.code',
-  version: 2,
-  config: {
-    name: 'Juntar Respostas',
-    position: [1344, 0],
-    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const VERSAO = 2;
-const SIN_LM = {
-  data: ['DATA DO EVENTO', 'DATA EVENTO', 'DATA DO LEILAO', 'DATA'],
-  placa: ['PLACA'],
-  chassi: ['CHASSI'],
-  veiculo: ['VEICULO', 'MODELO'],
-  ano: ['ANO MODELO', 'ANO'],
-  fipe: ['FIPE'],
-  lance: ['VALOR DO LANCE', 'LANCE', 'VALOR DA OFERTA', 'OFERTA'],
-  razao: ['RAZAO SOCIAL'],
-  cnpj: ['CNPJ'],
-  email: ['E MAIL', 'EMAIL'],
-  contato: ['CONTATO', 'TELEFONE'],
-  id: ['ID CARS2YOU', 'ID DO ANUNCIO', 'ID ANUNCIO'],
-  aprov: ['APROVACAO LM', 'APROVACAO', 'STATUS DE APROVACAO'],
-  vcontra: ['VALOR CONTRA', 'VALOR DA CONTRAPROPOSTA LM', 'VALOR DA CONTRAPROPOSTA'],
-  retorno: ['RETORNO CLIENTE', 'RETORNO DO CLIENTE'],
-  evento: ['EVENTO'],
-  passagens: ['PASSAGENS']
-};
-const SIN_C6 = {
-  id: ['LOTE'], resp: ['STATUS'], data: ['DATA EVENTO'], placa: ['PLACA'], chassi: ['CHASSI'], veiculo: ['MODELO'],
-  ano: ['ANO MODELO'], fipe: ['FIPE'], razao: ['LOJA'], cnpj: ['CNPJ LOJA'], evento: ['EVENTO']
-};
-const SIN_VW = {
-  id: ['LOTE'], resp: ['CONDICIONAL'], data: ['DATA LEILAO'], placa: ['PLACA'], chassi: ['CHASSI'], veiculo: ['BEM'],
-  ano: ['ANO'], mod: ['MOD'], tipo: ['TIPO DE BEM'], contrato: ['CONTRATO'], lance: ['VLR LANCE'], situacao: ['SITUACAO']
-};
-const SIN_NOSSO = {
-  id: ['ID'], situacao: ['SITUACAO'], anunciante: ['ANUNCIANTE'], data: ['DATA FIM OFERTAS'], placa: ['PLACA'], chassi: ['CHASSI'],
-  marca: ['MARCA'], modelo: ['MODELO'], versao: ['VERSAO'], fab: ['ANO FABRICACAO'], anomod: ['ANO MODELO'],
-  fipe: ['FIPE', 'VALOR FIPE'], razao: ['NOME DA LOJA'], cnpj: ['CNPJ'], evento: ['EVENTO']
-};
-const APROV_RESPOSTA = ['APROVADO', 'CONTRA', 'RETIRAR ANUNCIO'];
-const APROV_FINAL = ['APROVADO', 'REPROVADO'];
-const RESP_LM = { APROVADO: 'Aprovado', CONTRA: 'Contraproposta', 'RETIRAR ANUNCIO': 'Recusado' };
-const RESP_C6 = {
-  'VENDIDO': ['Aprovado', true], 'APROVADO': ['Aprovado', true], 'SEM OFERTAS': ['Sem lance', true], 'SEM OFERTA': ['Sem lance', true],
-  'RECUSADO': ['Recusado', true], 'REJEITADO': ['Recusado', true], 'REPROVADO': ['Recusado', true], 'NEGADO': ['Recusado', true],
-  'EM ANALISE': ['Aguardando o comitente', false]
-};
-const RESP_VW = {
-  'VENDIDO': ['Aprovado', true], 'APROVADO': ['Aprovado', true], 'NEGADO': ['Recusado', true], 'RECUSADO': ['Recusado', true],
-  'CONDICIONAL': ['Aguardando o comitente', true], 'S LANCE': ['Sem lance', true], 'SEM LANCE': ['Sem lance', true]
-};
-const ANUNCIANTE = {
-  'BANCO VOLKSWAGEN S A': 'VWFS Pesados', 'BANCO VOLKSWAGEN': 'VWFS Leves', 'BB CONSORCIOS': 'Banco do Brasil',
-  'MERCADO PAGO': 'Mercado Pago', 'C6 BANK LOJISTA': 'C6', 'C6': 'C6'
-};
-const LAYOUT = {
-  LM: { de: 'LM', coluna: 'APROVAÇÃO LM', chave: 'ID CARS2YOU' },
-  C6: { de: 'C6', coluna: 'STATUS', chave: 'LOTE' },
-  VWFS: { de: 'Banco VWFS', coluna: 'Condicional', chave: 'Lote' },
-  NOSSO: { de: 'Cars2You (o arquivo que mandamos)', coluna: '—', chave: 'ID' }
-};
-const semAcento = (s) => {
-  const de = 'AAAAAAACEEEEIIIINOOOOOOUUUUY';
-  const pa = 'ÀÁÂÃÄÅĀÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝ';
-  let fora = '';
-  const t = String(s === null || s === undefined ? '' : s).toUpperCase();
-  for (let i = 0; i < t.length; i++) {
-    const p = pa.indexOf(t.charAt(i));
-    fora += p >= 0 ? de.charAt(p) : t.charAt(i);
-  }
-  return fora;
-};
-const normCab = (s) => semAcento(s).replace(/[^A-Z0-9]+/g, ' ').trim();
-const txt = (x) => (x === null || x === undefined ? '' : String(x).trim());
-const numOuNulo = (x) => {
-  if (x === null || x === undefined || x === '') return null;
-  if (typeof x === 'number') return x;
-  let s = String(x).replace(/[^0-9,.-]/g, '');
-  const iv = s.lastIndexOf(','); const ip = s.lastIndexOf('.');
-  if (iv >= 0 && ip >= 0) s = iv > ip ? s.split('.').join('').split(',').join('.') : s.split(',').join('');
-  else if (iv >= 0) s = s.split(',').join('.');
-  const n = Number(s);
-  return Number.isFinite(n) ? n : null;
-};
-const dataIso = (x) => {
-  if (x === null || x === undefined || x === '') return '';
-  if (typeof x === 'number') {
-    return new Date(Date.UTC(1899, 11, 30) + Math.floor(x) * 86400000).toISOString().slice(0, 10);
-  }
-  const s = String(x).trim();
-  if (s.length >= 10 && s.charAt(4) === '-') return s.slice(0, 10);
-  const p = s.split(' ')[0].split('/');
-  if (p.length === 3) {
-    const ano = p[2].length === 2 ? '20' + p[2] : p[2];
-    return ano + '-' + p[1].padStart(2, '0') + '-' + p[0].padStart(2, '0');
-  }
-  throw new Error('Data em formato desconhecido: "' + s + '"');
-};
-const dataOuVazio = (x) => { try { return dataIso(x); } catch (e) { return ''; } };
-const soDigitos = (x) => txt(x).replace(/[^0-9]/g, '');
-const placaNorm = (x) => semAcento(x).replace(/[^A-Z0-9]/g, '');
-const ordemTxt = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-function mapeia(linhas, aba, sin, obrigatorios) {
-  if (!linhas.length) return [];
-  const cabs = {};
-  linhas.forEach((l) => Object.keys(l).forEach((k) => { cabs[k] = 1; }));
-  const deCampo = {};
-  Object.keys(cabs).forEach((k) => {
-    const n = normCab(k);
-    Object.keys(sin).forEach((campo) => {
-      if (deCampo[campo]) return;
-      if (sin[campo].indexOf(n) >= 0) deCampo[campo] = k;
-    });
-  });
-  const faltam = obrigatorios.filter((c) => !deCampo[c]);
-  if (faltam.length) {
-    throw new Error('Aba ' + aba + ' sem a(s) coluna(s) ' + faltam.join(', ') + '. Cabeçalhos lidos: ' +
-      Object.keys(cabs).join(' | '));
-  }
-  return linhas.map((l) => {
-    const o = {};
-    Object.keys(deCampo).forEach((c) => { o[c] = l[deCampo[c]]; });
-    return o;
-  });
-}
-const itensDe = (nome) => { try { return $(nome).all(); } catch (e) { return []; } };
-const par = (it) => {
-  const p = Array.isArray(it.pairedItem) ? it.pairedItem[0] : it.pairedItem;
-  if (typeof p === 'number') return p;
-  return p && typeof p.item === 'number' ? p.item : 0;
-};
-const anexos = itensDe('Dados do E-mail').map((it, i) => ({ i: i, json: it.json }));
-const modoAgenda = anexos.length === 0;
-const acItem = itensDe('Ler Acumulado')[0];
-let anterior = acItem ? acItem.json : null;
-if (anterior && anterior.error !== undefined && !anterior.r) {
-  const msg = JSON.stringify(anterior.error);
-  const naoExiste = msg.indexOf('404') >= 0 || msg.indexOf('itemNotFound') >= 0 || msg.indexOf('could not be found') >= 0;
-  if (!naoExiste) throw new Error('Não deu para ler o acumulado no SharePoint (e não é arquivo inexistente): ' + msg.slice(0, 300));
-  anterior = null;
-}
-anterior = JSON.parse(JSON.stringify(anterior || {}));
-const acumulado = {
-  versao: VERSAO,
-  r: anterior.r && typeof anterior.r === 'object' ? anterior.r : {},
-  arquivos: Array.isArray(anterior.arquivos) ? anterior.arquivos : []
-};
-if (anterior.atualizado_em) acumulado.atualizado_em = anterior.atualizado_em;
-if (modoAgenda) {
-  if (!Object.keys(acumulado.r).length) return [];
-  return [{ json: {
-    acumulado: acumulado,
-    resumo: { modo: 'agenda', arquivo: null, recebido_em: null, linhas: 0, anuncios: Object.keys(acumulado.r).length,
-      reprocessado: false, anexos: [], ignorados: [], avisos: [] }
-  } }];
-}
-const paraLista = (j) => {
-  if (Array.isArray(j)) return j;
-  if (j && Array.isArray(j.row)) return j.row;
-  const ks = Object.keys(j || {});
-  if (ks.length && ks.every((k) => String(Number(k)) === k)) {
-    const l = [];
-    ks.forEach((k) => { l[Number(k)] = j[k]; });
-    return l;
-  }
-  return null;
-};
-const vaziaL = (l) => l.every((c) => txt(c) === '');
-const deErro = (l) => Object.keys(l).length === 1 && l.error !== undefined;
-const planilhaPor = {};
-itensDe('Ler Planilha').forEach((it) => {
-  const j = it.json || {};
-  if (deErro(j)) return;
-  const l = paraLista(j);
-  if (l === null) {
-    if (!Object.keys(j).length) return;
-    throw new Error('Ler Planilha devolveu uma linha que não é lista (o Header Row está desligado?). Chaves: ' + Object.keys(j).slice(0, 10).join(' | '));
-  }
-  if (vaziaL(l)) return;
-  (planilhaPor[par(it)] = planilhaPor[par(it)] || []).push(l);
-});
-const contraPor = {};
-itensDe('Ler Contraproposta').forEach((it) => {
-  const l = it.json || {};
-  if (deErro(l) || Object.keys(l).every((k) => txt(l[k]) === '')) return;
-  (contraPor[par(it)] = contraPor[par(it)] || []).push(l);
-});
-const CHAVES = ['ID CARS2YOU', 'LOTE', 'ID', 'APROVACAO LM'];
-function cabecalho(linhas) {
-  for (let i = 0; i < Math.min(10, linhas.length); i++) {
-    const n = linhas[i].map(normCab);
-    const textos = linhas[i].filter((c) => typeof c === 'string' && txt(c) !== '').length;
-    if (textos >= 5 && n.some((c) => CHAVES.indexOf(c) >= 0)) return i;
-  }
-  return -1;
-}
-function layoutDe(cab) {
-  const n = cab.map(normCab);
-  const tem = (c) => n.indexOf(c) >= 0;
-  if (tem('APROVACAO LM')) return 'LM';
-  if (tem('LOTE') && tem('CONDICIONAL')) return 'VWFS';
-  if (tem('LOTE') && tem('STATUS')) return 'C6';
-  if (tem('ID') && tem('SITUACAO') && tem('ANUNCIANTE')) return 'NOSSO';
-  return '';
-}
-const objetos = (linhas, hi) => {
-  const cab = linhas[hi].map(txt);
-  return linhas.slice(hi + 1).map((l) => {
-    const o = {};
-    cab.forEach((c, j) => { if (c && l[j] !== undefined && l[j] !== null) o[c] = l[j]; });
-    return o;
-  }).filter((o) => Object.keys(o).length >= 3);
-};
-const avisos = [];
-const ignorados = [];
-const novaLm = (id) => ({ id: id, cm: 'LM', data: '', placa: '', chassi: '', veiculo: '', ano: '', fipe: null, lance: null, razao: '',
-  cnpj: '', email: '', contato: '', evento: '', passagens: null, rp: '', ro: '', forte: true,
-  aprov: '', vcontra: null, resp_em: '', resp_arq: '',
-  aprov_final: '', retorno: '', retorno_valor: null, vcontra_lm: null, final_em: '', final_arq: '' });
-const baseLm = (o, x) => {
-  ['placa', 'chassi', 'veiculo', 'ano', 'razao', 'email', 'contato', 'evento'].forEach((k) => { if (txt(x[k])) o[k] = txt(x[k]); });
-  if (txt(x.data)) o.data = dataIso(x.data);
-  if (o.placa) o.placa = placaNorm(o.placa);
-  if (soDigitos(x.cnpj)) o.cnpj = soDigitos(x.cnpj).padStart(14, '0');
-  if (numOuNulo(x.fipe) !== null) o.fipe = numOuNulo(x.fipe);
-  if (numOuNulo(x.lance) !== null) o.lance = numOuNulo(x.lance);
-  if (numOuNulo(x.passagens) !== null) o.passagens = numOuNulo(x.passagens);
-};
-const respLm = (o) => {
-  o.rp = RESP_LM[o.aprov] || o.aprov;
-  o.ro = o.aprov + (o.aprov_final ? ' → ' + o.aprov_final : '');
-};
-function processaLm(arquivo, recebido, brutoResp, brutoContra, desconhecidos) {
-  const resp = mapeia(brutoResp, 'de resposta da LM', SIN_LM, ['id', 'aprov', 'data']);
-  const contra = mapeia(brutoContra, 'CONTRAPROPOSTA', SIN_LM, ['id', 'aprov', 'retorno', 'data']);
-  const idDe = (x, aba) => {
-    const id = Number(soDigitos(x.id));
-    if (!id) { avisos.push('Linha da aba ' + aba + ' de ' + arquivo + ' sem id de anúncio (placa ' + txt(x.placa) + '): ficou de fora.'); return 0; }
-    return id;
-  };
-  const c = { linhas: 0, contraproposta: 0, validas: 0, velhas: 0, fracas: 0, outro: 0 };
-  resp.forEach((x) => {
-    const id = idDe(x, 'de resposta');
-    if (!id) return;
-    const ap = semAcento(x.aprov).replace(/[^A-Z]+/g, ' ').trim();
-    if (APROV_RESPOSTA.indexOf(ap) < 0) { desconhecidos[ap || '(vazio)'] = 'LM'; return; }
-    c.validas++;
-    const ant = acumulado.r[id];
-    if (ant && ant.cm !== 'LM') { c.outro++; return; }
-    const o = ant || novaLm(id);
-    if (o.resp_em && o.resp_em > recebido) { c.velhas++; return; }
-    baseLm(o, x);
-    o.aprov = ap;
-    o.vcontra = ap === 'CONTRA' ? numOuNulo(x.vcontra) : null;
-    if (ap === 'CONTRA' && o.vcontra === null) avisos.push('Anúncio ' + id + ' com CONTRA e sem VALOR CONTRA.');
-    if (o.vcontra !== null) o.vcontra = Math.round(o.vcontra * 100) / 100;
-    o.resp_em = recebido;
-    o.resp_arq = arquivo;
-    respLm(o);
-    acumulado.r[id] = o;
-    c.linhas++;
-  });
-  contra.forEach((x) => {
-    const id = idDe(x, 'CONTRAPROPOSTA');
-    if (!id) return;
-    const ap = semAcento(x.aprov).replace(/[^A-Z]+/g, ' ').trim();
-    if (APROV_FINAL.indexOf(ap) < 0) { desconhecidos[ap || '(vazio)'] = 'LM, aba CONTRAPROPOSTA'; return; }
-    c.validas++;
-    const ant = acumulado.r[id];
-    if (ant && ant.cm !== 'LM') { c.outro++; return; }
-    const o = ant || novaLm(id);
-    if (o.final_em && o.final_em > recebido) { c.velhas++; return; }
-    if (!o.resp_em) {
-      baseLm(o, x);
-      o.aprov = 'CONTRA';
-    }
-    const r = txt(x.retorno);
-    o.retorno = semAcento(r) === 'ACEITO' ? 'ACEITO' : (numOuNulo(r) !== null ? 'CONTRA DO COMPRADOR' : r.toUpperCase());
-    o.retorno_valor = semAcento(r) === 'ACEITO' ? null : numOuNulo(r);
-    o.vcontra_lm = numOuNulo(x.vcontra);
-    o.aprov_final = ap;
-    o.final_em = recebido;
-    o.final_arq = arquivo;
-    respLm(o);
-    acumulado.r[id] = o;
-    c.contraproposta++;
-  });
-  return { comitente: 'LM', situacao: 'Resposta recebida', c: c };
-}
-const novaOutro = (id, cm) => ({ id: id, cm: cm, data: '', placa: '', chassi: '', veiculo: '', ano: '', fipe: null, lance: null,
-  razao: '', cnpj: '', evento: '', rp: '', ro: '', forte: false, resp_em: '', resp_arq: '', contrato: '', bens: 1, chassis: [], nt: [] });
-function grava(x, recebido, arquivo, c) {
-  const ant = acumulado.r[x.id];
-  if (ant) {
-    if (ant.cm === 'LM' && x.cm !== 'LM') { c.outro++; return; }
-    if (ant.forte && !x.forte) { c.fracas++; return; }
-    if (ant.resp_em && ant.resp_em > recebido && (ant.forte || !x.forte)) { c.velhas++; return; }
-  }
-  const o = ant || novaOutro(x.id, x.cm);
-  o.cm = x.cm;
-  ['data', 'placa', 'chassi', 'veiculo', 'ano', 'razao', 'cnpj', 'evento', 'contrato'].forEach((k) => { if (txt(x[k])) o[k] = txt(x[k]); });
-  ['fipe', 'lance'].forEach((k) => { if (x[k] !== null && x[k] !== undefined) o[k] = x[k]; });
-  o.bens = x.bens || 1;
-  o.chassis = x.chassis || [];
-  o.rp = x.rp; o.ro = x.ro; o.forte = x.forte;
-  o.nt = x.nt || [];
-  o.resp_em = recebido; o.resp_arq = arquivo;
-  acumulado.r[x.id] = o;
-  c.linhas++;
-}
-const titulo = (s) => txt(s).toLowerCase().split(' ').filter(Boolean)
-  .map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
-const maisComum = (lista) => {
-  const n = {};
-  lista.forEach((v) => { n[v] = (n[v] || 0) + 1; });
-  return Object.keys(n).sort((a, b) => n[b] - n[a] || ordemTxt(a, b))[0] || '';
-};
-function processaC6(arquivo, recebido, objs, desconhecidos) {
-  const ls = mapeia(objs, 'do C6', SIN_C6, ['id', 'resp']);
-  const c = { linhas: 0, validas: 0, velhas: 0, fracas: 0, outro: 0 };
-  let parcial = false;
-  ls.forEach((x) => {
-    const id = Number(soDigitos(x.id));
-    if (!id) return;
-    const t = semAcento(x.resp).replace(/[^A-Z]+/g, ' ').trim();
-    const r = RESP_C6[t];
-    if (!r) { desconhecidos[t || '(vazio)'] = 'C6'; return; }
-    c.validas++;
-    if (!r[1]) parcial = true;
-    grava({ id: id, cm: 'C6', data: dataOuVazio(x.data), placa: placaNorm(x.placa), chassi: placaNorm(x.chassi), veiculo: titulo(x.veiculo),
-      ano: txt(x.ano), fipe: numOuNulo(x.fipe), razao: txt(x.razao), cnpj: soDigitos(x.cnpj) ? soDigitos(x.cnpj).padStart(14, '0') : '',
-      evento: txt(x.evento), rp: r[0], ro: txt(x.resp), forte: r[1] }, recebido, arquivo, c);
-  });
-  return { comitente: 'C6', situacao: parcial ? 'Resposta parcial' : 'Resposta recebida', c: c };
-}
-function processaVw(arquivo, recebido, objs, desconhecidos) {
-  const ls = mapeia(objs, 'da VWFS', SIN_VW, ['id', 'resp', 'chassi']);
-  const c = { linhas: 0, validas: 0, velhas: 0, fracas: 0, outro: 0 };
-  const lotes = {};
-  ls.forEach((x) => {
-    const id = Number(soDigitos(x.id));
-    if (id) (lotes[id] = lotes[id] || []).push(x);
-  });
-  let parcial = false;
-  const tipoArq = maisComum(ls.map((x) => normCab(x.tipo)).filter(Boolean));
-  const cm = tipoArq === 'PESADO' ? 'VWFS Pesados' : tipoArq === 'LEVE' ? 'VWFS Leves'
-    : (arquivo.toLowerCase().indexOf('t2y') >= 0 || arquivo.toLowerCase().indexOf('truck') >= 0 ? 'VWFS Pesados' : 'VWFS Leves');
-  Object.keys(lotes).forEach((k) => {
-    const rs = lotes[k];
-    const id = Number(k);
-    const p = rs.filter((x) => placaNorm(x.chassi).length === 17)[0] || rs[0];
-    const t = semAcento(p.resp).replace(/[^A-Z]+/g, ' ').trim();
-    const r = RESP_VW[t];
-    if (!r) { desconhecidos[t || '(vazio)'] = 'VWFS'; return; }
-    c.validas++;
-    if (t === 'CONDICIONAL') parcial = true;
-    const nt = [];
-    const resps = {};
-    rs.forEach((x) => { resps[txt(x.resp).toLowerCase()] = 1; });
-    if (Object.keys(resps).length > 1) {
-      nt.push('Linhas do mesmo lote com respostas diferentes no arquivo: ' + Object.keys(resps).sort().join(', ') + '.');
-      avisos.push(arquivo + ': lote ' + id + ' com respostas diferentes entre as linhas (' + Object.keys(resps).sort().join(', ') + ').');
-    }
-    const lb = Math.round(rs.reduce((s, x) => s + (numOuNulo(x.lance) || 0), 0) * 100) / 100;
-    if (rs.length > 1) nt.push(rs.length + ' bens no contrato (veículo + implemento); lance somado R$ ' + lb + '.');
-    const ano = [txt(p.ano), txt(p.mod)].filter(Boolean).join('/');
-    grava({ id: id, cm: cm, data: dataOuVazio(p.data), placa: placaNorm(p.placa), chassi: placaNorm(p.chassi), veiculo: txt(p.veiculo),
-      ano: ano, fipe: null, lance: lb || null, contrato: soDigitos(p.contrato), bens: rs.length,
-      chassis: rs.map((x) => placaNorm(x.chassi)), rp: r[0], ro: txt(p.resp), forte: r[1], nt: nt }, recebido, arquivo, c);
-  });
-  return { comitente: cm, situacao: parcial ? 'Resposta parcial' : 'Resposta recebida', c: c };
-}
-function processaNosso(arquivo, recebido, objs) {
-  const ls = mapeia(objs, 'do arquivo enviado', SIN_NOSSO, ['id', 'situacao', 'anunciante']);
-  const c = { linhas: 0, validas: 0, velhas: 0, fracas: 0, outro: 0 };
-  const cms = [];
-  ls.forEach((x) => {
-    const id = Number(soDigitos(x.id));
-    if (!id) return;
-    c.validas++;
-    const an = normCab(x.anunciante);
-    const cm = ANUNCIANTE[an] || txt(x.anunciante);
-    cms.push(cm);
-    const s = txt(x.situacao);
-    const sem = semAcento(s).indexOf('SEM OFERTA') === 0;
-    const veic = [x.marca, x.modelo, x.versao].map(txt).filter(Boolean).join(' ');
-    grava({ id: id, cm: cm, data: dataOuVazio(x.data), placa: placaNorm(x.placa), chassi: placaNorm(x.chassi), veiculo: veic,
-      ano: [txt(x.fab), txt(x.anomod)].filter(Boolean).join('/'), fipe: numOuNulo(x.fipe), razao: txt(x.razao),
-      cnpj: soDigitos(x.cnpj) ? soDigitos(x.cnpj).padStart(14, '0') : '', evento: txt(x.evento),
-      rp: sem ? 'Sem lance' : 'Aguardando o comitente', ro: sem ? s : 'sem resposta (' + s + ')', forte: false }, recebido, arquivo, c);
-  });
-  return { comitente: maisComum(cms), situacao: 'Sem resposta', c: c };
-}
-function processa(anexo, linhas, brutoContra) {
-  const recebido = txt(anexo.recebido_em);
-  if (!recebido) throw new Error('Dados do E-mail sem recebido_em: sem a data não dá para saber qual resposta é a mais nova');
-  const arquivo = txt(anexo.arquivo) || 'sem nome';
-  const hi = linhas.length ? cabecalho(linhas) : -1;
-  const lay = hi >= 0 ? layoutDe(linhas[hi]) : (brutoContra.length ? 'LM' : '');
-  if (!lay) {
-    ignorados.push(arquivo);
-    return null;
-  }
-  const objs = hi >= 0 ? objetos(linhas, hi) : [];
-  const desconhecidos = {};
-  let r;
-  if (lay === 'LM') r = processaLm(arquivo, recebido, objs, brutoContra, desconhecidos);
-  else if (lay === 'C6') r = processaC6(arquivo, recebido, objs, desconhecidos);
-  else if (lay === 'VWFS') r = processaVw(arquivo, recebido, objs, desconhecidos);
-  else r = processaNosso(arquivo, recebido, objs);
-  const dk = Object.keys(desconhecidos);
-  if (dk.length) {
-    throw new Error('Resposta desconhecida no anexo ' + arquivo + ' (' + lay + '): ' + dk.join(', ') +
-      '. O comitente mudou o texto? Ajustar RESP_* / APROV_* no Juntar Respostas.');
-  }
-  if (!r.c.validas) throw new Error('Nenhuma linha válida no anexo ' + arquivo + ' (' + lay + ')');
-  if (r.c.velhas) avisos.push(r.c.velhas + ' linha(s) de ' + arquivo + ' já tinham resposta mais nova e ficaram como estavam.');
-  if (r.c.outro) avisos.push(r.c.outro + ' linha(s) de ' + arquivo + ' são de anúncio de outro comitente no acumulado e ficaram de fora.');
-  const L = LAYOUT[lay];
-  const reg = { arquivo: arquivo, recebido_em: recebido, comitente: r.comitente, layout: lay, de: L.de, coluna: L.coluna,
-    chave: L.chave, situacao: r.situacao, linhas: r.c.validas };
-  if (lay === 'LM') { reg.resposta = r.c.linhas; reg.contraproposta = r.c.contraproposta; }
-  const jaVisto = acumulado.arquivos.filter((a) => a.arquivo === arquivo && a.recebido_em === recebido).length > 0;
-  if (!jaVisto) acumulado.arquivos.push(reg);
-  acumulado.arquivos.sort((a, b) => ordemTxt(a.recebido_em, b.recebido_em) || ordemTxt(a.arquivo, b.arquivo));
-  if (!acumulado.atualizado_em || recebido > acumulado.atualizado_em) acumulado.atualizado_em = recebido;
-  return { arquivo: arquivo, recebido_em: recebido, layout: lay, comitente: r.comitente, linhas: r.c.linhas,
-    contraproposta: r.c.contraproposta || 0, fracas: r.c.fracas, reprocessado: jaVisto };
-}
-const feitos = anexos.slice().sort((a, b) => ordemTxt(txt(a.json.recebido_em), txt(b.json.recebido_em)) || a.i - b.i)
-  .map((a) => processa(a.json, planilhaPor[a.i] || [], contraPor[a.i] || []))
-  .filter(Boolean);
-if (ignorados.length) avisos.push('Anexo(s) sem layout de resultado conhecido, de fora: ' + ignorados.join(', ') + '.');
-if (!feitos.length) return [];
-const ult = feitos[feitos.length - 1];
-return [{ json: {
-  acumulado: acumulado,
-  resumo: { modo: 'email', arquivo: ult.arquivo, recebido_em: ult.recebido_em,
-    linhas: feitos.reduce((s, f) => s + f.linhas + f.contraproposta, 0),
-    anuncios: Object.keys(acumulado.r).length, reprocessado: feitos.every((f) => f.reprocessado), anexos: feitos,
-    ignorados: ignorados, avisos: avisos }
-} }];
-` }
-  }
-});
-
-const acumArq = node({
-  type: 'n8n-nodes-base.code',
-  version: 2,
-  config: {
-    name: 'Acumulado em Arquivo',
-    position: [1568, -224],
-    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const PASTA = 'Painel de Resultados/_dados';
-const NOME = 'acumulado-resultados.json';
-const j = $('Juntar Respostas').first().json;
-if (!j.resumo || j.resumo.modo !== 'email') return [];
-const ac = j.acumulado;
-if (!ac || !ac.r || !Object.keys(ac.r).length) throw new Error('Acumulado em Arquivo: acumulado vazio no modo e-mail');
-const texto = JSON.stringify(ac);
-const b64 = Buffer.from(texto, 'utf8').toString('base64');
-if (Buffer.from(b64, 'base64').toString('utf8') !== texto) throw new Error('Acumulado em Arquivo: o base64 não voltou igual');
-const caminho = PASTA.split('/').concat([NOME]).map((p) => encodeURIComponent(p)).join('/');
-return [{
-  json: { caminho: caminho, anuncios: Object.keys(ac.r).length, arquivos: ac.arquivos.length, bytes: Buffer.byteLength(texto) },
-  binary: { data: { data: b64, mimeType: 'application/json', fileName: NOME, fileExtension: 'json' } }
-}];
-` }
-  }
-});
-
-const gravar = node({
-  type: 'n8n-nodes-base.httpRequest',
-  version: 4.5,
-  config: {
-    name: 'Gravar Acumulado',
-    position: [1792, -224],
-    parameters: {
-      method: 'PUT',
-      url: expr('{{ "https://automakers.sharepoint.com/sites/N8N/_api/v2.0/drives/b!WIoPIE-Ra0WlwvYnLSod44VOGNL5_GRNoDqrqsWDT53xop-CS7vvT4Ura4LiRKaM/root:/" + $json.caminho + ":/content" }}'),
-      authentication: 'predefinedCredentialType',
-      nodeCredentialType: 'microsoftSharePointOAuth2Api',
-      sendBody: true,
-      contentType: 'binaryData',
-      inputDataFieldName: 'data',
-      options: { timeout: 60000 }
-    },
-    credentials: { microsoftSharePointOAuth2Api: newCredential('Microsoft SharePoint Conta PowerBI/Automações', 'AOTm9J6pFcF0DS6g') }
-  }
+  config: { name: 'Rodar', position: [0, 224] }
 });
 
 const consultas = node({
@@ -631,46 +22,61 @@ const consultas = node({
   version: 2,
   config: {
     name: 'Montar Consultas',
-    position: [1568, 0],
-    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const PARTE = 400;
+    position: [224, 0],
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const JANELA_DIAS = 90;
+const PARTES = 12;
 const DB = 'cars2you_production';
-const ac = $('Juntar Respostas').first().json.acumulado;
-const ids = Object.keys(ac.r).map(Number).filter((n) => n > 0).sort((a, b) => a - b);
-if (!ids.length) throw new Error('Juntar Respostas não trouxe nenhum anúncio');
-const agora = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
-const COLS = ['anuncio', 'neg', 'status', 'sitc', 'evento', 'evento_nome', 'evento_fim', 'placa', 'oferta', 'valor',
-  'loja', 'cnpj', 'loja_nome', 'loja_vendedora', 'loja_comprador', 'cnpj_comprador', 'nome_comprador',
-  'contra_sis', 'contras', 't_sit', 't_pago', 't_cancelada', 't_motivo', 'chassi'];
-const sql = (lista) =>
+const AGORA = 'NOW() - INTERVAL 3 HOUR';
+const LOJA_TESTE = "SELECT st.id FROM shops st WHERE st.name LIKE '%teste%'";
+const RECORTE =
+  ' FROM advertisement_negotiations an' +
+  ' JOIN advertisements a ON a.id = an.advertisement_id' +
+  ' JOIN events e ON e.id = an.event_id AND e.deleted_at IS NULL' +
+  ' WHERE an.deleted_at IS NULL' +
+  ' AND e.finish_date_event >= DATE(' + AGORA + ') - INTERVAL ' + JANELA_DIAS + ' DAY' +
+  ' AND e.finish_date_event < ' + AGORA +
+  ' AND e.id <> 266' +
+  " AND IFNULL(e.name, '') NOT LIKE '%teste%' AND IFNULL(e.name, '') NOT LIKE '%treinamento%'" +
+  " AND IFNULL(e.name, '') NOT LIKE '%demonstra%'" +
+  ' AND a.shop_id NOT IN (' + LOJA_TESTE + ')';
+const COM_LANCE = '(an.status IN (2, 3, 7, 9, 13, 14, 15, 18) OR (an.status IN (1, 8) AND an.offer_actual_id IS NOT NULL))';
+const DATA = (col) => "DATE_FORMAT(" + col + ", '%Y-%m-%d %H:%i')";
+const COLS_EV = ['ev', 'nome', 'fim', 'cm', 'cm_nome', 'n', 's11', 's10', 'lance'];
+const sqlEventos =
+  'SELECT COUNT(*) AS total, JSON_ARRAYAGG(JSON_ARRAY(x.ev, x.nome, x.fim, x.cm, x.cm_nome, x.n, x.s11, x.s10, x.lance)) AS linhas FROM (' +
+  'SELECT an.event_id AS ev, e.name AS nome, ' + DATA('e.finish_date_event') + ' AS fim, a.shop_id AS cm, s.name AS cm_nome, ' +
+  'COUNT(*) AS n, SUM(an.status = 11) AS s11, SUM(an.status = 10) AS s10, SUM(' + COM_LANCE + ') AS lance' +
+  RECORTE.replace(' WHERE ', ' JOIN shops s ON s.id = a.shop_id WHERE ') +
+  ' GROUP BY an.event_id, e.name, e.finish_date_event, a.shop_id, s.name) x';
+const TROCA = '(o.buyer_shop_id IS NULL OR o.buyer_shop_id = a.shop_id)';
+const COLS_NEG = ['neg', 'anuncio', 'ev', 'cm', 'st', 'sitc', 'aprovado_em', 'contras', 'valor',
+  'loja', 'cnpj', 'loja_nome', 'placa', 'veiculo', 't_sit', 't_pago', 't_cancelada', 't_motivo'];
+const sqlNegs = (k) =>
   'SELECT COUNT(*) AS total, JSON_ARRAYAGG(JSON_ARRAY(' +
-  'an.advertisement_id, an.id, an.status, an.situation_counterproposal, an.event_id, e.name, ' +
-  "DATE_FORMAT(e.finish_date_event, '%Y-%m-%d %H:%i'), v.plate, an.offer_actual_id, o.price, " +
-  'o.buyer_shop_id, s.cnpj, s.name, a.shop_id, ' +
-  'oc.buyer_shop_id, sc.cnpj, sc.name, ' +
-  '(SELECT o4.price FROM offers o4 WHERE o4.advs_negotiation_id = an.id AND o4.deleted_at IS NULL AND o4.counter_proposal = 1 ORDER BY o4.id LIMIT 1), ' +
+  'an.id, an.advertisement_id, an.event_id, a.shop_id, an.status, an.situation_counterproposal, ' + DATA('an.seller_at') + ', ' +
   '(SELECT COUNT(*) FROM offers o5 WHERE o5.advs_negotiation_id = an.id AND o5.deleted_at IS NULL AND o5.counter_proposal = 1), ' +
-  "t.situation, DATE_FORMAT(t.payment_confirmed_at, '%Y-%m-%d %H:%i'), DATE_FORMAT(t.canceled_at, '%Y-%m-%d %H:%i'), " +
-  'LEFT(t.cancellation_reason, 200), v.chassi' +
-  ')) AS linhas ' +
-  'FROM advertisement_negotiations an ' +
-  'JOIN advertisements a ON a.id = an.advertisement_id ' +
-  'LEFT JOIN vehicles v ON v.id = a.vehicle_id ' +
-  'LEFT JOIN events e ON e.id = an.event_id ' +
-  'LEFT JOIN offers o ON o.id = an.offer_actual_id AND o.deleted_at IS NULL ' +
-  'LEFT JOIN shops s ON s.id = o.buyer_shop_id ' +
-  'LEFT JOIN offers oc ON oc.id = (SELECT o2.id FROM offers o2 WHERE o2.advs_negotiation_id = an.id AND o2.deleted_at IS NULL ' +
-  'AND o2.buyer_shop_id IS NOT NULL AND o2.buyer_shop_id <> a.shop_id ORDER BY o2.id DESC LIMIT 1) ' +
-  'LEFT JOIN shops sc ON sc.id = oc.buyer_shop_id ' +
-  'LEFT JOIN transactions t ON t.id = (SELECT MAX(t2.id) FROM transactions t2 WHERE t2.advertisement_id = an.advertisement_id ' +
-  'AND t2.offer_id = an.offer_actual_id AND t2.deleted_at IS NULL) ' +
-  'WHERE an.deleted_at IS NULL AND an.advertisement_id IN (' + lista.join(',') + ')';
-const itens = [];
-for (let i = 0; i < ids.length; i += PARTE) {
-  const parte = ids.slice(i, i + PARTE);
-  itens.push({ json: {
-    queryName: 'negs_' + (itens.length + 1), database: DB, sql: sql(parte), cols: COLS,
-    meta: { anuncios: ids.length, agora_br: agora }
-  } });
+  'o.price, IF(' + TROCA + ', oc.buyer_shop_id, o.buyer_shop_id), IF(' + TROCA + ', sc.cnpj, s.cnpj), IF(' + TROCA + ', sc.name, s.name), ' +
+  "v.plate, TRIM(CONCAT(IFNULL(b.name, ''), ' ', IFNULL(m.name, ''))), " +
+  't.situation, ' + DATA('t.payment_confirmed_at') + ', ' + DATA('t.canceled_at') + ', LEFT(t.cancellation_reason, 120)' +
+  ')) AS linhas' +
+  RECORTE.replace(' WHERE ',
+    ' LEFT JOIN vehicles v ON v.id = a.vehicle_id' +
+    ' LEFT JOIN brands b ON b.id = v.brand_id' +
+    ' LEFT JOIN models m ON m.id = v.model_id' +
+    ' LEFT JOIN offers o ON o.id = an.offer_actual_id AND o.deleted_at IS NULL' +
+    ' LEFT JOIN shops s ON s.id = o.buyer_shop_id' +
+    ' LEFT JOIN offers oc ON oc.id = (SELECT o2.id FROM offers o2 WHERE o2.advs_negotiation_id = an.id AND o2.deleted_at IS NULL' +
+    ' AND o2.buyer_shop_id IS NOT NULL AND o2.buyer_shop_id <> a.shop_id ORDER BY o2.id DESC LIMIT 1)' +
+    ' LEFT JOIN shops sc ON sc.id = oc.buyer_shop_id' +
+    ' LEFT JOIN transactions t ON t.id = (SELECT MAX(t2.id) FROM transactions t2 WHERE t2.advertisement_id = an.advertisement_id' +
+    ' AND t2.offer_id = an.offer_actual_id AND t2.deleted_at IS NULL)' +
+    ' WHERE ') +
+  ' AND ' + COM_LANCE + ' AND MOD(an.id, ' + PARTES + ') = ' + k;
+const agora = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
+const meta = { agora_br: agora, janela_dias: JANELA_DIAS, partes: PARTES };
+const itens = [{ json: { queryName: 'eventos', database: DB, sql: sqlEventos, cols: COLS_EV, meta: meta } }];
+for (let k = 0; k < PARTES; k++) {
+  itens.push({ json: { queryName: 'negs_' + (k + 1), database: DB, sql: sqlNegs(k), cols: COLS_NEG, meta: meta } });
 }
 return itens;
 ` }
@@ -682,7 +88,7 @@ const mcp = node({
   version: 1.1,
   config: {
     name: 'MCP Consultas',
-    position: [1792, 0],
+    position: [448, 0],
     parameters: {
       serverTransport: 'sse',
       endpointUrl: 'https://mcp-cars2you-readonly.cars2you.com.br/sse',
@@ -701,7 +107,7 @@ const carteira = node({
   version: 4.5,
   config: {
     name: 'Ler Carteira',
-    position: [2016, 0],
+    position: [672, 0],
     executeOnce: true,
     parameters: {
       method: 'GET',
@@ -718,8 +124,8 @@ const cruzar = node({
   type: 'n8n-nodes-base.code',
   version: 2,
   config: {
-    name: 'Cruzar Respostas',
-    position: [2240, 0],
+    name: 'Cruzar Resultados',
+    position: [896, 0],
     parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `function normNome(s) {
   var t = String(s === null || s === undefined ? '' : s).toUpperCase();
   var de = 'AAAAAAACEEEEIIIINOOOOOOUUUUY';
@@ -737,13 +143,12 @@ const cruzar = node({
   }
   return fora.replace(/[ ]+/g, ' ').trim();
 }
-const ac = $('Juntar Respostas').first().json.acumulado;
 const pedidos = $('Montar Consultas').all().map((i) => i.json);
 const respostas = $('MCP Consultas').all();
 if (respostas.length !== pedidos.length) {
   throw new Error('MCP Consultas devolveu ' + respostas.length + ' respostas para ' + pedidos.length + ' consultas.');
 }
-const negs = [];
+const pacotes = {};
 pedidos.forEach((p, i) => {
   const r = respostas[i] ? respostas[i].json : null;
   const sc = r ? (r.structuredContent || r) : null;
@@ -756,31 +161,47 @@ pedidos.forEach((p, i) => {
   if (!Number.isFinite(total) || linhas.length !== total) {
     throw new Error('Pacote incompleto em ' + p.queryName + ': o banco contou ' + total + ' e chegaram ' + linhas.length);
   }
+  const fam = p.queryName.split('_')[0];
+  const lista = pacotes[fam] = pacotes[fam] || [];
   linhas.forEach((arr) => {
     if (arr.length !== p.cols.length) throw new Error(p.queryName + ': linha com ' + arr.length + ' colunas, esperadas ' + p.cols.length);
     const o = {};
     p.cols.forEach((k, j) => { o[k] = arr[j]; });
-    negs.push(o);
+    lista.push(o);
   });
 });
 const META = pedidos[0].meta;
+const partesNeg = pedidos.filter((p) => p.queryName.indexOf('negs_') === 0).length;
+if (!pacotes.eventos || !pacotes.eventos.length) throw new Error('Nenhum evento encerrado na janela de ' + META.janela_dias + ' dias.');
+if (partesNeg !== META.partes) throw new Error('Esperadas ' + META.partes + ' partes de negociações, chegaram ' + partesNeg + '.');
 const carteira = $('Ler Carteira').first().json;
 if (!carteira || !carteira.cnpj || !Array.isArray(carteira.consultores)) throw new Error('Ler Carteira não trouxe o carteira-comercial.json');
 const avisos = [];
 const num = (x) => (x === null || x === undefined || x === '' ? null : Number(x));
 const txt = (x) => (x === null || x === undefined ? '' : String(x).trim());
 const dig = (x) => txt(x).replace(/[^0-9]/g, '');
+const ms = (s) => {
+  const t = txt(s);
+  if (t.length < 16) return null;
+  return Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 1, Number(t.slice(8, 10)), Number(t.slice(11, 13)), Number(t.slice(14, 16)));
+};
+const dias = (a, b) => (a === null || b === null ? null : Math.round((b - a) / 864000) / 100);
+const horas = (a, b) => (a === null || b === null ? null : Math.round((b - a) / 36000) / 100);
+const AGORA_MS = ms(META.agora_br);
 const ST = { 1: 'Ativo', 2: 'Aguardando pagamento', 3: 'Aguardando confirmação de pagamento', 7: 'Vendido', 8: 'Suspenso',
   9: 'Em análise do comprador', 10: 'Cancelado', 11: 'Sem ofertas', 13: 'Em análise do vendedor', 14: 'Vendedor rejeitou',
   15: 'Comprador rejeitou', 18: 'Venda cancelada' };
-const VENDA = [2, 3, 7];
-const porAnuncio = {};
-negs.forEach((n) => { (porAnuncio[Number(n.anuncio)] = porAnuncio[Number(n.anuncio)] || []).push(n); });
-const escolhe = (lista, data) => {
-  if (!lista || !lista.length) return null;
-  const doDia = lista.filter((n) => txt(n.evento_fim).slice(0, 10) === data);
-  const pool = doDia.length ? doDia : lista;
-  return pool.slice().sort((a, b) => Number(b.neg) - Number(a.neg))[0];
+const VENDA = [2, 3, 7, 18];
+const COMITENTE = { 9830: 'LM', 104754: 'C6', 100668: 'VWFS Leves', 36607: 'VWFS Pesados', 112882: 'Banco do Brasil',
+  115264: 'Mercado Pago', 594: 'Itaú', 112757: 'Banco Toyota', 109297: 'Banco Toyota', 108442: 'Banco Toyota' };
+const nomeCm = (id, nome) => COMITENTE[id] || txt(nome) || ('Loja ' + id);
+const nomesCm = {};
+pacotes.eventos.forEach((e) => { nomesCm[num(e.cm)] = nomeCm(num(e.cm), e.cm_nome); });
+const nomeEvento = (s) => {
+  const p = txt(s).split(' - ');
+  const fim = p[p.length - 1];
+  if (p.length > 1 && fim.length === 8 && fim.charAt(2) === '/' && fim.charAt(5) === '/') p.pop();
+  return p.join(' - ');
 };
 const consultorDe = (cnpj, razao) => {
   let i = -1;
@@ -791,151 +212,105 @@ const consultorDe = (cnpj, razao) => {
   }
   return i >= 0 && carteira.consultores[i] !== undefined ? txt(carteira.consultores[i]) : '';
 };
-const centena = (v) => Math.ceil(Math.round(v * 100) / 10000) * 100;
-const nomeEvento = (s) => {
-  const p = txt(s).split(' - ');
-  const fim = p[p.length - 1];
-  if (p.length > 1 && fim.length === 8 && fim.charAt(2) === '/' && fim.charAt(5) === '/') p.pop();
-  return p.join(' - ');
+const aprovacao = (n, st) => {
+  if (VENDA.indexOf(st) >= 0) {
+    if (Number(n.contras || 0) > 0 || num(n.sitc) === 4) return 'Aprovado na contraproposta';
+    return txt(n.aprovado_em) ? 'Aprovado' : 'Aprovação automática';
+  }
+  if (st === 13) return 'Aguardando o comitente';
+  if (st === 9) return 'Contraproposta com o comprador';
+  if (st === 14) return 'Recusado pelo comitente';
+  if (st === 15) return 'Contra recusada pelo comprador';
+  return 'Em andamento';
 };
 const pagamento = (n, st) => {
-  if (!n) return 'Sem venda';
-  if (st === 18 || txt(n.t_cancelada)) return 'Cancelada';
-  if (st === 7 || txt(n.t_pago)) return 'Pago';
-  return st === 3 ? 'Em confirmação' : st === 2 ? 'Aguardando pagamento' : 'Sem venda';
+  if (VENDA.indexOf(st) < 0) return '';
+  const ts = num(n.t_sit);
+  if (st === 18 || ts === 3 || txt(n.t_cancelada)) return 'Cancelada';
+  if (st === 7 || ts === 2 || txt(n.t_pago)) return 'Pago';
+  return st === 3 ? 'Em confirmação' : 'Aguardando pagamento';
 };
-const compradorSis = (n) => {
-  if (!n) return { cj: '', rz: '' };
-  const vend = num(n.loja_vendedora);
-  const ehVend = num(n.loja) !== null && num(n.loja) === vend;
-  const cj = dig(ehVend ? n.cnpj_comprador : n.cnpj);
-  return { cj: cj ? cj.padStart(14, '0') : '', rz: txt(ehVend ? n.nome_comprador : n.loja_nome) };
+const DE = 'àáâãäçèéêëìíîïñòóôõöùúûü';
+const PARA = 'aaaaaceeeeiiiinooooouuuu';
+const semAcento = (s) => {
+  const t = txt(s).toLowerCase();
+  let o = '';
+  for (let i = 0; i < t.length; i++) { const p = DE.indexOf(t.charAt(i)); o += p >= 0 ? PARA.charAt(p) : t.charAt(i); }
+  return o;
 };
-let semNeg = 0; let compradorDifere = 0; let datasDiferem = 0; let veiculoDifere = 0;
-function linhaLm(x) {
-  const n = escolhe(porAnuncio[x.id], x.data);
-  const st = n ? num(n.status) : null;
-  const venda = VENDA.indexOf(st) >= 0;
-  const sis = compradorSis(n);
-  const notas = [];
-  if (n && x.cnpj && sis.cj && sis.cj !== x.cnpj) {
-    notas.push('Comprador no sistema: ' + sis.rz + ' (CNPJ ' + sis.cj + '), diferente do anexo.');
-    compradorDifere++;
-  }
-  if (n && x.data && txt(n.evento_fim).slice(0, 10) !== x.data) {
-    notas.push('Evento no sistema termina em ' + txt(n.evento_fim).slice(0, 10) + ', não em ' + x.data + '.');
-    datasDiferem++;
-  }
-  let ds; let cf;
-  const contras = n ? Number(n.contras || 0) : 0;
-  if (!n) { ds = 'Não encontrado'; cf = 'Não encontrado'; semNeg++; } else {
-    if (st === 18) ds = 'Venda cancelada';
-    else if (venda) ds = x.aprov === 'CONTRA' || x.aprov_final ? 'Vendido na contraproposta' : 'Vendido';
-    else if (st === 9) ds = 'Aguardando o comprador';
-    else if (st === 13) ds = 'Aguardando a LM no sistema';
-    else if (st === 15) ds = 'Recusado pelo comprador';
-    else if (st === 14) ds = x.aprov === 'RETIRAR ANUNCIO' && !x.aprov_final ? 'Retirado' : 'Recusado pela LM';
-    else ds = ST[st] || ('Status ' + st);
-    const espera = st === 13 || st === 9;
-    if (x.aprov_final === 'APROVADO') cf = venda || st === 18 ? 'Confere' : espera ? 'Pendente' : 'Divergente';
-    else if (x.aprov_final === 'REPROVADO') cf = venda ? 'Divergente' : espera ? 'Pendente' : 'Confere';
-    else if (x.aprov === 'APROVADO') cf = venda || st === 18 ? 'Confere' : st === 13 ? 'Pendente' : 'Divergente';
-    else if (x.aprov === 'RETIRAR ANUNCIO') cf = venda ? 'Divergente' : st === 13 ? 'Pendente' : 'Confere';
-    else cf = st === 13 ? 'Pendente' : 'Confere';
-    if (cf === 'Divergente') notas.unshift('A LM respondeu ' + (x.aprov_final || x.aprov) + ' e o sistema está em "' + (ST[st] || st) + '".');
-    if (cf === 'Pendente') notas.unshift('A LM já respondeu ' + (x.aprov_final || x.aprov) + ' e a negociação segue em "' + (ST[st] || st) + '".');
-    if (x.aprov === 'CONTRA' && x.vcontra !== null && contras > 0 && num(n.contra_sis) !== centena(x.vcontra)) {
-      cf = 'Divergente';
-      notas.unshift('Contra da LM R$ ' + x.vcontra + ' (R$ ' + centena(x.vcontra) + ' na centena) e no sistema R$ ' + num(n.contra_sis) + '.');
-    }
-    if (x.aprov === 'CONTRA' && contras === 0 && x.resp_em) notas.push('Nenhuma contraproposta lançada no sistema.');
-  }
+const tem = (s, lista) => lista.some((p) => s.indexOf(p) >= 0);
+const palavras = (s) => ' ' + s.replace(/[^a-z0-9]+/g, ' ') + ' ';
+const motivo = (s) => {
+  const t = semAcento(s);
+  if (!t) return 'Sem motivo registrado';
+  const w = palavras(t);
+  if (tem(t, ['fluxo financeiro', 'pag', 'prazo', 'sem recurso', 'cobranc', 'boleto', 'inadimpl', 'verba'])) return 'Falta de pagamento';
+  if (tem(t, ['comercial'])) return 'Pedido do comercial';
+  if (tem(t, ['solicitacao do vendedor', 'vendedor', 'banco', 'comitente', 'scania', 'toyota', 'volkswagen', 'creditas', 'mercado pago']) ||
+    tem(w, [' lm ', ' c6 ', ' itau ', ' vwfs '])) return 'Pedido do comitente';
+  if (tem(t, ['declin', 'desist', 'desconhec', 'arrepend', 'reconhece', 'conhecimento', 'nao responde', 'solicitou cancel',
+    'equivoc', 'errad', 'nao aceitou'])) return 'Desistência do comprador';
+  if (tem(t, ['laudo', 'localiza', 'veiculo', 'avaria', 'document', 'renajud', 'sinistro', 'divergen', 'placa'])) return 'Veículo ou documentação';
+  return 'Outro';
+};
+const eventos = pacotes.eventos.map((e) => ({
+  ev: num(e.ev), d: txt(e.fim), en: nomeEvento(e.nome), cm: nomesCm[num(e.cm)],
+  n: Number(e.n || 0), sl: Number(e.s11 || 0), lance: Number(e.lance || 0)
+}));
+const fimDe = {};
+eventos.forEach((e) => { fimDe[e.ev] = e.d; });
+let semComprador = 0; let conflito = 0; let semEvento = 0;
+const linhas = (pacotes.negs || []).map((n) => {
+  const st = num(n.st);
+  const ap = aprovacao(n, st);
+  const pg = pagamento(n, st);
+  const ev = num(n.ev);
+  if (fimDe[ev] === undefined) semEvento++;
+  const fim = ms(fimDe[ev]);
+  const apr = ms(n.aprovado_em);
+  const pago = ms(n.t_pago);
+  const canc = ms(n.t_cancelada);
+  const cj0 = dig(n.cnpj);
+  const cj = cj0 ? cj0.padStart(14, '0') : '';
+  const rz = txt(n.loja_nome);
+  if (VENDA.indexOf(st) >= 0 && !num(n.loja)) semComprador++;
+  if (pg === 'Cancelada' && st !== 18) conflito++;
   return {
-    id: x.id, cm: 'LM', d: x.data, ev: n && txt(n.evento_nome) ? nomeEvento(n.evento_nome) : nomeEvento(x.evento), pl: x.placa,
-    ch: n ? txt(n.chassi) : '', ve: x.veiculo, an: x.ano, fp: x.fipe, rz: x.razao || sis.rz, cj: x.cnpj || sis.cj,
-    rp: x.rp, ro: x.ro, vc: x.vcontra, ct: '', re: x.resp_em,
-    st: st, stn: n ? (ST[st] || ('Status ' + st)) : '', la: x.lance, vv: n && (venda || st === 18) ? num(n.valor) : null,
-    pg: pagamento(n, st), ds: ds, cf: cf, nt: notas, cn: consultorDe(x.cnpj || sis.cj, x.razao || sis.rz)
+    id: num(n.neg), an: num(n.anuncio), ev: ev, cm: nomesCm[num(n.cm)] || nomeCm(num(n.cm), ''),
+    pl: txt(n.placa).toUpperCase().split('-').join(''), ve: txt(n.veiculo), rz: rz, cj: cj, cn: rz || cj ? consultorDe(cj, rz) : '',
+    vl: num(n.valor), st: st, ap: ap,
+    ha: ap === 'Aprovado' || ap === 'Aprovado na contraproposta' ? horas(fim, apr) : null,
+    pg: pg,
+    dp: pg === 'Pago' ? dias(apr === null ? fim : apr, pago) : null,
+    da: pg === 'Aguardando pagamento' || pg === 'Em confirmação' ? dias(apr === null ? fim : apr, AGORA_MS) : null,
+    dc: pg === 'Cancelada' ? dias(apr === null ? fim : apr, canc) : null,
+    mc: pg === 'Cancelada' ? motivo(n.t_motivo) : '',
+    mt: pg === 'Cancelada' ? txt(n.t_motivo).split('Outro: ').join('') : '',
+    cp: pg === 'Cancelada' && pago !== null ? 1 : 0
   };
-}
-function linhaOutro(x) {
-  const n = escolhe(porAnuncio[x.id], x.data);
-  const st = n ? num(n.status) : null;
-  const venda = VENDA.indexOf(st) >= 0;
-  const sis = compradorSis(n);
-  const notas = (x.nt || []).slice();
-  if (n && x.cnpj && sis.cj && sis.cj !== x.cnpj) {
-    notas.push('Comprador no arquivo: ' + (x.razao || '') + ' (CNPJ ' + x.cnpj + '), diferente do sistema.');
-    compradorDifere++;
-  }
-  if (n && x.placa && txt(n.placa) && x.placa !== txt(n.placa).toUpperCase().split('-').join('')) {
-    notas.push('Placa ' + x.placa + ' no arquivo e ' + txt(n.placa) + ' no sistema.');
-    veiculoDifere++;
-  }
-  if (n && txt(n.chassi) && x.chassis && x.chassis.length && x.chassis.indexOf(txt(n.chassi).toUpperCase()) < 0) {
-    notas.push('Chassi do sistema (' + txt(n.chassi) + ') não está no arquivo.');
-    veiculoDifere++;
-  }
-  let ds; let cf;
-  if (!n) { ds = 'Não encontrado'; cf = 'Não encontrado'; semNeg++; } else {
-    if (st === 18) ds = 'Venda cancelada';
-    else if (venda) ds = 'Vendido';
-    else if (st === 9) ds = 'Aguardando o comprador (contraproposta)';
-    else if (st === 13) ds = 'Aguardando o comitente no sistema';
-    else if (st === 14) ds = 'Recusado pelo comitente';
-    else if (st === 15) ds = 'Recusado pelo comprador';
-    else ds = ST[st] || ('Status ' + st);
-    const espera = st === 13 || st === 9;
-    if (x.rp === 'Aprovado') cf = venda || st === 18 ? 'Confere' : espera ? 'Pendente' : 'Divergente';
-    else if (x.rp === 'Recusado') cf = venda ? 'Divergente' : st === 13 ? 'Pendente' : 'Confere';
-    else if (x.rp === 'Sem lance') cf = [11, 1, 8, 10].indexOf(st) >= 0 ? 'Confere' : 'Divergente';
-    else cf = venda ? 'Divergente' : 'Pendente';
-    if (cf === 'Divergente') notas.unshift('O comitente respondeu "' + x.ro + '" e o sistema está em "' + (ST[st] || st) + '".');
-    else if (cf === 'Pendente') notas.unshift('Resposta "' + x.ro + '"; a negociação segue em "' + (ST[st] || st) + '".');
-  }
-  const d = x.data || (n ? txt(n.evento_fim).slice(0, 10) : '');
-  if (n && x.data && txt(n.evento_fim).slice(0, 10) !== x.data) datasDiferem++;
-  const rz = sis.rz || x.razao; const cj = sis.cj || x.cnpj;
-  return {
-    id: x.id, cm: x.cm, d: d, ev: n && txt(n.evento_nome) ? nomeEvento(n.evento_nome) : nomeEvento(x.evento), pl: x.placa,
-    ch: x.chassi || (n ? txt(n.chassi) : ''), ve: x.veiculo, an: x.ano, fp: x.fipe, rz: rz, cj: cj,
-    rp: x.rp, ro: x.ro, vc: null, ct: x.contrato || '', re: x.resp_em,
-    st: st, stn: n ? (ST[st] || ('Status ' + st)) : '', la: n ? num(n.valor) : null, vv: n && (venda || st === 18) ? num(n.valor) : null,
-    pg: pagamento(n, st), ds: ds, cf: cf, nt: notas, cn: consultorDe(cj, rz)
-  };
-}
-const linhas = Object.keys(ac.r).map((k) => (ac.r[k].cm === 'LM' || !ac.r[k].cm ? linhaLm(ac.r[k]) : linhaOutro(ac.r[k])))
-  .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : a.cm < b.cm ? -1 : a.cm > b.cm ? 1 : a.id - b.id));
-if (semNeg) avisos.push(semNeg + ' anúncio(s) da resposta não existem no banco.');
-if (compradorDifere) avisos.push(compradorDifere + ' comprador(es) do anexo diferente(s) do sistema.');
-if (datasDiferem) avisos.push(datasDiferem + ' anúncio(s) com a data do evento diferente da do sistema.');
-if (veiculoDifere) avisos.push(veiculoDifere + ' placa(s) ou chassi(s) do arquivo diferente(s) do sistema.');
+});
+if (semEvento) throw new Error(semEvento + ' negociação(ões) de evento que não veio na consulta de eventos.');
+const SEM_BAIXA_DIAS = 15;
+const SEM_BAIXA_MIN = 20;
 const porCm = {};
-(ac.arquivos || []).forEach((a) => {
-  const atual = porCm[a.comitente];
-  const forte = a.situacao !== 'Sem resposta';
-  const atualForte = atual && atual.situacao !== 'Sem resposta';
-  if (!atual || (forte && !atualForte) || (forte === atualForte && a.recebido_em >= atual.recebido_em)) porCm[a.comitente] = a;
+linhas.forEach((l) => {
+  if (!l.pg || fimDe[l.ev] === undefined || dias(ms(fimDe[l.ev]), AGORA_MS) <= SEM_BAIXA_DIAS) return;
+  const o = porCm[l.cm] = porCm[l.cm] || { n: 0, pagos: 0 };
+  o.n++; if (l.pg === 'Pago') o.pagos++;
 });
-const comLinha = {};
-linhas.forEach((l) => { comLinha[l.cm] = 1; });
-const arquivos = Object.keys(porCm).filter((k) => comLinha[k]).sort().map((k) => {
-  const a = porCm[k];
-  return { comitente: k, arquivo: a.arquivo, de: a.de, coluna: a.coluna, chave: a.chave, situacao: a.situacao, recebido_em: a.recebido_em };
-});
-const dados = { agora: META.agora_br, carteira_em: txt(carteira.gerado_em), arquivos: arquivos, linhas: linhas, avisos: avisos };
-const porChave = (ls, k) => ls.reduce((o, l) => { o[l[k]] = (o[l[k]] || 0) + 1; return o; }, {});
-const comitentes = {};
-Object.keys(porChave(linhas, 'cm')).sort().forEach((c) => {
-  const L = linhas.filter((l) => l.cm === c);
-  const v = L.filter((l) => VENDA.indexOf(l.st) >= 0);
-  comitentes[c] = { n: L.length, resposta: porChave(L, 'rp'), vendidos: v.length, valor: v.reduce((s, l) => s + (l.vv || 0), 0),
-    pagamento: porChave(L, 'pg'), conferencia: porChave(L, 'cf') };
-});
+const semBaixa = Object.keys(porCm).filter((c) => porCm[c].n >= SEM_BAIXA_MIN && porCm[c].pagos === 0).sort();
+if (semBaixa.length) avisos.push('Sem baixa de pagamento no sistema: ' + semBaixa.join(', ') + '.');
+if (semComprador) avisos.push(semComprador + ' venda(s) sem loja compradora (lançadas por usuário interno).');
+if (conflito) avisos.push(conflito + ' venda(s) com a transação cancelada e a negociação ainda sem o status 18.');
+const dados = { agora: META.agora_br, janela_dias: META.janela_dias, carteira_em: txt(carteira.gerado_em),
+  eventos: eventos, linhas: linhas, sem_baixa: semBaixa, avisos: avisos };
+const conta = (lista, k) => lista.reduce((o, l) => { o[l[k]] = (o[l[k]] || 0) + 1; return o; }, {});
+const vendas = linhas.filter((l) => l.pg);
 const resumo = {
-  agora: META.agora_br, anuncios: linhas.length, negociacoes: negs.length, comitentes: comitentes,
-  conferencia: porChave(linhas, 'cf'), pagamento: porChave(linhas, 'pg'),
-  sem_consultor: linhas.filter((l) => VENDA.indexOf(l.st) >= 0 && !l.cn).length, arquivos: arquivos.length, avisos: avisos
+  agora: META.agora_br, eventos: Object.keys(fimDe).length, pares_evento_comitente: eventos.length,
+  negociacoes: eventos.reduce((s, e) => s + e.n, 0), sem_lance: eventos.reduce((s, e) => s + e.sl, 0), com_lance: linhas.length,
+  aprovacao: conta(linhas, 'ap'), pagamento: conta(vendas, 'pg'), motivo: conta(vendas.filter((l) => l.mc), 'mc'),
+  sem_consultor: vendas.filter((l) => !l.cn).length, sem_baixa: semBaixa, avisos: avisos
 };
 return [{ json: { dados: dados, resumo: resumo } }];
 ` }
@@ -947,7 +322,7 @@ const tema = node({
   version: 2,
   config: {
     name: 'Peças do Tema',
-    position: [2464, 0],
+    position: [1120, 0],
     parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const CSS_TEMA = [
   ':root{--marca-azul:       #1523A0;--marca-azul-claro: #487DEA;--marca-cinza:      #E4E6E6;',
   '--marca-vinho:      #6F4047;--marca-vermelho:   #7F1112;--d-verde:          #0E7C55;',
@@ -1086,48 +461,99 @@ const painel = node({
   version: 2,
   config: {
     name: 'Montar Painel',
-    position: [2688, 0],
+    position: [1344, 0],
     parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const PECAS = $('Peças do Tema').first().json;
 const CSS_TEMA = PECAS.CSS_TEMA;
 const LOGO_EXTENSA = PECAS.LOGO_EXTENSA;
 const LOGO_CURTA = PECAS.LOGO_CURTA;
-const DADOS = $('Cruzar Respostas').first().json.dados;
-if (!DADOS || !Array.isArray(DADOS.linhas)) throw new Error('Cruzar Respostas não trouxe as linhas do painel');
+const DADOS = $('Cruzar Resultados').first().json.dados;
+if (!DADOS || !Array.isArray(DADOS.linhas) || !Array.isArray(DADOS.eventos)) throw new Error('Cruzar Resultados não trouxe as linhas do painel');
 function calcula(D, F) {
-  const L = D.linhas.filter((l) => (!F.cm || l.cm === F.cm) && (!F.ev || l.d + '|' + l.ev === F.ev) && (F.cn === '' || l.cn === F.cn));
-  const conta = (f) => L.filter(f).length;
-  const soma = (f, v) => L.filter(f).reduce((s, l) => s + (v(l) || 0), 0);
-  const venda = (l) => l.st === 2 || l.st === 3 || l.st === 7;
-  const lance = (l) => l.rp !== 'Sem lance';
-  const aceito = (l) => l.rp === 'Aprovado' || l.rp === 'Contraproposta';
-  const comLance = L.filter(lance);
-  const kpi = {
-    n: L.length, comitentes: Object.keys(L.reduce((o, l) => { o[l.cm] = 1; return o; }, {})).length,
-    lance: comLance.length, aprovado: conta((l) => l.rp === 'Aprovado'), contra: conta((l) => l.rp === 'Contraproposta'),
-    recusado: conta((l) => l.rp === 'Recusado'), aguardando: conta((l) => l.rp === 'Aguardando o comitente'),
-    vendidos: conta(venda), valor: soma(venda, (l) => l.vv), na_contra: conta((l) => venda(l) && l.ds === 'Vendido na contraproposta'),
-    pagos: conta((l) => l.pg === 'Pago'), abertos: conta((l) => l.pg === 'Aguardando pagamento' || l.pg === 'Em confirmação'),
-    valor_aberto: soma((l) => l.pg === 'Aguardando pagamento' || l.pg === 'Em confirmação', (l) => l.vv),
-    divergentes: conta((l) => l.cf === 'Divergente' || l.cf === 'Não encontrado'), pendentes: conta((l) => l.cf === 'Pendente')
+  const AP = ['Aprovado', 'Aprovado na contraproposta', 'Aprovação automática', 'Aguardando o comitente',
+    'Contraproposta com o comprador', 'Recusado pelo comitente', 'Contra recusada pelo comprador', 'Em andamento'];
+  const PG = ['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada'];
+  const MC = ['Falta de pagamento', 'Desistência do comprador', 'Pedido do comitente', 'Pedido do comercial',
+    'Veículo ou documentação', 'Outro', 'Sem motivo registrado'];
+  const FX = [['Até 2 dias', 0, 2], ['3 a 5 dias', 2, 5], ['6 a 10 dias', 5, 10], ['11 a 30 dias', 10, 30], ['Mais de 30 dias', 30, 1e9]];
+  if (!D.evMap) {
+    D.evMap = {};
+    D.eventos.forEach((e) => { D.evMap[e.ev] = e; });
+  }
+  const E = D.evMap;
+  const evOk = (ev, cm) => {
+    const e = E[ev];
+    return !!e && (!F.mes || e.d.slice(0, 7) === F.mes) && (!F.ev || String(ev) === F.ev) && (!F.cm || cm === F.cm);
   };
-  const a1 = comLance.filter(aceito); const a2 = a1.filter(venda); const a3 = a2.filter((l) => l.pg === 'Pago');
-  const funil = [['No resultado', L.length], ['Com lance', comLance.length], ['Aceitos', a1.length], ['Vendidos', a2.length], ['Pagos', a3.length]];
-  const RS = ['Aprovado', 'Contraproposta', 'Aguardando o comitente', 'Recusado', 'Sem lance'];
+  const L = D.linhas.filter((l) => evOk(l.ev, l.cm) && (F.cn === '' || l.cn === F.cn));
+  const EV = D.eventos.filter((e) => evOk(e.ev, e.cm));
+  const conta = (lista, f) => lista.filter(f).length;
+  const soma = (lista, f) => lista.filter(f).reduce((s, l) => s + (l.vl || 0), 0);
+  const mediana = (arr) => {
+    const a = arr.filter((x) => x !== null && x !== undefined).sort((x, y) => x - y);
+    if (!a.length) return null;
+    const m = Math.floor(a.length / 2);
+    return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  };
+  const aprovado = (l) => l.ap === 'Aprovado' || l.ap === 'Aprovado na contraproposta' || l.ap === 'Aprovação automática';
+  const aberto = (l) => l.pg === 'Aguardando pagamento' || l.pg === 'Em confirmação';
+  const A = L.filter(aprovado);
+  const semBaixa = (l) => D.sem_baixa.indexOf(l.cm) >= 0;
+  const kpi = {
+    lance: L.length, eventos: Object.keys(EV.reduce((o, e) => { o[e.ev] = 1; return o; }, {})).length,
+    sem_lance: F.cn === '' ? EV.reduce((s, e) => s + e.sl, 0) : null,
+    aprovados: A.length, aguardando: conta(L, (l) => l.ap === 'Aguardando o comitente'),
+    recusados: conta(L, (l) => l.ap === 'Recusado pelo comitente'),
+    horas_aprovar: mediana(L.map((l) => l.ha)),
+    pagos: conta(A, (l) => l.pg === 'Pago'), valor_pago: soma(A, (l) => l.pg === 'Pago'),
+    abertos: conta(A, aberto), valor_aberto: soma(A, aberto),
+    abertos_sem_baixa: conta(A, (l) => aberto(l) && semBaixa(l)),
+    dias_pagar: mediana(A.map((l) => l.dp)),
+    canceladas: conta(A, (l) => l.pg === 'Cancelada'), valor_cancelado: soma(A, (l) => l.pg === 'Cancelada'),
+    canc_depois_pago: conta(A, (l) => l.cp === 1), valor_aprovado: soma(A, () => true)
+  };
+  const naoCanc = A.filter((l) => l.pg !== 'Cancelada');
+  const funil = [['Com lance', L.length], ['Aprovados', A.length], ['Não cancelados', naoCanc.length],
+    ['Pagos', naoCanc.filter((l) => l.pg === 'Pago').length]];
   const cm = {};
   L.forEach((l) => {
-    const o = cm[l.cm] = cm[l.cm] || { cm: l.cm, n: 0, vend: 0, valor: 0 };
-    o.n++; o[l.rp] = (o[l.rp] || 0) + 1;
-    if (venda(l)) { o.vend++; o.valor += l.vv || 0; }
+    const o = cm[l.cm] = cm[l.cm] || { cm: l.cm, n: 0, ap: {}, pg: {}, vendas: 0, ha: [], dp: [], da: [] };
+    o.n++; o.ap[l.ap] = (o.ap[l.ap] || 0) + 1;
+    if (l.ha !== null) o.ha.push(l.ha);
+    if (l.pg) {
+      o.vendas++; o.pg[l.pg] = (o.pg[l.pg] || 0) + 1;
+      if (l.dp !== null) o.dp.push(l.dp);
+      if (l.da !== null) o.da.push(l.da);
+    }
   });
-  const porCm = Object.keys(cm).map((k) => cm[k]).sort((a, b) => b.n - a.n || (a.cm < b.cm ? -1 : 1));
+  const porCm = Object.keys(cm).map((k) => {
+    const o = cm[k];
+    o.aprovados = (o.ap['Aprovado'] || 0) + (o.ap['Aprovado na contraproposta'] || 0) + (o.ap['Aprovação automática'] || 0);
+    o.med_ha = mediana(o.ha); o.med_dp = mediana(o.dp); o.med_da = mediana(o.da);
+    o.sem_baixa = D.sem_baixa.indexOf(k) >= 0;
+    delete o.ha; delete o.dp; delete o.da;
+    return o;
+  }).sort((a, b) => b.n - a.n || (a.cm < b.cm ? -1 : 1));
+  const ab = A.filter(aberto);
+  const faixas = FX.map((f) => {
+    const ls = ab.filter((l) => l.da !== null && l.da > f[1] && l.da <= f[2] || (f[1] === 0 && l.da !== null && l.da <= 0));
+    return { fx: f[0], n: ls.length, valor: ls.reduce((s, l) => s + (l.vl || 0), 0), sem_baixa: ls.filter(semBaixa).length };
+  });
+  const C = A.filter((l) => l.pg === 'Cancelada');
+  const motivos = MC.map((m) => {
+    const ls = C.filter((l) => l.mc === m);
+    const ex = {};
+    ls.forEach((l) => { if (l.mt) ex[l.mt] = (ex[l.mt] || 0) + 1; });
+    const exemplos = Object.keys(ex).sort((a, b) => ex[b] - ex[a]).slice(0, 4).map((t) => [t, ex[t]]);
+    return { mc: m, n: ls.length, valor: ls.reduce((s, l) => s + (l.vl || 0), 0), dias: mediana(ls.map((l) => l.dc)), exemplos: exemplos };
+  }).filter((m) => m.n > 0).sort((a, b) => b.n - a.n);
   const co = {};
-  L.filter(venda).forEach((l) => {
-    const o = co[l.cn] = co[l.cn] || { cn: l.cn, vend: 0, valor: 0, pagos: 0, abertos: 0 };
-    o.vend++; o.valor += l.vv || 0;
-    if (l.pg === 'Pago') o.pagos++; else o.abertos++;
+  A.forEach((l) => {
+    const o = co[l.cn] = co[l.cn] || { cn: l.cn, vendas: 0, valor: 0, pagos: 0, abertos: 0, canceladas: 0 };
+    o.vendas++; o.valor += l.vl || 0;
+    if (l.pg === 'Pago') o.pagos++; else if (l.pg === 'Cancelada') o.canceladas++; else o.abertos++;
   });
-  const porCons = Object.keys(co).map((k) => co[k]).sort((a, b) => (a.cn === '') - (b.cn === '') || b.vend - a.vend || b.valor - a.valor);
-  return { linhas: L, kpi: kpi, funil: funil, porCm: porCm, RS: RS, porCons: porCons };
+  const porCons = Object.keys(co).map((k) => co[k]).sort((a, b) => (a.cn === '') - (b.cn === '') || b.vendas - a.vendas || b.valor - a.valor);
+  return { linhas: L, kpi: kpi, funil: funil, porCm: porCm, faixas: faixas, motivos: motivos, porCons: porCons, AP: AP, PG: PG, MC: MC };
 }
 function APP(D) {
   const $ = (s) => document.querySelector(s);
@@ -1141,6 +567,7 @@ function APP(D) {
     return (neg ? '-' : '') + int + out + (c ? ',' + fixo[1] : '');
   };
   const pc = (x) => nf(100 * x, 1) + '%';
+  const pcDe = (a, b) => (b ? pc(a / b) : '—');
   const brl = (n) => (n === null || n === undefined ? '—' : 'R$ ' + nf(n));
   const brlc = (n) => (n === null || n === undefined ? '' : nf(n, 2));
   const dataBr = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '');
@@ -1148,35 +575,42 @@ function APP(D) {
   const cnpjFmt = (c) => (c && c.length === 14 ? c.slice(0, 2) + '.' + c.slice(2, 5) + '.' + c.slice(5, 8) + '/' + c.slice(8, 12) + '-' + c.slice(12) : c || '');
   const placaFmt = (p) => (p && p.length === 7 ? p.slice(0, 3) + '-' + p.slice(3) : p || '');
   const nomeCons = (c) => c || 'Sem consultor';
-  const RESP = { 'Aprovado': 'r-apr', 'Contraproposta': 'r-con', 'Aguardando o comitente': 'r-agu', 'Recusado': 'r-ret', 'Sem lance': 'r-sem' };
-  const TAG_PG = { 'Pago': 'ok', 'Aguardando pagamento': 'atencao', 'Em confirmação': 'atencao', 'Cancelada': 'ruim', 'Sem venda': 'nada' };
-  const TAG_CF = { 'Confere': 'ok', 'Pendente': 'atencao', 'Divergente': 'ruim', 'Não encontrado': 'ruim' };
-  const TAG_ARQ = { 'Resposta recebida': 'ok', 'Resposta parcial': 'atencao', 'Sem resposta': 'ruim' };
-  const F = { cm: '', ev: '', cn: '' };
-  const T = { rp: '', pg: '', cf: '' };
+  const tempoH = (h) => (h === null || h === undefined ? '—' : h < 0 ? 'antes do fim' : h < 48 ? nf(h, 0) + ' h' : nf(h / 24, 1) + ' dias');
+  const tempoD = (d) => (d === null || d === undefined ? '—' : d < 1 ? 'no mesmo dia' : nf(d, d < 10 ? 1 : 0) + (d < 2 ? ' dia' : ' dias'));
+  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const mesNome = (m) => MESES[Number(m.slice(5, 7)) - 1] + '/' + m.slice(2, 4);
+  const CL_AP = { 'Aprovado': 'a-apr', 'Aprovado na contraproposta': 'a-con', 'Aprovação automática': 'a-aut', 'Aguardando o comitente': 'a-agu',
+    'Contraproposta com o comprador': 'a-cco', 'Recusado pelo comitente': 'a-rec', 'Contra recusada pelo comprador': 'a-crc', 'Em andamento': 'a-and' };
+  const CL_PG = { 'Pago': 'p-pag', 'Em confirmação': 'p-con', 'Aguardando pagamento': 'p-agu', 'Cancelada': 'p-can' };
+  const F = { cm: '', mes: '', ev: '', cn: '' };
+  const T = { ap: '', pg: '', mc: '' };
   let R = null; let ordem = { k: 'd', dir: -1 }; let busca = ''; let mostra = 100;
-  const unicos = (f) => Object.keys(D.linhas.reduce((o, l) => { o[f(l)] = 1; return o; }, {}));
+  const EV = {};
+  D.eventos.forEach((e) => { EV[e.ev] = e; });
+  const unicos = (lista, f) => Object.keys(lista.reduce((o, l) => { o[f(l)] = 1; return o; }, {}));
   $('#f-cm').innerHTML = '<option value="">Todos os comitentes</option>' +
-    unicos((l) => l.cm).sort().map((c) => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+    unicos(D.eventos, (e) => e.cm).sort().map((c) => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+  $('#f-mes').innerHTML = '<option value="">Últimos ' + D.janela_dias + ' dias</option>' +
+    unicos(D.eventos, (e) => e.d.slice(0, 7)).sort().reverse().map((m) => '<option value="' + m + '">' + mesNome(m) + '</option>').join('');
   function opcoesEvento() {
-    const ls = D.linhas.filter((l) => !F.cm || l.cm === F.cm);
-    const ev = Object.keys(ls.reduce((o, l) => { o[l.d + '|' + l.ev] = 1; return o; }, {})).sort().reverse();
-    if (F.ev && ev.indexOf(F.ev) < 0) F.ev = '';
-    $('#f-ev').innerHTML = '<option value="">Todos os eventos</option>' + ev.map((k) => {
-      const p = k.split('|');
-      return '<option value="' + esc(k) + '"' + (k === F.ev ? ' selected' : '') + '>' + dataBr(p[0]).slice(0, 5) + ' · ' + esc(p[1]) + '</option>';
-    }).join('');
+    const es = D.eventos.filter((e) => (!F.cm || e.cm === F.cm) && (!F.mes || e.d.slice(0, 7) === F.mes));
+    const vis = {};
+    const ls = es.filter((e) => { if (vis[e.ev]) return false; vis[e.ev] = 1; return true; })
+      .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : b.ev - a.ev));
+    if (F.ev && !vis[F.ev]) F.ev = '';
+    $('#f-ev').innerHTML = '<option value="">Todos os eventos</option>' + ls.map((e) =>
+      '<option value="' + e.ev + '"' + (String(e.ev) === F.ev ? ' selected' : '') + '>' + dataBr(e.d).slice(0, 5) + ' · ' + esc(e.en) + '</option>').join('');
   }
   opcoesEvento();
   $('#f-cn').innerHTML = '<option value="">Todos os consultores</option>' +
-    unicos((l) => l.cn).sort((a, b) => (a === '') - (b === '') || (a < b ? -1 : 1))
+    unicos(D.linhas.filter((l) => l.rz || l.cj), (l) => l.cn).sort((a, b) => (a === '') - (b === '') || (a < b ? -1 : 1))
       .map((c) => '<option value="' + esc(c) + '">' + esc(nomeCons(c)) + '</option>').join('');
   $('#f-cn').value = '';
-  F.cn = '';
   $('#f-cm').addEventListener('change', (e) => { F.cm = e.target.value; opcoesEvento(); mostra = 100; render(); });
+  $('#f-mes').addEventListener('change', (e) => { F.mes = e.target.value; opcoesEvento(); mostra = 100; render(); });
   $('#f-ev').addEventListener('change', (e) => { F.ev = e.target.value; mostra = 100; render(); });
   $('#f-cn').addEventListener('change', (e) => { F.cn = e.target.value; mostra = 100; render(); });
-  [['#t-rp', 'rp'], ['#t-pg', 'pg'], ['#t-cf', 'cf']].forEach((p) => {
+  [['#t-ap', 'ap'], ['#t-pg', 'pg'], ['#t-mc', 'mc']].forEach((p) => {
     $(p[0]).addEventListener('change', (ev) => { T[p[1]] = ev.target.value; mostra = 100; tabela(); });
   });
   const dica = $('#dica-g');
@@ -1197,11 +631,11 @@ function APP(D) {
   }));
   window.addEventListener('scroll', () => { dica.hidden = true; }, { passive: true });
   function funil(alvo, etapas) {
-    const W = 640; const COL_ROT = 120; const COL_PC = 60; const FW = W - COL_ROT - COL_PC - 16;
+    const W = 640; const COL_ROT = 130; const COL_PC = 60; const FW = W - COL_ROT - COL_PC - 16;
     const ALT_F = 34; const VAO = 18; const v0 = etapas[0][1] || 0; const MIN_F = 3 * 7.4 + 16;
     const larg = etapas.map((f) => MIN_F + (FW - MIN_F) * (v0 ? f[1] / v0 : 0));
     const H = etapas.length * ALT_F + (etapas.length - 1) * VAO; const c = COL_ROT + 8 + FW / 2;
-    let s = '<svg class="graf funil-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Funil do resultado ao pagamento">';
+    let s = '<svg class="graf funil-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Funil do lance ao pagamento">';
     etapas.forEach((f, i) => {
       const y = i * (ALT_F + VAO); const meio = y + ALT_F / 2 + 4.5;
       const wt = larg[i]; const wb = i < etapas.length - 1 ? larg[i + 1] : Math.max(MIN_F, larg[i] * 0.94);
@@ -1211,7 +645,7 @@ function APP(D) {
       const cabe = Math.min(wt, wb) >= tn.length * 7.4 + 14;
       s += '<text class="f-rot" x="0" y="' + meio + '">' + esc(f[0]) + '</text>' +
         '<polygon class="f-forma" points="' + pts + '" tabindex="0" data-dica="' +
-        esc('<b>' + esc(f[0]) + '</b><br>' + tn + ' veículos · ' + pcTot + ' do resultado' +
+        esc('<b>' + esc(f[0]) + '</b><br>' + tn + ' veículos · ' + pcTot + ' dos com lance' +
           (i ? '<br>' + (ant ? pc(f[1] / ant) : '—') + ' da etapa anterior' : '')) + '"/>' +
         (cabe ? '<text class="f-txt" x="' + c + '" y="' + meio + '" text-anchor="middle">' + tn + '</text>'
           : '<text class="f-txt" x="' + (c + Math.max(wt, wb) / 2 + 6).toFixed(1) + '" y="' + meio + '">' + tn + '</text>') +
@@ -1223,50 +657,37 @@ function APP(D) {
     });
     alvo.innerHTML = s + '</svg>';
   }
-  function porCm(alvo, lista, RS) {
-    const max = Math.max(1, ...lista.map((x) => x.n));
-    alvo.innerHTML = lista.map((x) => {
-      const seg = RS.map((k) => (x[k] ? '<i class="' + RESP[k] + '" style="width:' + (100 * x[k] / max).toFixed(2) + '%"></i>' : '')).join('');
-      const d = '<b>' + esc(x.cm) + '</b><br>' + nf(x.n) + ' veículos no resultado<br>' +
-        RS.filter((k) => x[k]).map((k) => '<span class="amostra ' + RESP[k] + '"></span>' + k + ': ' + nf(x[k])).join('<br>') +
-        '<br>Vendidos: ' + nf(x.vend) + ' · ' + brl(x.valor);
-      return '<li tabindex="0" data-dica="' + esc(d) + '"><span class="nome">' + esc(x.cm) + '</span>' +
-        '<span class="pilha">' + seg + '</span><span class="val num">' + nf(x.n) + '</span></li>';
+  function pilhas(alvo, lista, cats, cls, chave, total, dicaExtra, valorTxt) {
+    const ls = lista.filter((x) => x[total] > 0);
+    alvo.innerHTML = ls.map((x) => {
+      const seg = cats.map((k) => (x[chave][k] ? '<i class="' + cls[k] + '" style="width:' + (100 * x[chave][k] / x[total]).toFixed(2) + '%"></i>' : '')).join('');
+      const d = '<b>' + esc(x.cm) + '</b><br>' + cats.filter((k) => x[chave][k]).map((k) => '<span class="amostra ' + cls[k] + '"></span>' + k + ': ' +
+        nf(x[chave][k]) + ' (' + pc(x[chave][k] / x[total]) + ')').join('<br>') + dicaExtra(x);
+      return '<li tabindex="0" data-dica="' + esc(d) + '"><span class="nome">' + esc(x.cm) + (x.sem_baixa && chave === 'pg' ? ' <span class="tag atencao mini">sem baixa</span>' : '') +
+        '<span class="sub dim">' + nf(x[total]) + (chave === 'pg' ? (x[total] === 1 ? ' venda' : ' vendas') : ' com lance') + '</span>' +
+        '</span><span class="pilha">' + seg + '</span><span class="val num">' + valorTxt(x) + '</span></li>';
     }).join('') || '<li class="dim">Nenhum veículo neste recorte.</li>';
   }
-  function respostas(alvo) {
-    const ls = D.arquivos.filter((a) => !F.cm || a.comitente === F.cm);
-    alvo.innerHTML = ls.map((a) => {
-      const n = R.porCm.find((x) => x.cm === a.comitente);
-      return '<tr><td><span class="forte">' + esc(a.comitente) + '</span><span class="sub dim">' + (n ? nf(n.n) + ' veículos' : '—') + '</span></td>' +
-        '<td><span>' + esc(a.arquivo) + '</span><span class="sub dim">' + esc(a.de) + (a.recebido_em ? ' · ' + dataHoraBr(a.recebido_em) : '') + '</span></td>' +
-        '<td><span>' + esc(a.coluna) + '</span><span class="sub dim">chave ' + esc(a.chave) + '</span></td>' +
-        '<td><span class="tag ' + (TAG_ARQ[a.situacao] || '') + '">' + esc(a.situacao) + '</span></td></tr>';
-    }).join('');
-  }
-  function porCons(alvo, lista) {
-    const max = Math.max(1, ...lista.map((x) => x.vend));
-    alvo.innerHTML = lista.map((x, i) => '<li tabindex="0" data-dica="' + esc('<b>' + esc(nomeCons(x.cn)) + '</b><br>' + nf(x.vend) +
-      ' vendidos · ' + brl(x.valor) + '<br>Pagos: ' + nf(x.pagos) + ' · Em aberto: ' + nf(x.abertos)) + '">' +
-      '<span class="pos num">' + (i + 1) + '</span><span><span class="nome">' + esc(nomeCons(x.cn)) + '</span>' +
-      '<span class="barra"><i class="pg-ok" style="width:' + (100 * x.pagos / max).toFixed(1) + '%"></i><i class="pg-ab" style="width:' +
-      (100 * x.abertos / max).toFixed(1) + '%"></i></span></span><span class="val num">' + nf(x.vend) +
-      '<span class="sub dim">' + brl(x.valor) + '</span></span></li>').join('') || '<li class="dim">Nenhuma venda neste recorte.</li>';
+  function barras(alvo, itens, vazio) {
+    const max = Math.max(1, ...itens.map((x) => x.n));
+    alvo.innerHTML = itens.map((x, i) => '<li tabindex="0" data-dica="' + esc(x.dica) + '">' +
+      '<span class="pos num">' + (x.pos === false ? '' : i + 1) + '</span><span><span class="nome">' + esc(x.nome) + '</span>' +
+      '<span class="barra">' + (x.segs || [['', x.n]]).map((s) => '<i class="' + s[0] + '" style="width:' + (100 * s[1] / max).toFixed(1) + '%"></i>').join('') +
+      '</span></span><span class="val num">' + nf(x.n) + '<span class="sub dim">' + esc(x.sub) + '</span></span></li>').join('') ||
+      '<li class="dim">' + vazio + '</li>';
   }
   const COLS = [
-    { k: 'd', t: 'Evento', v: (x) => x.d + ' ' + x.cm + ' ' + x.ev },
+    { k: 'd', t: 'Evento', v: (x) => EV[x.ev].d + ' ' + x.cm + ' ' + x.ev },
     { k: 'pl', t: 'Veículo', v: (x) => x.pl },
     { k: 'rz', t: 'Comprador', v: (x) => (x.rz || '').toLowerCase() },
-    { k: 'la', t: 'Oferta', n: true, v: (x) => x.la || 0 },
-    { k: 'rp', t: 'Resposta do comitente', v: (x) => x.rp },
-    { k: 'stn', t: 'Status no sistema', v: (x) => x.stn },
-    { k: 'vv', t: 'Valor da venda', n: true, v: (x) => x.vv || 0 },
-    { k: 'pg', t: 'Pagamento', v: (x) => x.pg },
-    { k: 'cn', t: 'Consultor', v: (x) => (x.cn || '~') },
-    { k: 'cf', t: 'Conferência', v: (x) => x.cf }
+    { k: 'vl', t: 'Oferta vencedora', n: true, v: (x) => x.vl || 0 },
+    { k: 'ap', t: 'Aprovação', v: (x) => x.ap },
+    { k: 'pg', t: 'Pagamento', v: (x) => x.pg || '~' },
+    { k: 'mc', t: 'Cancelamento', v: (x) => x.mc || '~' },
+    { k: 'cn', t: 'Consultor', v: (x) => (x.cn || '~') }
   ];
-  const casa = (x) => (!T.rp || x.rp === T.rp) && (!T.pg || x.pg === T.pg) && (!T.cf || x.cf === T.cf) &&
-    (!busca || [x.pl, x.ch, x.ve, x.rz, x.cj, x.ev, x.cm, x.id, x.ct, nomeCons(x.cn)].join(' ').toLowerCase().indexOf(busca) >= 0);
+  const casa = (x) => (!T.ap || x.ap === T.ap) && (!T.pg || (T.pg === 'Sem venda' ? !x.pg : x.pg === T.pg)) && (!T.mc || x.mc === T.mc) &&
+    (!busca || [x.pl, x.ve, x.rz, x.cj, EV[x.ev].en, x.cm, x.id, x.an, x.mt, nomeCons(x.cn)].join(' ').toLowerCase().indexOf(busca) >= 0);
   function filtradas() {
     const c = COLS.find((x) => x.k === ordem.k);
     return R.linhas.filter(casa).slice().sort((a, b) => {
@@ -1274,31 +695,35 @@ function APP(D) {
       return (va < vb ? -1 : va > vb ? 1 : a.id - b.id) * ordem.dir;
     });
   }
-  function resposta(x) {
-    let s = '<span class="tag ' + (RESP[x.rp] || '') + '">' + esc(x.rp) + '</span><span class="sub dim">' + esc(x.ro) + '</span>';
-    if (x.vc !== null && x.vc !== undefined) s += '<span class="sub dim">Contra ' + brl(x.vc) + '</span>';
-    return s;
+  const ST = { 1: 'Ativo', 2: 'Aguardando pagamento', 3: 'Aguardando confirmação de pagamento', 7: 'Vendido', 8: 'Suspenso',
+    9: 'Em análise do comprador', 13: 'Em análise do vendedor', 14: 'Vendedor rejeitou', 15: 'Comprador rejeitou', 18: 'Venda cancelada' };
+  function pagamentoCel(x) {
+    if (!x.pg) return '<span class="dim">—</span>';
+    let sub = '';
+    if (x.pg === 'Pago') sub = x.dp !== null ? 'em ' + tempoD(x.dp) : 'sem data de pagamento';
+    else if (x.pg === 'Cancelada') sub = x.cp ? 'depois de paga' : x.dc !== null ? 'em ' + tempoD(x.dc) : '';
+    else sub = x.da !== null ? 'há ' + tempoD(x.da) : '';
+    return '<span class="tag ' + CL_PG[x.pg] + '">' + esc(x.pg) + '</span><span class="sub dim">' + esc(sub) + '</span>';
   }
   function tabela() {
     const ls = filtradas();
-    $('#n-tab').textContent = nf(ls.length) + (ls.length === 1 ? ' veículo' : ' veículos');
+    $('#n-tab').textContent = nf(ls.length) + (ls.length === 1 ? ' negociação' : ' negociações');
     $('#t-cab').innerHTML = '<tr>' + COLS.map((c) => '<th' + (c.n ? ' class="n"' : '') + '><button class="ord' + (ordem.k === c.k ? ' at' : '') +
       '" type="button" data-k="' + c.k + '">' + esc(c.t) + '<span class="seta-ord">' + (ordem.k === c.k ? (ordem.dir > 0 ? '▲' : '▼') : '') +
       '</span></button></th>').join('') + '</tr>';
     $('#t-corpo').innerHTML = ls.slice(0, mostra).map((x) => {
-      const nt = x.nt.length ? ' data-dica="' + esc(x.nt.map(esc).join('<br>')) + '" tabindex="0"' : '';
-      return '<tr><td><span class="forte sem-quebra">' + esc(x.cm) + '</span><span class="sub dim">' + dataBr(x.d).slice(0, 5) + ' · ' + esc(x.ev) + '</span></td>' +
+      const e = EV[x.ev];
+      return '<tr><td><span class="forte sem-quebra">' + esc(x.cm) + '</span><span class="sub dim">' + dataBr(e.d).slice(0, 5) + ' · ' + esc(e.en) + '</span></td>' +
         '<td class="sem-quebra"><span class="forte">' + esc(placaFmt(x.pl)) + '</span><span class="sub dim">' + esc(x.ve) + '</span>' +
-        '<span class="sub dim">' + esc(x.an || '') + ' · anúncio ' + x.id + (x.ct ? ' · contrato ' + esc(x.ct) : '') + '</span></td>' +
+        '<span class="sub dim">anúncio ' + x.an + '</span></td>' +
         '<td><span>' + esc(x.rz || '—') + '</span><span class="sub dim">' + esc(cnpjFmt(x.cj)) + '</span></td>' +
-        '<td class="n">' + brl(x.la) + '</td>' +
-        '<td>' + resposta(x) + '</td>' +
-        '<td>' + esc(x.stn || '—') + '<span class="sub dim">' + esc(x.ds) + '</span></td>' +
-        '<td class="n">' + brl(x.vv) + '</td>' +
-        '<td><span class="tag ' + (TAG_PG[x.pg] || '') + '">' + esc(x.pg) + '</span></td>' +
-        '<td class="sem-quebra">' + (x.rz || x.cj ? esc(nomeCons(x.cn)) : '<span class="dim">—</span>') + '</td>' +
-        '<td><span class="tag ' + (TAG_CF[x.cf] || '') + '"' + nt + '>' + esc(x.cf) + (x.nt.length ? ' ⓘ' : '') + '</span></td></tr>';
-    }).join('') || '<tr><td colspan="' + COLS.length + '" class="dim">Nenhum veículo neste recorte.</td></tr>';
+        '<td class="n">' + brl(x.vl) + '</td>' +
+        '<td><span class="tag ' + CL_AP[x.ap] + '">' + esc(x.ap) + '</span><span class="sub dim">' +
+        esc(x.ha !== null ? 'em ' + tempoH(x.ha) : (ST[x.st] || '')) + '</span></td>' +
+        '<td>' + pagamentoCel(x) + '</td>' +
+        '<td>' + (x.mc ? '<span>' + esc(x.mc) + '</span><span class="sub dim">' + esc(x.mt) + '</span>' : '<span class="dim">—</span>') + '</td>' +
+        '<td class="sem-quebra">' + (x.rz || x.cj ? esc(nomeCons(x.cn)) : '<span class="dim">—</span>') + '</td></tr>';
+    }).join('') || '<tr><td colspan="' + COLS.length + '" class="dim">Nenhuma negociação neste recorte.</td></tr>';
     const resta = ls.length - mostra;
     $('#mais').hidden = resta <= 0;
     $('#mais').textContent = 'Mostrar mais ' + nf(Math.min(100, resta)) + ' de ' + nf(resta);
@@ -1313,17 +738,18 @@ function APP(D) {
   $('#busca').addEventListener('input', (ev) => { busca = ev.target.value.trim().toLowerCase(); mostra = 100; tabela(); });
   $('#mais').addEventListener('click', () => { mostra += 100; tabela(); });
   $('#exporta').addEventListener('click', () => {
-    const cab = ['Comitente', 'Data do evento', 'Evento', 'Anúncio', 'Placa', 'Chassi', 'Veículo', 'Ano/modelo', 'FIPE', 'Comprador', 'CNPJ',
-      'Resposta do comitente', 'Resposta no arquivo', 'Valor da contra', 'Contrato', 'Status no sistema', 'Oferta no sistema', 'Valor da venda',
-      'Status de pagamento', 'Consultor', 'Desfecho', 'Conferência', 'Observações'];
+    const cab = ['Comitente', 'Data do evento', 'Evento', 'Negociação', 'Anúncio', 'Placa', 'Veículo', 'Comprador', 'CNPJ', 'Consultor',
+      'Oferta vencedora', 'Status no sistema', 'Aprovação', 'Horas até aprovar', 'Pagamento', 'Dias até pagar', 'Dias em aberto',
+      'Dias até cancelar', 'Cancelada depois de paga', 'Motivo do cancelamento', 'Motivo registrado'];
     const q = (v) => {
       const s = String(v === null || v === undefined ? '' : v);
       return s.indexOf(';') >= 0 || s.indexOf('"') >= 0 || s.indexOf(String.fromCharCode(10)) >= 0 ? '"' + s.split('"').join('""') + '"' : s;
     };
+    const dec = (n) => (n === null || n === undefined ? '' : nf(n, 1));
     const ls = filtradas();
-    const out = [cab.map(q).join(';')].concat(ls.map((x) => [x.cm, dataBr(x.d), x.ev, x.id, placaFmt(x.pl), x.ch, x.ve, x.an, brlc(x.fp),
-      x.rz, cnpjFmt(x.cj), x.rp, x.ro, brlc(x.vc), x.ct, x.stn, brlc(x.la), brlc(x.vv), x.pg, nomeCons(x.cn), x.ds, x.cf, x.nt.join(' ')]
-      .map(q).join(';')));
+    const out = [cab.map(q).join(';')].concat(ls.map((x) => [x.cm, dataHoraBr(EV[x.ev].d), EV[x.ev].en, x.id, x.an, placaFmt(x.pl), x.ve,
+      x.rz, cnpjFmt(x.cj), x.rz || x.cj ? nomeCons(x.cn) : '', brlc(x.vl), ST[x.st] || x.st, x.ap, dec(x.ha), x.pg, dec(x.dp), dec(x.da),
+      dec(x.dc), x.pg === 'Cancelada' ? (x.cp ? 'Sim' : 'Não') : '', x.mc, x.mt].map(q).join(';')));
     const url = URL.createObjectURL(new Blob([String.fromCharCode(0xFEFF) + out.join(String.fromCharCode(13, 10))], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url; a.download = 'resultados-comitentes-' + D.agora.slice(0, 10) + '.csv';
@@ -1336,26 +762,40 @@ function APP(D) {
   function render() {
     R = calcula(D, F);
     const k = R.kpi;
-    $('#k-resp').textContent = nf(k.n);
-    kpiPe($('#p-resp'), [['Comitentes', nf(k.comitentes)], ['Com lance', nf(k.lance)]]);
-    $('#k-aprov').textContent = k.lance ? pc(k.aprovado / k.lance) : '—';
-    kpiPe($('#p-aprov'), [['Aprovados', nf(k.aprovado)], ['Aguardando', nf(k.aguardando)]]);
-    $('#k-vend').textContent = nf(k.vendidos);
-    kpiPe($('#p-vend'), [['Valor vendido', brl(k.valor)], ['Na contraproposta', nf(k.na_contra)]]);
+    $('#k-lance').textContent = nf(k.lance);
+    kpiPe($('#p-lance'), [['Eventos', nf(k.eventos)], ['Sem lance', k.sem_lance === null ? '—' : nf(k.sem_lance)]]);
+    $('#k-aprov').textContent = pcDe(k.aprovados, k.lance);
+    kpiPe($('#p-aprov'), [['Aguardando o comitente', nf(k.aguardando)], ['Tempo mediano', tempoH(k.horas_aprovar)]]);
     $('#k-pago').textContent = nf(k.pagos);
-    kpiPe($('#p-pago'), [['Aguardando', nf(k.abertos)], ['Em aberto', brl(k.valor_aberto)]]);
-    $('#n-funil').textContent = nf(k.n) + ' veículos';
+    kpiPe($('#p-pago'), [['Em aberto', nf(k.abertos)], ['Valor em aberto', brl(k.valor_aberto)]]);
+    $('#k-canc').textContent = pcDe(k.canceladas, k.aprovados);
+    kpiPe($('#p-canc'), [['Canceladas', nf(k.canceladas)], ['Valor cancelado', brl(k.valor_cancelado)]]);
+    $('#n-funil').textContent = nf(k.lance) + ' com lance';
     funil($('#funil'), R.funil);
-    $('#n-cm').textContent = nf(R.porCm.length) + (R.porCm.length === 1 ? ' comitente' : ' comitentes');
-    porCm($('#l-cm'), R.porCm, R.RS);
-    const sem = D.arquivos.filter((a) => (!F.cm || a.comitente === F.cm) && a.situacao !== 'Resposta recebida').length;
-    $('#n-arq').textContent = sem ? nf(sem) + ' sem resposta final' : 'todas recebidas';
-    $('#n-arq').className = 'tag ' + (sem ? 'atencao' : 'ok');
-    respostas($('#l-arq'));
-    $('#n-cons').textContent = nf(k.vendidos) + ' vendidos';
-    porCons($('#l-cons'), R.porCons);
-    $('#n-conf').textContent = k.divergentes + k.pendentes ? nf(k.divergentes) + ' divergentes · ' + nf(k.pendentes) + ' pendentes' : 'tudo confere';
-    $('#n-conf').className = 'tag ' + (k.divergentes ? 'ruim' : k.pendentes ? 'atencao' : 'ok');
+    $('#n-ap').textContent = nf(k.aprovados) + ' aprovados';
+    pilhas($('#l-ap'), R.porCm, R.AP, CL_AP, 'ap', 'n', (x) => '<br>Aprovados: ' + nf(x.aprovados) + ' de ' + nf(x.n) + ' com lance (' + pc(x.aprovados / x.n) + ')' +
+      '<br>Tempo mediano de aprovação: ' + tempoH(x.med_ha), (x) => pc(x.aprovados / x.n));
+    const vend = R.porCm.filter((x) => x.vendas > 0);
+    $('#n-pg').textContent = nf(k.aprovados) + ' aprovados';
+    pilhas($('#l-pg'), vend, R.PG, CL_PG, 'pg', 'vendas', (x) => '<br>Mediana até pagar: ' + tempoD(x.med_dp) +
+      (x.med_da !== null ? '<br>Mediana em aberto: ' + tempoD(x.med_da) : '') +
+      (x.sem_baixa ? '<br><b>Sem baixa de pagamento no sistema</b>: as vendas ficam em aberto mesmo pagas.' : ''),
+      (x) => pc((x.pg['Pago'] || 0) / x.vendas));
+    $('#n-ab').textContent = nf(k.abertos) + ' em aberto';
+    barras($('#l-ab'), R.faixas.map((f) => ({ nome: f.fx, n: f.n, pos: false, sub: brl(f.valor),
+      segs: [['p-agu', f.n - f.sem_baixa], ['p-sb', f.sem_baixa]],
+      dica: '<b>' + f.fx + ' desde a aprovação</b><br>' + nf(f.n) + ' vendas · ' + brl(f.valor) +
+        (f.sem_baixa ? '<br>' + nf(f.sem_baixa) + ' de comitente sem baixa de pagamento no sistema' : '') })), 'Nenhuma venda em aberto.');
+    $('#n-mc').textContent = nf(k.canceladas) + ' canceladas';
+    barras($('#l-mc'), R.motivos.map((m) => ({ nome: m.mc, n: m.n, sub: brl(m.valor), segs: [['p-can', m.n]],
+      dica: '<b>' + esc(m.mc) + '</b><br>' + nf(m.n) + ' vendas · ' + brl(m.valor) + ' · ' + pcDe(m.n, k.canceladas) + ' das canceladas' +
+        '<br>Mediana até cancelar: ' + tempoD(m.dias) +
+        (m.exemplos.length ? '<br>' + m.exemplos.map((e) => '“' + esc(e[0]) + '” ' + nf(e[1])).join('<br>') : '') })), 'Nenhuma venda cancelada.');
+    $('#n-cons').textContent = nf(k.aprovados) + ' vendas';
+    barras($('#l-cons'), R.porCons.map((x) => ({ nome: nomeCons(x.cn), n: x.vendas, sub: brl(x.valor),
+      segs: [['p-pag', x.pagos], ['p-agu', x.abertos], ['p-can', x.canceladas]],
+      dica: '<b>' + esc(nomeCons(x.cn)) + '</b><br>' + nf(x.vendas) + ' vendas · ' + brl(x.valor) + '<br>Pagas: ' + nf(x.pagos) +
+        ' · Em aberto: ' + nf(x.abertos) + ' · Canceladas: ' + nf(x.canceladas) })), 'Nenhuma venda neste recorte.');
     tabela();
   }
   const ICO = {
@@ -1370,8 +810,9 @@ function APP(D) {
   }
   tema(document.documentElement.dataset.tema || 'escuro');
   $('#b-tema').addEventListener('click', () => tema(document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro'));
-  const datas = D.linhas.map((l) => l.d).filter(Boolean).sort();
-  $('#sub').textContent = nf(D.arquivos.length) + ' comitentes · eventos de ' + dataBr(datas[0]).slice(0, 5) + ' a ' + dataBr(datas[datas.length - 1]);
+  const datas = D.eventos.map((e) => e.d).sort();
+  $('#sub').textContent = nf(unicos(D.eventos, (e) => e.cm).length) + ' comitentes · eventos encerrados de ' +
+    dataBr(datas[0]).slice(0, 5) + ' a ' + dataBr(datas[datas.length - 1]);
   $('#gloss-lista').innerHTML = D.glossario.map((g) => '<dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + '</dd>').join('');
   $('#gloss-n').textContent = D.glossario.length + ' termos';
   $('#gerado').textContent = dataHoraBr(D.agora);
@@ -1380,32 +821,38 @@ function APP(D) {
   render();
 }
 DADOS.glossario = [
-  ['Resultado', 'O arquivo que cada comitente devolve depois do evento, com a decisão sobre cada veículo. Uma linha por anúncio.'],
-  ['Resposta do comitente', 'A decisão lida do arquivo, num nome só para todos: Aprovado (aceita a oferta), Contraproposta (pede outro ' +
-    'valor; só a LM manda), Recusado, Aguardando o comitente (ainda sem decisão) e Sem lance (o veículo não recebeu oferta).'],
-  ['Resposta no arquivo', 'O texto como veio no arquivo: APROVAÇÃO LM na LM, STATUS no C6 e Condicional na VWFS. Comitente que ainda não ' +
-    'respondeu (hoje BB e Mercado Pago) aparece pelo arquivo que a Cars2You mandou, como Aguardando o comitente.'],
-  ['Com lance', 'Veículos com ao menos uma oferta, isto é, tudo menos Sem lance. A aprovação é calculada sobre eles.'],
-  ['Aceitos', 'Respostas Aprovado ou Contraproposta. O funil segue com os que viraram venda e, desses, os pagos.'],
-  ['Status no sistema', 'O status da negociação do anúncio no banco da Cars2You.'],
-  ['Status de pagamento', 'Pago: negociação vendida, ou transação com pagamento confirmado. Em confirmação: aguardando ' +
-    'confirmação de pagamento. Aguardando pagamento: venda fechada, boleto em aberto. Cancelada: venda ou transação cancelada. Sem venda: o resto.'],
-  ['Oferta', 'A oferta atual da negociação no sistema (na LM, o valor do lance do arquivo).'],
-  ['Valor da venda', 'A oferta vencedora no sistema, só para os vendidos. Na contraproposta, o valor acordado.'],
-  ['Conferência', 'Confere: o sistema está como o comitente respondeu. Pendente: a negociação ainda espera o comitente ou o comprador. ' +
-    'Divergente: o sistema contradiz a resposta. O ⓘ mostra o motivo.'],
-  ['VWFS Pesados', 'Um lote pode ter duas linhas no arquivo do banco: o caminhão e o implemento do mesmo contrato. A resposta vale para o lote.'],
+  ['Recorte', 'As negociações dos eventos encerrados nos últimos ' + DADOS.janela_dias + ' dias, de todos os comitentes (a loja que anuncia), ' +
+    'sem lojas e eventos de teste. Tudo vem do banco da plataforma Cars2You.'],
+  ['Com lance', 'Negociação que recebeu oferta: vendida, cancelada depois de vendida, em análise do comitente ou do comprador, ' +
+    'recusada pelo comitente ou pelo comprador. Sem lance é a que terminou sem oferta; só aparece contada.'],
+  ['Aprovado', 'O comitente aprovou a oferta vencedora no sistema (há hora de aprovação).'],
+  ['Aprovado na contraproposta', 'A venda saiu depois de contraproposta: o comitente pediu outro valor e o comprador aceitou, ou o ' +
+    'comprador contrapropôs e o comitente aceitou.'],
+  ['Aprovação automática', 'A venda fechou sem análise do comitente, porque a oferta atingiu o valor mínimo de venda (VMV). É como o Itaú vende.'],
+  ['Aguardando o comitente', 'A negociação está em análise do vendedor: o comitente ainda não respondeu.'],
+  ['Contraproposta com o comprador', 'O comitente fez contraproposta e o comprador ainda não respondeu.'],
+  ['Recusado pelo comitente', 'O comitente rejeitou a oferta (ou a contraproposta do comprador).'],
+  ['Contra recusada pelo comprador', 'O comitente fez contraproposta e o comprador recusou ou deixou passar.'],
+  ['Aprovação', 'Aprovados (as três formas) sobre os com lance.'],
+  ['Tempo de aprovação', 'Do fim do evento até a hora em que o comitente aprovou, em horas (mediana). Recusa não tem hora no sistema.'],
+  ['Pagamento', 'Das vendas aprovadas. Pago: pagamento confirmado. Em confirmação: o comprador mandou o comprovante. Aguardando ' +
+    'pagamento: venda fechada, sem pagamento. Cancelada: a venda caiu depois de fechada.'],
+  ['Sem baixa', 'Comitente que não confirma pagamento no sistema: 20 vendas ou mais encerradas há mais de 15 dias e nenhuma paga. As ' +
+    'vendas dele ficam em aberto mesmo depois de pagas, e o tempo em aberto não é atraso.'],
+  ['Em aberto', 'Vendas aguardando pagamento ou em confirmação, contadas desde a aprovação.'],
+  ['Cancelamento', 'Canceladas sobre as vendas aprovadas. Depois de paga: a venda tinha pagamento confirmado e caiu.'],
+  ['Motivo do cancelamento', 'O motivo que a operação registra ao cancelar, agrupado por palavra: Falta de pagamento, Desistência do ' +
+    'comprador, Pedido do comitente, Pedido do comercial, Veículo ou documentação, Outro. O texto original fica na tabela e no CSV.'],
   ['Consultor', 'Responsável pela loja compradora na carteira comercial (pelo CNPJ; sem CNPJ, pela razão social).'],
   ['Exportar CSV', 'Baixa as linhas da tabela no recorte atual. Só funciona com o HTML salvo no computador e aberto no navegador.']
 ];
 const ICONE = {
-  caixa: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
   ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
   martelo: '<path d="M14 4l6 6"/><path d="M11 7l6 6"/><path d="M12.5 5.5l-6 6 3 3 6-6"/><path d="M8 13l-5 5 2 2 5-5"/>',
   moeda: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5"/><path d="M12 6v2M12 16v2"/>',
+  x: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
   funil: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>',
-  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  troca: '<path d="M7 7h11l-3-3"/><path d="M17 17H6l3 3"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   gente: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7"/><path d="M18 14a6 6 0 013.5 6"/>',
   tabela: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
   gloss: '<path d="M4 19V5a2 2 0 012-2h13v18H6a2 2 0 01-2-2z"/><path d="M4 19a2 2 0 012-2h13"/>',
@@ -1418,24 +865,25 @@ const kpiCartao = (ic, rot, id) => '<article class="cartao"><div class="cartao-t
   '</span></div><p class="kpi-val num" id="k-' + id + '">—</p><dl class="kpi-pe" id="p-' + id + '"></dl></article>';
 const CSS_PAINEL = [
   '[hidden]{display:none!important}',
-  '.topo-acoes select.ctrl{width:168px;text-overflow:ellipsis}@media (min-width:1101px){.topo-acoes{flex-wrap:nowrap}}',
+  '.topo-acoes select.ctrl{width:160px;text-overflow:ellipsis}@media (min-width:1101px){.topo-acoes{flex-wrap:nowrap}}',
   '.marca svg.logo{fill:#3A4552}[data-tema="escuro"] .marca svg.logo{fill:#FFFFFF}',
-  ':root{--r-apr:#0E7C5A;--r-con:#A05F00;--r-ret:#C2452D;--pg-ab:#2F63C9}',
-  '[data-tema="escuro"]{--r-apr:#2EA878;--r-con:#BE9028;--r-ret:#E0705A;--pg-ab:#487DEA}',
-  '.r-apr{background:var(--r-apr)}.r-con{background:var(--r-con)}.r-ret{background:var(--r-ret)}',
-  '.pg-ok{background:var(--r-apr)}.pg-ab{background:var(--pg-ab)}',
-  '.tag.r-apr,.tag.r-con,.tag.r-ret{color:var(--texto)}',
-  '.tag.r-apr{background:color-mix(in srgb,var(--r-apr) 22%,transparent)}',
-  '.tag.r-con{background:color-mix(in srgb,var(--r-con) 22%,transparent)}',
-  '.tag.r-ret{background:color-mix(in srgb,var(--r-ret) 22%,transparent)}',
-  '#dica-g{position:fixed;z-index:40;width:max-content;max-width:min(340px,92vw);background:var(--superficie);',
+  ':root{--a-apr:#0E7C5A;--a-con:#A05F00;--a-aut:#5FA88A;--a-agu:#2F63C9;--a-cco:#7A6BC0;--a-rec:#C2452D;--a-crc:#8E4A5A;--a-and:#AEB6C0;--p-sb:#9DB3DC}',
+  '[data-tema="escuro"]{--a-apr:#2EA878;--a-con:#BE9028;--a-aut:#86D2B0;--a-agu:#487DEA;--a-cco:#A99BE6;--a-rec:#E0705A;--a-crc:#C98A92;--a-and:rgba(255,255,255,.26);--p-sb:rgba(72,125,234,.38)}',
+  '.a-apr,.p-pag{background:var(--a-apr)}.a-con{background:var(--a-con)}.a-aut{background:var(--a-aut)}.a-agu,.p-agu{background:var(--a-agu)}',
+  '.a-cco,.p-con{background:var(--a-cco)}.a-rec,.p-can{background:var(--a-rec)}.a-crc{background:var(--a-crc)}.a-and{background:var(--a-and)}.p-sb{background:var(--p-sb)}',
+  '.tag.a-apr,.tag.a-con,.tag.a-aut,.tag.a-agu,.tag.a-cco,.tag.a-rec,.tag.a-crc,.tag.a-and,.tag.p-pag,.tag.p-con,.tag.p-agu,.tag.p-can{color:var(--texto)}',
+  '.tag.a-apr,.tag.p-pag{background:color-mix(in srgb,var(--a-apr) 22%,transparent)}',
+  '.tag.a-con{background:color-mix(in srgb,var(--a-con) 22%,transparent)}.tag.a-aut{background:color-mix(in srgb,var(--a-aut) 26%,transparent)}',
+  '.tag.a-agu,.tag.p-agu{background:color-mix(in srgb,var(--a-agu) 22%,transparent)}.tag.a-cco,.tag.p-con{background:color-mix(in srgb,var(--a-cco) 24%,transparent)}',
+  '.tag.a-rec,.tag.p-can{background:color-mix(in srgb,var(--a-rec) 22%,transparent)}.tag.a-crc{background:color-mix(in srgb,var(--a-crc) 24%,transparent)}',
+  '.tag.a-and{background:color-mix(in srgb,var(--a-and) 35%,transparent)}.tag.mini{font-size:10px;padding:1px 6px;vertical-align:1px}',
+  '#dica-g{position:fixed;z-index:40;width:max-content;max-width:min(360px,92vw);background:var(--superficie);',
   'color:var(--texto);border:1px solid var(--borda-forte);border-radius:var(--r-p);box-shadow:var(--sombra);',
   'padding:8px 10px;font-size:12px;line-height:1.5;pointer-events:none;font-variant-numeric:tabular-nums}',
-  '.legenda{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--texto-2);margin:-4px 0 12px}',
+  '.legenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--texto-2);margin:-4px 0 12px}',
   '.amostra{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}',
-  '.graf .col-a{fill:var(--acento-cheio)}.graf .base{stroke:var(--borda-forte);stroke-width:1}',
-  '.graf .alvo{fill:transparent}.graf .alvo:hover,.graf .alvo:focus{fill:var(--acento-veu);outline:none}',
-  '.g2 > .cartao{min-width:0}.c-flex{display:flex;flex-direction:column}',
+  '.g2 > .cartao{min-width:0}.g2e{display:grid;gap:var(--gap);grid-template-columns:1fr 1fr}@media (max-width:1100px){.g2e{grid-template-columns:1fr}}',
+  '.c-flex{display:flex;flex-direction:column}',
   '.funil-g{flex:1;display:flex;justify-content:center;align-items:center}.funil-svg{max-width:640px}',
   '.funil-svg .f-rot{fill:var(--texto);font-size:13px;font-weight:600}',
   '.funil-svg .f-pc{fill:var(--texto);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}',
@@ -1445,14 +893,16 @@ const CSS_PAINEL = [
   '[data-tema="escuro"] .funil-svg .f-forma:hover,[data-tema="escuro"] .funil-svg .f-forma:focus{fill:rgba(255,255,255,.15)}',
   '.funil-svg .f-txt{fill:var(--texto);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;pointer-events:none}',
   '.funil-svg .f-conv{fill:var(--texto-3);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}',
-  '.ev{list-style:none;margin:0;padding:0;display:grid;gap:12px}',
-  '.ev li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:12px;align-items:center;border-radius:6px}',
+  '.ev{list-style:none;margin:0;padding:0 4px 0 0;display:grid;gap:10px;max-height:460px;overflow:auto}',
+  '.ev li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 52px;gap:12px;align-items:center;border-radius:6px}',
   '.ev li:focus-visible{outline:2px solid var(--acento);outline-offset:3px}',
   '.ev .nome{font-size:12.5px;line-height:1.3}',
   '.ev .pilha{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--acento-veu)}',
-  '.ev .pilha i{display:block;height:100%}.ev .val{font-weight:700;font-size:13px;min-width:28px;text-align:right}',
+  '.ev .pilha i{display:block;height:100%}.ev .val{font-weight:700;font-size:13px;text-align:right}',
   '.rank li{border-radius:6px}.rank li:focus-visible{outline:2px solid var(--acento);outline-offset:3px}',
-  '.rank .barra{display:flex}.rank .barra i{border-radius:0}.rank .val{text-align:right}',
+  '.rank .barra{display:flex}.rank .barra i{border-radius:0}',
+  '.rank .barra .p-pag{background:var(--a-apr)}.rank .barra .p-agu{background:var(--a-agu)}.rank .barra .p-can{background:var(--a-rec)}.rank .barra .p-sb{background:var(--p-sb)}',
+  '.rank .val{text-align:right}.rank.alto{max-height:420px;overflow:auto;padding-right:4px}',
   '.barra-tab{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:-2px 0 12px}',
   '.barra-tab input{flex:1;min-width:220px}.barra-tab select{min-width:170px}',
   '.botao{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;',
@@ -1465,58 +915,54 @@ const CSS_PAINEL = [
   'button.ord{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}',
   'button.ord.at{color:var(--texto)}button.ord:focus-visible{outline:2px solid var(--acento);outline-offset:2px}',
   '.seta-ord{font-size:9px;min-width:8px}.dim{color:var(--texto-3)}.sub{display:block;font-size:11px;margin-top:2px}',
-  '.tag[data-dica]{cursor:help}.mais{margin-top:12px}.tag.nada{background:none;color:var(--texto-3);padding:0;font-weight:500}'
+  '.tag[data-dica]{cursor:help}.mais{margin-top:12px}'
 ].join('');
 const legenda = (pares) => '<div class="legenda">' + pares.map((o) => '<span><span class="amostra ' + o[0] + '"></span>' + o[1] + '</span>').join('') + '</div>';
 const opcoes = (lista) => lista.map((o) => '<option value="' + o + '">' + o + '</option>').join('');
-const CSS_EXTRA = [
-  ':root{--r-agu:#2F63C9;--r-sem:#AEB6C0}[data-tema="escuro"]{--r-agu:#487DEA;--r-sem:rgba(255,255,255,.26)}',
-  '.r-agu{background:var(--r-agu)}.r-sem{background:var(--r-sem)}',
-  '.tag.r-agu,.tag.r-sem{color:var(--texto)}',
-  '.tag.r-agu{background:color-mix(in srgb,var(--r-agu) 22%,transparent)}.tag.r-sem{background:color-mix(in srgb,var(--r-sem) 35%,transparent)}',
-  'table.arq{width:100%}table.arq td{padding:9px 8px;border-bottom:1px solid var(--borda);vertical-align:top;font-size:12.5px;text-align:left}',
-  'table.arq .forte{font-weight:700}.forte.sem-quebra{white-space:nowrap}',
-  'table.arq tr:last-child td{border-bottom:0}'
-].join('');
+const AP_LEG = [['a-apr', 'Aprovado'], ['a-con', 'Aprovado na contraproposta'], ['a-aut', 'Aprovação automática'], ['a-agu', 'Aguardando o comitente'],
+  ['a-cco', 'Contraproposta com o comprador'], ['a-rec', 'Recusado pelo comitente'], ['a-crc', 'Contra recusada pelo comprador'], ['a-and', 'Em andamento']];
+const PG_LEG = [['p-pag', 'Pago'], ['p-con', 'Em confirmação'], ['p-agu', 'Aguardando pagamento'], ['p-can', 'Cancelada']];
 const dadosJs = JSON.stringify(DADOS).split('<').join(String.fromCharCode(92) + 'u003c');
 const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-  '<title>Painel de Resultados · Comitentes</title><style>' + CSS_TEMA + CSS_PAINEL + CSS_EXTRA + '</style></head><body>' +
+  '<title>Painel de Resultados · Comitentes</title><style>' + CSS_TEMA + CSS_PAINEL + '</style></head><body>' +
   '<header class="topo"><div class="topo-in">' +
   '<span class="marca">' + LOGO_EXTENSA + LOGO_CURTA + '</span>' +
   '<div class="topo-tit"><h1>Painel de Resultados</h1><p class="sub" id="sub"></p></div>' +
   '<div class="topo-acoes">' +
   '<select class="ctrl" id="f-cm" aria-label="Comitente"></select>' +
+  '<select class="ctrl" id="f-mes" aria-label="Mês do fim do evento"></select>' +
   '<select class="ctrl" id="f-ev" aria-label="Evento"></select>' +
   '<select class="ctrl" id="f-cn" aria-label="Consultor"></select>' +
   '<button class="ctrl so-icone" id="b-tema" type="button" aria-label="Mudar o tema"></button>' +
   '</div></div></header><div id="dica-g" hidden></div>' +
   '<main class="area">' +
   '<section class="g4" aria-label="Indicadores">' +
-  kpiCartao('caixa', 'Veículos no resultado', 'resp') + kpiCartao('ok', 'Aprovação direta', 'aprov') +
-  kpiCartao('martelo', 'Vendidos', 'vend') + kpiCartao('moeda', 'Pagos', 'pago') +
+  kpiCartao('martelo', 'Veículos com lance', 'lance') + kpiCartao('ok', 'Aprovação do comitente', 'aprov') +
+  kpiCartao('moeda', 'Vendas pagas', 'pago') + kpiCartao('x', 'Cancelamento', 'canc') +
   '</section>' +
-  '<section class="g2">' +
-  '<article class="cartao c-flex">' + topoCartao('funil', 'Do resultado ao pagamento', 'n-funil') + '<div class="funil-g" id="funil"></div></article>' +
-  '<article class="cartao">' + topoCartao('cal', 'Resposta por comitente', 'n-cm') +
-  legenda([['r-apr', 'Aprovado'], ['r-con', 'Contraproposta'], ['r-agu', 'Aguardando o comitente'], ['r-ret', 'Recusado'], ['r-sem', 'Sem lance']]) +
-  '<ul class="ev" id="l-cm"></ul></article>' +
+  '<section class="g2e">' +
+  '<article class="cartao">' + topoCartao('ok', 'Aprovação por comitente', 'n-ap') + legenda(AP_LEG) + '<ul class="ev" id="l-ap"></ul></article>' +
+  '<article class="cartao c-flex">' + topoCartao('funil', 'Do lance ao pagamento', 'n-funil') + '<div class="funil-g" id="funil"></div></article>' +
   '</section>' +
-  '<section class="g2">' +
-  '<article class="cartao">' + topoCartao('troca', 'Respostas recebidas', 'n-arq') +
-  '<div class="rolo"><table class="arq"><tbody id="l-arq"></tbody></table></div></article>' +
-  '<article class="cartao">' + topoCartao('gente', 'Vendas por consultor', 'n-cons') + legenda([['pg-ok', 'Pagos'], ['pg-ab', 'Em aberto']]) +
-  '<ol class="rank" id="l-cons"></ol></article>' +
+  '<section class="g2e">' +
+  '<article class="cartao">' + topoCartao('moeda', 'Pagamento por comitente', 'n-pg') + legenda(PG_LEG) + '<ul class="ev" id="l-pg"></ul></article>' +
+  '<article class="cartao">' + topoCartao('relogio', 'Em aberto há quanto tempo', 'n-ab') +
+  legenda([['p-agu', 'Aguardando ou em confirmação'], ['p-sb', 'Comitente sem baixa']]) + '<ol class="rank" id="l-ab"></ol></article>' +
   '</section>' +
-  '<section class="cartao">' + topoCartao('tabela', 'Veículos', 'n-tab') +
-  '<div class="barra-tab"><input class="ctrl" id="busca" type="search" placeholder="Buscar placa, chassi, veículo, comprador, CNPJ, anúncio, contrato…" aria-label="Buscar">' +
-  '<select class="ctrl" id="t-rp" aria-label="Resposta do comitente"><option value="">Todas as respostas</option>' +
-  opcoes(['Aprovado', 'Contraproposta', 'Aguardando o comitente', 'Recusado', 'Sem lance']) + '</select>' +
+  '<section class="g2e">' +
+  '<article class="cartao">' + topoCartao('x', 'Motivos do cancelamento', 'n-mc') + '<ol class="rank alto" id="l-mc"></ol></article>' +
+  '<article class="cartao">' + topoCartao('gente', 'Vendas por consultor', 'n-cons') +
+  legenda([['p-pag', 'Pagas'], ['p-agu', 'Em aberto'], ['p-can', 'Canceladas']]) + '<ol class="rank alto" id="l-cons"></ol></article>' +
+  '</section>' +
+  '<section class="cartao">' + topoCartao('tabela', 'Negociações', 'n-tab') +
+  '<div class="barra-tab"><input class="ctrl" id="busca" type="search" placeholder="Buscar placa, veículo, comprador, CNPJ, evento, anúncio, motivo…" aria-label="Buscar">' +
+  '<select class="ctrl" id="t-ap" aria-label="Aprovação"><option value="">Toda aprovação</option>' + opcoes(AP_LEG.map((x) => x[1])) + '</select>' +
   '<select class="ctrl" id="t-pg" aria-label="Pagamento"><option value="">Todo pagamento</option>' +
-  opcoes(['Pago', 'Aguardando pagamento', 'Em confirmação', 'Cancelada', 'Sem venda']) + '</select>' +
-  '<select class="ctrl" id="t-cf" aria-label="Conferência"><option value="">Toda conferência</option>' +
-  opcoes(['Divergente', 'Pendente', 'Confere', 'Não encontrado']) + '</select>' +
-  '<span class="tag" id="n-conf">—</span>' +
+  opcoes(['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada', 'Sem venda']) + '</select>' +
+  '<select class="ctrl" id="t-mc" aria-label="Motivo do cancelamento"><option value="">Todo motivo</option>' +
+  opcoes(['Falta de pagamento', 'Desistência do comprador', 'Pedido do comitente', 'Pedido do comercial', 'Veículo ou documentação', 'Outro',
+    'Sem motivo registrado']) + '</select>' +
   '<button class="botao" id="exporta" type="button" data-dica="<b>Para baixar o CSV</b>, salve este HTML no computador ' +
   '(no SharePoint, Baixar; ou Ctrl+S) e abra o arquivo salvo no navegador."><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.baixar + '</svg>Exportar CSV</button></div>' +
   '<div class="rolo alto"><table class="dens"><thead id="t-cab"></thead><tbody id="t-corpo"></tbody></table></div>' +
@@ -1525,12 +971,14 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   '<details class="cartao gloss" id="gloss"><summary class="cartao-topo">' + chip('gloss') + '<h2>Glossário</h2>' +
   '<span class="dir"><span class="tag" id="gloss-n">—</span><span class="seta" aria-hidden="true">▾</span></span>' +
   '</summary><dl id="gloss-lista"></dl></details>' +
-  '<p class="rodape">Atualizado em <span id="gerado">—</span> · arquivos de resultado dos comitentes por e-mail e banco da plataforma Cars2You · ' +
+  '<p class="rodape">Atualizado em <span id="gerado">—</span> · banco da plataforma Cars2You · ' +
   'carteira comercial de <span id="carteira">—</span><span id="avisos"></span></p>' +
   '</main><script>' + calcula.toString() + APP.toString() + 'APP(' + dadosJs + ');</script></body></html>';
-const todos = calcula(DADOS, { cm: '', ev: '', cn: '' });
-const resumo = { agora: DADOS.agora, anuncios: DADOS.linhas.length, kpi: todos.kpi, funil: todos.funil,
-  por_comitente: todos.porCm, arquivos: DADOS.arquivos.length, avisos: DADOS.avisos, bytes_html: html.length };
+const todos = calcula(DADOS, { cm: '', mes: '', ev: '', cn: '' });
+delete DADOS.evMap;
+const resumo = { agora: DADOS.agora, negociacoes: DADOS.linhas.length, kpi: todos.kpi, funil: todos.funil,
+  por_comitente: todos.porCm, faixas: todos.faixas, motivos: todos.motivos.map((m) => [m.mc, m.n, m.valor]),
+  sem_baixa: DADOS.sem_baixa, avisos: DADOS.avisos, bytes_html: html.length };
 if (CSS_TEMA.length < 5000) throw new Error('CSS do tema nao injetado (rode _aplica-modelo.js)');
 if (LOGO_EXTENSA.indexOf('<svg') !== 0 || LOGO_CURTA.indexOf('<svg') !== 0) throw new Error('logos nao injetadas (rode _aplica-modelo.js)');
 return [{ json: { html: html, resumo: resumo } }];
@@ -1543,7 +991,7 @@ const arquivo = node({
   version: 2,
   config: {
     name: 'Virar Arquivo',
-    position: [2912, 0],
+    position: [1568, 0],
     parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const FUSO_MIN = -180;
 const PASTA = 'Painel de Resultados';
 const PREFIXO = 'painel-resultados';
@@ -1589,7 +1037,7 @@ const subir = node({
   version: 4.5,
   config: {
     name: 'Subir no SharePoint',
-    position: [3136, 0],
+    position: [1792, 0],
     parameters: {
       method: 'PUT',
       url: expr('{{ "https://automakers.sharepoint.com/sites/N8N/_api/v2.0/drives/b!WIoPIE-Ra0WlwvYnLSod44VOGNL5_GRNoDqrqsWDT53xop-CS7vvT4Ura4LiRKaM/root:/" + $json.caminho + ":/content" }}'),
@@ -1605,16 +1053,7 @@ const subir = node({
 });
 
 export default workflow('painel-resultados', 'Painel de Resultados')
-  .add(emailLm)
-  .to(email)
-  .to(lerContra)
-  .to(anexo)
-  .to(lerResp)
-  .to(lerAcum)
-  .to(juntar)
-  .to(acumArq)
-  .to(gravar)
-  .add(juntar)
+  .add(agenda)
   .to(consultas)
   .to(mcp)
   .to(carteira)
@@ -1623,7 +1062,5 @@ export default workflow('painel-resultados', 'Painel de Resultados')
   .to(painel)
   .to(arquivo)
   .to(subir)
-  .add(agenda)
-  .to(lerAcum)
   .add(rodar)
-  .to(lerAcum);
+  .to(consultas);

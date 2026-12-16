@@ -1,13 +1,13 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-15 (tarde; Painel de Resultados, de 14 a 15/12).
-> - **Painel de Resultados, novo (14 e 15/12):** a resposta do comitente ao resultado do evento (anexo do e-mail) ×
->   banco (negociação, contraproposta, transação) × carteira. Pasta `automations/n8n-sdk/painel-resultados/`. Workflow
->   **`BSoBFxGpwc35YF4N`** criado **inativo** em 14/12, só LM (run 74311 ✅). Em 15/12, **preparado só no PC para todos os
->   comitentes** (LM, C6, VWFS Leves e Pesados; BB e Mercado Pago pelo arquivo que mandamos) num painel só: 19 nós,
->   validado, 122 + 28 provas. 🔴 **Atualizar o n8n e ativar esperam o ok.** A aprovação do comitente no banco ficou
->   localizada em `dominios.md` (status + `situation_counterproposal` + `seller_at`).
+> **Última atualização:** 2026-12-16 (madrugada/manhã; Painel de Resultados só do banco, no ar).
+> - **Painel de Resultados no ar, só do banco (16/12):** refeito sem as planilhas dos e-mails — negociações dos eventos
+>   encerrados nos últimos 90 dias, todo comitente, com **aprovação** (aprovado, contraproposta, automática, aguardando,
+>   recusado), **pagamento** (pago, em confirmação, aguardando, cancelada; LM "sem baixa") e **cancelamento** (motivo),
+>   consultor, funil e tabela com CSV. Workflow **`BSoBFxGpwc35YF4N`** atualizado (versão `376ae79d`, 10 nós), run
+>   manual 74615 ✅ e **ativo de hora em hora das 9h às 18h** → `Painel de Resultados/painel-resultados.html` (site N8N).
+>   Versão dos e-mails em `_versao-email-15-12/`. Números em `projetos/painel-resultados/indicadores.md`.
 > - **Dashboard C6 Auto x Campanhas + Power BI do C6 (10 e 11/12):** HTML novo em `automations/dashboard-c6-eventos/`
 >   (7 abas, filtros de período/campanha/categoria; "evento especial" virou "campanha"). No Power BI BI0001 C6 Bank: 4 páginas
 >   novas, Capa refeita, tabelas de campanha/UF/acessos e **medidas só do C6** (Ticket Médio corrigido; decisão em
@@ -275,6 +275,8 @@
 - **bradesco** — _(estado a preencher)_
 
 ## ⚙️ Rodando em produção (sem demanda ativa minha)
+- **Painel de Resultados** (`BSoBFxGpwc35YF4N`) — de hora em hora das 9h às 18h, só banco + carteira, desde 16/12.
+  Sem alerta de falha: erro só no histórico de execuções do n8n.
 - **Estoque e precificação** — tarefa do Windows no PC (7h e no logon, precisa de VPN) → Receber Estudos →
   `Estudos/estoque-precificacao.html`. **Sem alerta**: falha só no `desagio/dados/rodadas.log`. O 1º envio costuma
   voltar 500 (token do SharePoint vencido) e o 2º grava. Desde 04/12.
@@ -350,9 +352,9 @@
   **Canal único de alerta de falha dos crons.**
 
 ## 📌 Cobranças minhas (preciso agir)
-- 🔴 **Painel de Resultados:** dar o ok para atualizar o `BSoBFxGpwc35YF4N` (fica inativo) → run manual → encaminhar
-  à caixa Power BI/Automações os e-mails de 09/12 (LM) e 14/12 → conferir → ativar · apagar as execuções 74342–74350
-  no n8n (anexos com dado de comprador).
+- 🔴 **Painel de Resultados:** conferir a 1ª rodada agendada (16/12 9h) · responder as perguntas do README (janela de
+  90 dias e o Itaú dentro? prazo de pagamento para "em aberto" virar "atrasado"? a LM recebe fora da plataforma? quem
+  recebe o link?) · apagar as execuções 74342–74350 no n8n (anexos com dado de comprador, da versão dos e-mails).
 - 🔴 **Omie:** combinar com o Everton que ele para de rodar (sessão única) · trocar a senha do `powerbi@` (passou
   pelo chat em 09/12; trocar refaz o 1º login)
 - 🔵 **Omie:** confirmar com o financeiro o título de R$ 176.790 da carteira de 07/12 · a senha do `powerbi@` está

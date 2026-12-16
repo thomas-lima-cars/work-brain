@@ -2,3 +2,5 @@ dados/
 saida-local.html
 dados-local.json
 *.xlsx
+saida-local-n8n.html
+saida-n8n-*.html

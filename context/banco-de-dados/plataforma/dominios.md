@@ -364,6 +364,35 @@ significado documentado. São tabelas diferentes com colunas homônimas.
 🚨 **Antes de usar "comprou" em qualquer regra, decidir quais desses três
 contam.** A diferença é grande: 808 lojas no valor 2 contra 435 no valor 3.
 
+### Decifrado em 2026-12-16 (conexão direta, Painel de Resultados)
+
+Cruzando a última transação da oferta vencedora (`offer_id = offer_actual_id`) com o status da
+negociação, nas vendas (2, 3, 7, 18) dos eventos encerrados de 01/09 a 16/12/2026:
+
+| `situation` | leitura | junto de `an.status` | casos |
+|---:|---|---|---:|
+| 1 | **em aberto** (sem pagamento confirmado) | 2 (922) e 3 (248) | 1.183 |
+| 2 | **paga / concluída** | 7 (2.703 de 2.716) | 2.705 |
+| 3 | **cancelada** | 18 (645 de 651) | 657 |
+
+- `payment_confirmed_at` vem em 2.333 das 2.716 vendas em 7: **369 vendidas sem a data**. Para "pago",
+  usar status 7 **ou** `situation = 2`, não só a data.
+- Cancelada **depois de paga**: 134 em 18 com `payment_confirmed_at` e `canceled_at`.
+- 8 negociações em 2 com a transação em 3 (cancelada sem a negociação ir a 18). E 10 sem transação.
+- **`cancellation_reason`** é uma lista fixa do sistema ("Falta de fluxo financeiro" 321, "Solicitação do
+  vendedor" 243, "Divergência entre o veículo e o laudo apresentado" 13, "Compra do veículo sem considerar
+  sua localização" 5) mais **"Outro: <texto livre>"** (desde 06/2026). O painel agrupa por palavra
+  (`painel-resultados/cruzar-resultados.js`).
+- 🔴 **A LM não dá baixa de pagamento no sistema.** Em 2026 as vendas da LM (loja 9830) ficam em 2 ou 3
+  com a transação em 1, e só mudam quando são canceladas (18). Desde agosto nenhuma chegou a 7. "Em
+  aberto" na LM não é inadimplência.
+- `seller_at`, `payment_confirmed_at` e `canceled_at` estão em **hora de Brasília** (pico entre 8h e 18h,
+  medido em 16/12), como `finish_date_event`. O `NOW()` do banco é UTC: "agora" = `NOW() - INTERVAL 3 HOUR`.
+- **Venda sem `seller_at`** = aprovação sem o vendedor: oferta acima do VMV numa negociação que não pede
+  análise do vendedor. É o **Itaú inteiro** (682 vendas em 90 dias, nenhuma com `seller_at`) e parte do C6.
+- Tempo de aprovação (`seller_at` − fim do evento), mediana em 90 dias: 25 h no geral; LM 25 h, VWFS Leves
+  25 h, C6 42 h, Scania 51 h. Números em `projetos/painel-resultados/indicadores.md`.
+
 ## ⏳ Três tabelas só têm cerca de UM ANO de histórico — mas `offers` não
 
 Medido na sonda **50346**, e é a descoberta que mais restringe o que dá pra

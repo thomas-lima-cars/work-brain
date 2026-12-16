@@ -26,3 +26,8 @@
   (anexo "Resultado cars2you <data>.xlsx") cruzada com o banco e a carteira. Workflow `BSoBFxGpwc35YF4N` criado
   **inativo** em 14/12 (run 74311 ✅). Em 15/12, preparado (só local) para todos os comitentes num painel só;
   atualizar o n8n e ativar esperam o ok do Thomas.
+
+## 2026-12-16
+- **Painel de Resultados refeito só com o banco** (sem as planilhas dos e-mails), para todos os comitentes: aprovação,
+  pagamento e cancelamento. Na LM, a venda aprovada fica "sem baixa": a LM não registra pagamento na plataforma.
+  Workflow `BSoBFxGpwc35YF4N` versão `376ae79d`, run 74615 ✅, **ativo de hora em hora das 9h às 18h** desde 16/12.

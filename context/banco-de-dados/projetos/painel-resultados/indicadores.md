@@ -85,3 +85,52 @@ Pagamento fora da LM só pelo status da negociação (sem transação).
 | **total** | **268** | **66** | **18** | **28** | **81** | **81 · 7.594.000** | 0 divergentes · 18 pendentes |
 
 Pagos: 0 (as 81 vendas aguardando pagamento ou em confirmação). Vendas sem consultor na carteira: 7 de 81.
+
+## Só o banco, todos os comitentes (medido em 16/12/2026, 00:25)
+
+**Método:** `automations/n8n-sdk/painel-resultados/coleta_local.py` (as 13 consultas do Montar
+Consultas pela conexão direta: 1,7 s a dos eventos e de 0,5 a 0,8 s cada parte das negociações, pacotes
+de 83 a 98 KB, 8,9 s no total) + `monta_local.js`, carteira das 06:00 de 15/12. Recorte: eventos
+encerrados de 17/09 a 15/12/2026 (90 dias), sem lojas e eventos de teste. Regras no README da pasta.
+
+| indicador | valor |
+|---|---:|
+| eventos · comitentes (com negociação) | 725 · 23 |
+| negociações · sem lance | 96.894 · 87.864 (a LM sozinha recria o anúncio a cada feirão) |
+| com lance | 6.771 |
+| aprovados (as três formas) | 3.969 (58,6%): Aprovado 2.872 · na contraproposta 212 · automática 885 |
+| aguardando o comitente · contra com o comprador | 173 · 6 |
+| recusado pelo comitente · contra recusada pelo comprador | 1.900 · 721 |
+| tempo mediano de aprovação (fim do evento → `seller_at`) | 24,6 h |
+| pagas | 2.352 · R$ 165.707.729 · mediana de 1,3 dia da aprovação ao pagamento |
+| em aberto (aguardando ou em confirmação) | 1.053 · R$ 90.762.630, **819 da LM** (sem baixa) |
+| canceladas | 564 (14,2% das aprovadas) · R$ 36.003.414 · 134 depois de pagas |
+| vendas sem consultor na carteira | 77 · vendas sem loja compradora: 75 |
+
+Em aberto por tempo desde a aprovação: até 2 dias 62 · 3 a 5 dias 46 · 6 a 10 dias 166 · 11 a 30 dias
+221 · mais de 30 dias 558 (480 deles da LM).
+
+**Motivos do cancelamento** (agrupados por palavra): Falta de pagamento 252 · Pedido do comitente 135 ·
+Desistência do comprador 79 · Sem motivo registrado 39 · Pedido do comercial 35 · Veículo ou
+documentação 15 · Outro 9.
+
+**Por comitente** (20 negociações com lance ou mais):
+
+| comitente | com lance | aprovação | aguardando o comitente | tempo mediano de aprovação (h) | vendas | pagas | em aberto | canceladas |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| LM (sem baixa) | 2963 | 31,9% | 96 | 24,8 | 945 | 0 | 819 | 126 |
+| VWFS Leves | 1183 | 72,4% | 28 | 25,4 | 856 | 690 | 77 | 89 |
+| C6 | 880 | 85,1% | 11 | 42,5 | 749 | 607 | 12 | 130 |
+| Itaú | 866 | 98,2% | 0 | — (automática) | 850 | 683 | 0 | 167 |
+| VWFS Pesados | 264 | 83,3% | 0 | 23,9 | 220 | 175 | 25 | 20 |
+| Outlet Netcarros | 174 | 57,5% | 22 | 10 | 100 | 15 | 72 | 13 |
+| Creditas Ltda | 156 | 97,4% | 0 | 1,9 | 152 | 135 | 8 | 9 |
+| Scania Banco S.A. | 97 | 51,5% | 3 | 51 | 50 | 22 | 23 | 5 |
+| GMF SERVIÇOS DE MOBILIDADE LTDA | 48 | 0,0% | 0 | — | 0 | 0 | 0 | 0 |
+| Banco Toyota | 32 | 62,5% | 0 | 14,1 | 20 | 6 | 12 | 2 |
+| Kinto Brasil | 26 | 80,8% | 0 | 167,1 | 21 | 15 | 3 | 3 |
+| Kovi tecnologia | 25 | 4,0% | 0 | 119,2 | 1 | 1 | 0 | 0 |
+
+A LM não confirma pagamento no sistema (`dominios.md`, "transactions.situation"): as 819 em aberto não
+são atraso. Outlet Netcarros e Scania têm muitas em aberto há mais de 30 dias, mas também têm pagas:
+conferir com a operação se é atraso de verdade.

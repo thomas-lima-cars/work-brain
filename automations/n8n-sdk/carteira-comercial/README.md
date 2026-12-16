@@ -7,7 +7,8 @@ Workflow n8n **`ksZI8cqSbexqLOre`** — roda **às 6h**, leva ~6 segundos.
 Lê a planilha da área comercial no SharePoint e publica
 `Radar de Estoque/_dados/carteira-comercial.json`. **Ativo** (conferido em 11/12/2026:
 todo dia às 6h de Brasília, 31 execuções sem erro; a de 11/12 14:20, manual, leu 2.045
-CNPJ em 7 carteiras).
+CNPJ em 7 carteiras). Em 16/12 (arquivo das 6h00): **2.307 CNPJ**, por consultor Gabriela 409, Bianca 407,
+Larissa 399, Isabella 397, Renata 378, Patricia 210 e Vitor 107 (contado no `carteira-comercial.json`).
 
 Quem lê o arquivo (a carteira tem esta fonte só):
 

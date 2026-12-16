@@ -1,24 +1,21 @@
-/* Regera o painel de uma coleta já feita, sem n8n e sem banco.
+/* Monta o painel local a partir da coleta (dados-local.json), com os mesmos nós do n8n.
 
-     node monta_local.js [dados-local.json] [saida-local.html]
-
-   Roda o próprio montar-painel.js com um $() de mentira alimentado pela coleta
-   (coleta_local.py grava as saídas de todos os nós anteriores). */
-
+     python coleta_local.py && node monta_local.js     -> saida-local.html (fora do git)
+     node monta_local.js n8n                           -> com os arquivos de n8n/ */
 const fs = require('fs');
 const path = require('path');
 const { roda } = require('./_roda_no');
 
-const entrada = path.resolve(__dirname, process.argv[2] || 'dados-local.json');
-const saida = process.argv[3] || 'saida-local.html';
-const d = JSON.parse(fs.readFileSync(entrada, 'utf8'));
-const out = roda('montar-painel.js', d);
-fs.writeFileSync(path.resolve(__dirname, saida), out[0].json.html, 'utf8');
-const r = out[0].json.resumo;
-const k = r.kpi;
-console.log('✓ %s · %d KB · %d anúncios · aprovados %d · contra %d · retirar %d · vendidos %d (R$ %d) · pagos %d · aguardando %d',
-  saida, Math.round(r.bytes_html / 1024), r.anuncios, k.aprovado, k.contra, k.retirar, k.vendidos, k.valor, k.pagos, k.aguardando + k.confirmacao);
-console.log('  pagamento', JSON.stringify(r.pagamento));
-console.log('  conferência', JSON.stringify(r.conferencia));
-console.log('  desfecho', JSON.stringify(r.desfecho));
-console.log('  sem consultor %d · com observação %d · avisos: %s', r.sem_consultor, r.com_notas, r.avisos.join(' | ') || '—');
+const dir = process.argv[2] === 'n8n' ? 'n8n/' : '';
+const nos = JSON.parse(fs.readFileSync(path.join(__dirname, 'dados-local.json'), 'utf8'));
+nos['Cruzar Resultados'] = roda(dir + 'cruzar-resultados.js', nos);
+if (dir) nos['Peças do Tema'] = roda(dir + 'pecas-tema.js', nos);
+const r = roda(dir + 'montar-painel.js', nos)[0].json;
+fs.writeFileSync(path.join(__dirname, 'saida-local' + (dir ? '-n8n' : '') + '.html'), r.html);
+const k = r.resumo.kpi;
+console.log('negociações com lance', r.resumo.negociacoes, '· HTML', (r.resumo.bytes_html / 1024).toFixed(0) + ' KB');
+console.log(JSON.stringify(k));
+console.log('funil', JSON.stringify(r.resumo.funil));
+console.log('motivos', JSON.stringify(r.resumo.motivos));
+console.log('faixas', JSON.stringify(r.resumo.faixas));
+console.log('avisos', r.resumo.avisos.join(' | '));
