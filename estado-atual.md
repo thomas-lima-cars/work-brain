@@ -1,7 +1,13 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-14 (tarde; Omie e Carteira Comercial de 11/12 + sessão lateral do Power BI gerencial do C6, de 11 a 14/12).
+> **Última atualização:** 2026-12-15 (tarde; Painel de Resultados, de 14 a 15/12).
+> - **Painel de Resultados, novo (14 e 15/12):** a resposta do comitente ao resultado do evento (anexo do e-mail) ×
+>   banco (negociação, contraproposta, transação) × carteira. Pasta `automations/n8n-sdk/painel-resultados/`. Workflow
+>   **`BSoBFxGpwc35YF4N`** criado **inativo** em 14/12, só LM (run 74311 ✅). Em 15/12, **preparado só no PC para todos os
+>   comitentes** (LM, C6, VWFS Leves e Pesados; BB e Mercado Pago pelo arquivo que mandamos) num painel só: 19 nós,
+>   validado, 122 + 28 provas. 🔴 **Atualizar o n8n e ativar esperam o ok.** A aprovação do comitente no banco ficou
+>   localizada em `dominios.md` (status + `situation_counterproposal` + `seller_at`).
 > - **Dashboard C6 Auto x Campanhas + Power BI do C6 (10 e 11/12):** HTML novo em `automations/dashboard-c6-eventos/`
 >   (7 abas, filtros de período/campanha/categoria; "evento especial" virou "campanha"). No Power BI BI0001 C6 Bank: 4 páginas
 >   novas, Capa refeita, tabelas de campanha/UF/acessos e **medidas só do C6** (Ticket Médio corrigido; decisão em
@@ -344,6 +350,9 @@
   **Canal único de alerta de falha dos crons.**
 
 ## 📌 Cobranças minhas (preciso agir)
+- 🔴 **Painel de Resultados:** dar o ok para atualizar o `BSoBFxGpwc35YF4N` (fica inativo) → run manual → encaminhar
+  à caixa Power BI/Automações os e-mails de 09/12 (LM) e 14/12 → conferir → ativar · apagar as execuções 74342–74350
+  no n8n (anexos com dado de comprador).
 - 🔴 **Omie:** combinar com o Everton que ele para de rodar (sessão única) · trocar a senha do `powerbi@` (passou
   pelo chat em 09/12; trocar refaz o 1º login)
 - 🔵 **Omie:** confirmar com o financeiro o título de R$ 176.790 da carteira de 07/12 · a senha do `powerbi@` está

@@ -20,3 +20,9 @@
   redigitar CNPJ/WhatsApp por carro.
 - ❓ **A sigla "LM" segue não decifrada.** Sabemos o que a frente faz, não o nome.
 - Doc completo: `automations/n8n-flows/lista-lm-propostas.md`.
+
+## 2026-12-14/15
+- **Painel de Resultados** (`automations/n8n-sdk/painel-resultados/`): a resposta da LM ao resultado do evento
+  (anexo "Resultado cars2you <data>.xlsx") cruzada com o banco e a carteira. Workflow `BSoBFxGpwc35YF4N` criado
+  **inativo** em 14/12 (run 74311 ✅). Em 15/12, preparado (só local) para todos os comitentes num painel só;
+  atualizar o n8n e ativar esperam o ok do Thomas.

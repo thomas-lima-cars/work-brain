@@ -39,6 +39,8 @@
 
 ## Inativos / a arquivar
 
+**Painel de Resultados LM** `BSoBFxGpwc35YF4N` (projeto Cars2You): criado **inativo** em 14/12/2026. Em 15/12 a versão de todos os comitentes (19 nós, `painel-resultados.wf.ts`, publica `painel-resultados.html` e `_dados/acumulado-resultados.json`) ficou pronta só no PC; o n8n segue com a versão só LM descrita a seguir. Run manual 74311 ✅: sem acumulado, parou quieto no Juntar Respostas. Quando for ligado, ele tem o gatilho Outlook a cada 10 min na caixa Power BI/Automações (anexo "Resultado….xlsx" da LM) e a agenda `0 9-18 * * *`, e publica `Painel de Resultados/painel-resultados-lm.html` e `_dados/acumulado-lm.json` (site N8N). Código em `n8n-sdk/painel-resultados/`. Ativar espera o ok e a regra de encaminhamento do e-mail da LM.
+
 `Qk9ldFifIWgGWIhr`, `jztu08zVhdkLHPxH`, `BmEuC16mnTEWc2FN` (TEMP C6, **ainda ativos**) e
 `RuDVQk6pjR36TMat` (Testes, já inativo). Ver cobrança de higiene em `../estado-atual.md`.
 

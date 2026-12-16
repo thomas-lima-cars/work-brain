@@ -241,6 +241,72 @@ Lojistas por região do Mega Evento Fenauto (IGA).
 - É o endereço do **cadastro da loja** (o do CNPJ) — não confundir com a UF do pátio
   (seção acima): 68% divergem.
 
+## A contraproposta: `advertisement_negotiations.situation_counterproposal` e `offers.counter_proposal`
+
+Medido em **2026-12-14** (conexão direta, `automations/n8n-sdk/painel-resultados/sonda_lm.py`):
+os 129 anúncios do e-mail de resultado da LM de 09/12 (eventos LM de 04, 07 e 09/12), cruzados com
+a resposta que a LM escreveu no anexo (APROVADO, CONTRA, RETIRAR ANUNCIO, e na aba de
+contraproposta o retorno do comprador e a decisão final). **A leitura abaixo é inferida desse
+cruzamento, sem exceção nas 129 linhas, e não informada por quem fez o sistema.**
+
+| `situation_counterproposal` | leitura | `an.status` junto | casos |
+|---:|---|---|---:|
+| 1 | contraproposta do vendedor **esperando o comprador** | 9 Em Análise Comprador | 11 |
+| 3 | o vendedor **aprovou** a oferta do comprador (direta ou a contra da contra) | 2 Aguardando Pagamento | 33 |
+| 4 | o comprador **aceitou** a contraproposta do vendedor | 2 Aguardando Pagamento | 9 |
+| 5 | o vendedor **rejeitou** (a oferta ou a contra do comprador) | 14 Vendedor Rejeitou | 58 |
+| 6 | o comprador **rejeitou** a contraproposta do vendedor | 15 Comprador Rejeitou | 18 |
+
+- A contraproposta do vendedor vira uma linha em `offers` com `counter_proposal = 1`, e o valor é
+  o da LM **arredondado para cima na centena** (52 de 52: R$ 44.517,56 → R$ 44.600). Quando o
+  comprador responde com outro valor, nasce uma segunda oferta `counter_proposal = 1`, e se a LM
+  aprova é ela que vira o `offer_actual_id` (19 de 19 na aba de contraproposta).
+- Em 7 das 129 negociações, a oferta vencedora tem `buyer_shop_id` = **a própria loja vendedora**
+  (9830, LM Transportes), e o anexo traz o CNPJ do comprador de verdade. Para saber quem comprou,
+  não basta a loja da `offer_actual_id`: quando ela é a vendedora, buscar a loja no lance
+  original do comprador.
+- `transactions` existe só para as vendas (status 2): **42 linhas, todas `situation = 1`**, sem
+  `payment_confirmed_at` nem `canceled_at`, a 5 dias do evento mais antigo. Reforça a hipótese
+  de `1` = criada, sem pagamento confirmado. O domínio de `transactions.situation` continua
+  sem decisão.
+- A LM **recria o anúncio a cada evento**: uma negociação por anúncio nos 129, então o id do
+  anúncio do anexo já identifica o evento.
+
+## Onde está a aprovação do comitente (vendedor)
+
+Medido em **2026-12-15** (conexão direta), nos 268 anúncios do Painel de Resultados (LM, C6, VWFS,
+BB e Mercado Pago, eventos de 04 a 12/12) e em todas as negociações com fim de ofertas em 2026.
+**Leitura inferida do cruzamento, não informada por quem fez o sistema.** Não existe coluna
+"aprovado" na negociação: os `approved` do esquema são de catálogo (`accessories`, `bodyworks`,
+`brands`, `models`, `versions`).
+
+A decisão do vendedor está em três lugares, que andam juntos sem exceção nos 268:
+
+| `an.status` | `situation_counterproposal` | `offers.situation` da `offer_actual_id` | `an.seller_at` | leitura |
+|---|---:|---:|---|---|
+| 13 Em Análise Vendedor | vazio ou 2 | 1 | vazio | esperando o comitente |
+| 2 / 3 / 7 (venda) | 3 | 4 | preenchido | **aprovou** a oferta |
+| 2 / 3 / 7 (venda) | 4 | 4 | preenchido | o comprador aceitou a contra do vendedor |
+| 9 Em Análise Comprador | 1 | 1 | vazio | contra do vendedor esperando o comprador |
+| 14 Vendedor Rejeitou | 5 | 3 | vazio | **recusou** |
+| 15 Comprador Rejeitou | 6 | 3 | vazio | o comprador recusou a contra |
+| 11 Sem Ofertas | vazio | sem oferta | vazio | sem lance |
+
+- **`advertisement_negotiations.seller_at`** (uma das 5 colunas ocultas) é a **hora em que a venda
+  fechou pelo vendedor**: preenchida em 93 de 93 vendas do painel e em 0 das 61 recusas. Nas
+  vendas, de 24 h a 6 dias depois do fim das ofertas (mediana de 49 h). Em 2026: 1.912 de 1.943
+  em status 2, 552 de 556 em 3, 5.166 de 8.950 em 7 (a venda antiga não tem), 1.096 de 2.092 em
+  18, e quase nunca nos outros. **A recusa não tem hora** nessa tabela.
+- **`offers.situation`** (de cada oferta): `1` em análise, `2` superada por outro lance (1.230 das
+  1.530 ofertas desses anúncios), `3` recusada, `4` aceita. `5` a `8` são raros (32 desde 01/11),
+  sem leitura.
+- **`situation_counterproposal = 2`** apareceu uma vez, com status 13: provavelmente a contra do
+  comprador esperando o vendedor (não confirmado).
+- **`advertisement_negotiations.reason`** **não** é motivo de aprovação ou recusa. Nos anúncios
+  do painel é o registro de reativação ("Reativar: <valor ou texto>. por <nome> (<id>) em <data>"),
+  e em 2026 está cheio no status 10 Cancelado (7.134 de 7.684). Leva nome de funcionário: não
+  copiar para relatório.
+
 ## As 5 colunas ocultas de `advertisement_negotiations`
 
 O diagrama do banco documenta 32 colunas; a tabela tem **37**. Como o

@@ -57,6 +57,7 @@ O que vale para as duas bases e para qualquer projeto.
 | [`vendas-dealersclub/`](projetos/vendas-dealersclub/) | Vendas por mês do banco `dealersclub` (o sistema de operação, pelo conector do Claude), jan/24 a nov/26 (24/11). O banco em si: [`dealersclub/README.md`](dealersclub/README.md) |
 | [`campanha-audiencia/`](projetos/campanha-audiencia/) | Pontos por lojista de 07/12 a 30/12/2026: lojistas, pontos por origem, funil dos novos, tempo das consultas (07/12) |
 | [`acompanhamento-financeiro/`](projetos/acompanhamento-financeiro/) | Contas a Receber do Omie: carteira em aberto, funil de recebimento e taxa de cancelamento; referência do Everton de 07/12 e nossas rodadas |
+| [`painel-resultados/`](projetos/painel-resultados/) | Resposta do comitente (e-mail) × banco: o anexo da LM de 09/12 contra negociação, contraproposta e transação (14/12) |
 | [`radar-de-estoque/`](projetos/radar-de-estoque/) | _(a preencher — hoje em `automations/n8n-sdk/rel-veiculos/README.md` — o projeto se chama **Radar de Estoque**)_ |
 
 ## ⚠️ O estado da documentação
