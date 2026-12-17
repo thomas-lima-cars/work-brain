@@ -429,3 +429,7 @@ precificar.
 
 ## 2026-12-11
 - **Omie passa a ler a Carteira Comercial do n8n:** o consultor vem do `carteira-comercial.json` (antes, a planilha de setembro; ela ficou de reserva). O workflow `ksZI8cqSbexqLOre` ganhou o nó Publicar Omie, que copia o JSON em `Acompanhamento financeiro/_dados` (versão `65652ec0`, run 73862 ✅). Consultor resolvido em 134 de 140 títulos (eram 75). Radar e Painel de Eventos Cars2You já liam o JSON.
+
+## 2026-12-17
+- **Carteira de Clientes no n8n (opção B aplicada pela 1ª vez):** página `https://cars2you.app.n8n.cloud/webhook/paineis/carteira` com login por conta (Data Table Acesso Paineis: 7 consultores, Donizeti e admin, senha provisória), as 2.307 lojas copiadas da planilha para a Data Table Carteira Clientes, 13 campos de contato editáveis, troca de consultor só pelo Donizeti, conflito de versão e histórico. Workflow `WxstHxfcUJzJmp3Y` publicado. A Carteira Comercial ainda lê a planilha até o comercial confirmar que parou de editá-la (D1). Pasta `automations/n8n-sdk/carteira-clientes/`.
+

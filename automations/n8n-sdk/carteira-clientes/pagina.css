@@ -1,0 +1,90 @@
+/* Carteira de Clientes — estilos próprios, por cima do design/tokens/tema.css (montar-pagina.js junta os dois). */
+[hidden]{display:none!important}
+.area{padding-left:52px}
+.topo-acoes{gap:8px}
+.botao{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+  padding:7px 12px;border-radius:var(--r-p);border:1px solid var(--borda-forte);background:var(--superficie-2);color:var(--texto)}
+.botao:hover{border-color:var(--acento)}
+.botao:disabled{opacity:.55;cursor:default}
+.botao.prim{background:var(--acento-cheio);border-color:var(--acento-cheio);color:#fff}
+.botao svg,.aba svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.quem{font-size:12px;color:var(--texto-2);white-space:nowrap}
+
+/* gaveta de filtros (regra 5c): aba à esquerda, no meio da altura */
+.aba{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:41;display:flex;flex-direction:column;align-items:center;
+  gap:6px;padding:14px 7px;border-radius:0 var(--r-m) var(--r-m) 0;border:var(--cartao-borda);border-left:0;
+  background:var(--superficie);color:var(--texto);box-shadow:var(--sombra);cursor:pointer;font:inherit}
+.aba:hover{color:var(--acento)}
+.aba span{writing-mode:vertical-rl;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.aba .cont{writing-mode:horizontal-tb;font-size:10.5px;background:var(--acento-cheio);color:#fff;border-radius:9px;padding:1px 6px;letter-spacing:0}
+.gaveta,.edicao{position:fixed;top:0;bottom:0;z-index:43;overflow:auto;padding:14px;background:var(--fundo);transition:transform .18s ease}
+.gaveta{left:0;width:min(400px,92vw);transform:translateX(-102%)}
+.edicao{right:0;width:min(620px,100vw);transform:translateX(102%)}
+.gaveta.aberta,.edicao.aberta{transform:none}
+.veu{position:fixed;inset:0;z-index:42;background:rgba(4,6,12,.45)}
+.fechar{margin-left:auto;background:none;border:0;padding:0 4px;font-size:22px;line-height:1;color:var(--texto-3);cursor:pointer}
+.fechar:hover{color:var(--texto)}
+.filtros{display:grid;gap:12px;grid-template-columns:1fr}
+.fg{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--texto-2);font-weight:600}
+.fg .ctrl,.fg input,.fg select,.fg textarea{width:100%}
+@media (prefers-reduced-motion:reduce){.gaveta,.edicao{transition:none}}
+
+/* gráficos */
+.g2 > .cartao{min-width:0}
+.rank.alto{max-height:360px;overflow:auto;padding-right:4px}
+.rank .barra{display:flex}
+.rank .barra i{border-radius:0}
+.rank .barra i.c30{background:var(--acento-cheio)}
+.rank .barra i.resto{background:var(--acento-veu)}
+.rank .val{text-align:right;white-space:nowrap}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--texto-2);margin:-4px 0 12px}
+.amostra{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.amostra.c30{background:var(--acento-cheio)}.amostra.resto{background:var(--acento-veu)}
+table.calor{width:100%;border-collapse:collapse;font-size:12.5px}
+table.calor th,table.calor td{padding:6px 8px;text-align:center}
+table.calor tbody th{text-align:left;font-weight:600;white-space:nowrap}
+table.calor td{font-variant-numeric:tabular-nums;border-radius:4px}
+table.calor td.vz{color:var(--texto-3)}
+
+/* tabela de lojistas */
+.barra-tab{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:-2px 0 12px}
+.barra-tab input{flex:1;min-width:220px}
+.rolo.alto{max-height:720px;overflow:auto}
+table.dens thead th{position:sticky;top:0;background:var(--superficie);z-index:1;white-space:nowrap}
+table.dens td{vertical-align:top;text-align:left}
+table.dens tbody tr{cursor:pointer}
+table.dens tbody tr:hover td{background:var(--acento-veu)}
+button.ord{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+button.ord.at{color:var(--texto)}
+.seta-ord{font-size:9px;min-width:8px}
+button.loja{font:inherit;font-weight:700;color:var(--texto);background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button.loja:hover{text-decoration:underline;text-decoration-style:dotted}
+.dim{color:var(--texto-3)}
+.sub2{display:block;font-size:11px;margin-top:2px;color:var(--texto-3)}
+.pagin{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px;font-size:12.5px;color:var(--texto-2)}
+
+/* painel de edição */
+.ed-info{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 14px;margin:0 0 14px;font-size:12.5px}
+.ed-info div{min-width:0}
+.ed-info dt{font-size:11px;color:var(--texto-3);font-weight:600}
+.ed-info dd{margin:2px 0 0;overflow-wrap:anywhere}
+.ed-form{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.ed-form .largo{grid-column:1/-1}
+.ed-form textarea{min-height:84px;resize:vertical;font:inherit}
+.ed-form .ctrl[disabled],.ed-form textarea[disabled]{opacity:.7}
+.fora{font-weight:400;color:var(--atencao,#B7791F)}
+.mudou{box-shadow:0 0 0 2px var(--acento-cheio)}
+.ed-acoes{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.msg{font-size:12.5px}
+.msg.pos{color:var(--positivo)}.msg.neg{color:var(--negativo)}
+.ed-hist{font-size:11.5px;color:var(--texto-3);margin-top:8px}
+@media (max-width:620px){
+  .area{padding-left:12px}
+  .topo-in{grid-template-columns:auto 1fr auto;gap:8px}
+  .logo-extensa{display:none}.logo-curta{display:block;height:22px}
+  .topo-tit h1{font-size:17px}
+  .quem{display:none}
+  .aba{top:auto;bottom:16px;transform:none;flex-direction:row}
+  .aba span{writing-mode:horizontal-tb}
+  .ed-form{grid-template-columns:1fr}
+}

@@ -2,6 +2,11 @@
 
 **Data:** 2026-12-17 · **Quem decidiu:** Thomas · **Executou:** sessão do status manual do Painel de Resultados
 
+> ✅ **Aplicada em 17/12/2026 na Carteira de Clientes** (workflow `WxstHxfcUJzJmp3Y`, tabela de contas Acesso Paineis
+> `yYnCUsiEcGeQf8lX`). Como ficou: `automations/n8n-sdk/portal-paginas/README.md` e `automations/n8n-sdk/carteira-clientes/README.md`.
+> Diferenças do desenho abaixo: coluna nova `pode_trocar_consultor`; contas com uma senha provisória igual para todos
+> (decisão do Thomas, a trocar); a página chega com os dados dentro (abrir = 1 execução).
+
 ## O que se decidiu
 
 "Não vamos aplicar ainda a esse projeto, guarde essas informações com a opção B para ser aplicado ao próximo."

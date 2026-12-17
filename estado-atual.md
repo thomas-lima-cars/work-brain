@@ -1,7 +1,13 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-17 (madrugada; status de pagamento manual testado, decisão de servir painel interativo pelo n8n).
+> **Última atualização:** 2026-12-17 (madrugada, 2ª sessão; Carteira de Clientes no ar pelo n8n com login por conta).
+> - **Carteira de Clientes no n8n (17/12, opção B aplicada):** `https://cars2you.app.n8n.cloud/webhook/paineis/carteira`,
+>   login por conta (Data Table **Acesso Paineis** `yYnCUsiEcGeQf8lX`: 7 consultores, Donizeti e admin, **senha
+>   provisória igual para todos**), as 2.307 lojas copiadas para a Data Table **Carteira Clientes** (importação única),
+>   13 campos de contato editáveis, troca de consultor só pelo Donizeti, 409 em conflito e histórico. Workflow
+>   **`WxstHxfcUJzJmp3Y`** publicado (versão `9a9be0ad`); execuções de produção não guardadas. Testado sem senha
+>   (401 e gravação com acesso fixado); **o login real fica para o Thomas**. Pasta `automations/n8n-sdk/carteira-clientes/`.
 > - **Status de pagamento manual (16–17/12, teste, não aplicado):** lançar o pagamento pela placa no Painel de Resultados,
 >   gravado numa Data Table do n8n (`WpYmLg5WycbXx6Nk`) por um webhook (`FF6gfDzfqaoBBCgk`). Funciona do PC; **no SharePoint
 >   os botões não funcionam** (o SharePoint não roda o JS do HTML). Cópia de teste do painel `FQcqwXuF1fsOA69J` (sem publicar)
@@ -281,6 +287,8 @@
 - **bradesco** — _(estado a preencher)_
 
 ## ⚙️ Rodando em produção (sem demanda ativa minha)
+- **Carteira Clientes** (`WxstHxfcUJzJmp3Y`) — não roda sozinho: três webhooks com login (abrir, recarregar, salvar =
+  1 execução cada), desde 17/12. Sem alerta: erro aparece só para quem usa a página.
 - **Painel de Resultados** (`BSoBFxGpwc35YF4N`) — de hora em hora das 9h às 18h, só banco + carteira, desde 16/12.
   Sem alerta de falha: erro só no histórico de execuções do n8n.
 - **Estoque e precificação** — tarefa do Windows no PC (7h e no logon, precisa de VPN) → Receber Estudos →
@@ -305,6 +313,9 @@
 - **outros** — coringa, sem movimento
 
 ## 🔥 Decisões em aberto
+- 🔴 **Carteira de Clientes, D1 (17/12):** o comercial parou de editar a planilha das carteiras? Só com esse ok o
+  Carteira Comercial (`ksZI8cqSbexqLOre`) passa a ler a Data Table Carteira Clientes; até lá, o que se edita na página
+  não chega ao Radar, ao Painel de Eventos nem ao Omie. O Importar Carteira (`sdjnLRvfqoBjchxg`) não deve rodar de novo.
 - 🔴 **Radar passou do tamanho (25/11):** HTML de 11,9 MB e 27 pares ≥ 70 cortados pelo teto de 150, com a base
   dobrada (2.322 veículos). Subir o teto, baixar o mínimo de 30 por veículo ou aceitar?
 - 🔵 **Painel Cars2You, 30/11 — escolhas minhas:** "faltaram" em mês passado; ▲ +y verde na meta ou acima nos
@@ -358,6 +369,9 @@
   **Canal único de alerta de falha dos crons.**
 
 ## 📌 Cobranças minhas (preciso agir)
+- 🔴 **Carteira de Clientes (17/12):** entrar com uma conta real e testar · mandar o texto de boas-vindas aos
+  consultores e ao Donizeti · trocar a senha provisória (fraca e igual para todos; `portal-paginas/gera-conta.js`) ·
+  medir as execuções por dia depois de uma semana.
 - 🔴 **Painel de Resultados:** conferir a 1ª rodada agendada (16/12 9h) · responder as perguntas do README (janela de
   90 dias e o Itaú dentro? prazo de pagamento para "em aberto" virar "atrasado"? a LM recebe fora da plataforma? quem
   recebe o link?) · apagar as execuções 74342–74350 no n8n (anexos com dado de comprador, da versão dos e-mails).

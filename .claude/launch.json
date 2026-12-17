@@ -16,6 +16,16 @@
         "automations/n8n-sdk/painel-resultados/status-manual/servidor-teste.js"
       ],
       "port": 8778
+    },
+    {
+      "name": "teste-carteira",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "automations/n8n-sdk/carteira-clientes/servidor-teste.js",
+        "--como",
+        "bianca"
+      ],
+      "port": 5681
     }
   ]
 }

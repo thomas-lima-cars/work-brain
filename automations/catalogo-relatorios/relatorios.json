@@ -186,6 +186,13 @@
       "formato": "E-mail", "quando": "Diário", "modo": "agendado",
       "onde": "E-mail", "para": "Operação",
       "situacao": "producao"
+    },
+    {
+      "ops": ["cars2you"], "nome": "Carteira de Clientes", "wf": "WxstHxfcUJzJmp3Y",
+      "mostra": "As lojas da carteira comercial por consultor, com contato, próxima ação e situação; os consultores atualizam 13 campos de contato pela própria página.",
+      "formato": "HTML interativo", "quando": "Quando alguém abre a página", "modo": "manual",
+      "onde": "Página servida pelo n8n (paineis/carteira), com login por conta", "para": "Consultores comerciais, Donizeti e admin",
+      "situacao": "producao"
     }
   ]
 }
