@@ -1,7 +1,13 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-16 (madrugada/manhã; Painel de Resultados só do banco, no ar).
+> **Última atualização:** 2026-12-17 (madrugada; status de pagamento manual testado, decisão de servir painel interativo pelo n8n).
+> - **Status de pagamento manual (16–17/12, teste, não aplicado):** lançar o pagamento pela placa no Painel de Resultados,
+>   gravado numa Data Table do n8n (`WpYmLg5WycbXx6Nk`) por um webhook (`FF6gfDzfqaoBBCgk`). Funciona do PC; **no SharePoint
+>   os botões não funcionam** (o SharePoint não roda o JS do HTML). Cópia de teste do painel `FQcqwXuF1fsOA69J` (sem publicar)
+>   com os pontos "Banco + status" e "Só status (sem banco)". **Decisão:** não aplicar a este painel; o próximo painel
+>   interativo nasce **servido pelo n8n com login por conta e páginas por conta (opção B)** —
+>   `memory/decisions/2026-12-17-acesso-paginas-n8n.md`. Peças de teste mantidas por ora (README de `status-manual/`).
 > - **Painel de Resultados no ar, só do banco (16/12):** refeito sem as planilhas dos e-mails — negociações dos eventos
 >   encerrados nos últimos 90 dias, todo comitente, com **aprovação** (aprovado, contraproposta, automática, aguardando,
 >   recusado), **pagamento** (pago, em confirmação, aguardando, cancelada; LM "sem baixa") e **cancelamento** (motivo),
@@ -355,6 +361,8 @@
 - 🔴 **Painel de Resultados:** conferir a 1ª rodada agendada (16/12 9h) · responder as perguntas do README (janela de
   90 dias e o Itaú dentro? prazo de pagamento para "em aberto" virar "atrasado"? a LM recebe fora da plataforma? quem
   recebe o link?) · apagar as execuções 74342–74350 no n8n (anexos com dado de comprador, da versão dos e-mails).
+  · peças de teste do status manual (cópia `FQcqwXuF1fsOA69J`, HTML e JSON de teste no SharePoint, lançamento
+  RHB-7C28 na tabela): limpar quando decidir.
 - 🔴 **Omie:** combinar com o Everton que ele para de rodar (sessão única) · trocar a senha do `powerbi@` (passou
   pelo chat em 09/12; trocar refaz o 1º login)
 - 🔵 **Omie:** confirmar com o financeiro o título de R$ 176.790 da carteira de 07/12 · a senha do `powerbi@` está

@@ -189,7 +189,7 @@ if (fs.existsSync(path.join(__dirname, 'n8n', 'cruzar-resultados.js'))) {
   const pecas = roda(n8n('pecas-tema.js'), {});
   const dv = roda(n8n('montar-painel.js'), Object.assign({ 'Peças do Tema': pecas }, nosM))[0].json;
   prova('n8n/montar-painel.js + Peças do Tema = fonte (página e dados)', JSON.stringify(pagina(dv.html)) === JSON.stringify(pagina(html)) &&
-    JSON.stringify(Object.assign({}, dv.resumo, { bytes_html: 0 })) === JSON.stringify(Object.assign({}, out.resumo, { bytes_html: 0 })));
+    JSON.stringify(Object.assign({}, dv.resumo, { bytes_html: 0, bytes_sem_dados: 0 })) === JSON.stringify(Object.assign({}, out.resumo, { bytes_html: 0, bytes_sem_dados: 0 })));
   prova('n8n/virar-arquivo.js = fonte', roda(n8n('virar-arquivo.js'), {}, [item(out)])[0].binary.data.data === V.binary.data.data);
   const sobra = fs.readdirSync(path.join(__dirname, 'n8n')).filter((f) => ['montar-consultas.js', 'cruzar-resultados.js', 'pecas-tema.js',
     'montar-painel.js', 'virar-arquivo.js'].indexOf(f) < 0);
@@ -198,8 +198,88 @@ if (fs.existsSync(path.join(__dirname, 'n8n', 'cruzar-resultados.js'))) {
   prova('n8n/ gerado (node _prepara-n8n.js)', false);
 }
 
+/* ── status de pagamento manual (16/12, teste) ─────────────────────────── */
+prova('manual: sem o nó Ler Status Manual, nada muda e o cartão some', out.resumo.manual.lancados === 0 && out.resumo.manual.configurado === false &&
+  html.indexOf('<section class="cartao" id="man" hidden>') > 0 && dadosHtml.status_url === '', out.resumo.manual);
+/* a negociação 10 (C6, em confirmação, aprovada 24 h depois do fim) ganha placa própria */
+const CRm = JSON.parse(JSON.stringify(CR));
+CRm.dados.linhas.forEach((l) => { if (l.id === 10) l.pl = 'XYZ9A88'; });
+const linhaM = (r) => item(Object.assign({ obs: '', quem: 'Teste' }, r));
+const comManual = (rows, troca) => roda('montar-painel.js', { 'Cruzar Resultados': [item(JSON.parse(JSON.stringify(CRm)))], 'Ler Status Manual': rows }, [], troca)[0].json;
+const m1 = comManual([linhaM({ placa: 'XYZ9A88', status: 'Pago', alterado_em: '2026-12-14 16:00', obs: 'comprovante' }),
+  linhaM({ placa: 'ZZZ0Z00', status: 'Pago', alterado_em: '2026-12-14 16:00' })]);
+const dm1 = JSON.parse(m1.html.slice(m1.html.lastIndexOf('APP(') + 4, m1.html.lastIndexOf(');</script>')));
+const l10 = dm1.linhas.find((l) => l.id === 10);
+prova('manual: o JSON vence o banco na placa (em confirmação → pago)', l10.pg === 'Pago' && l10.bd.pg === 'Em confirmação' && l10.mn.st === 'Pago' &&
+  l10.mn.obs === 'comprovante', l10);
+prova('manual: dias até pagar contados da aprovação até o lançamento', l10.dp === 3 && l10.da === null, l10);
+prova('manual: entra nas contas (pagos +1, em aberto -1)', m1.resumo.kpi.pagos === k.pagos + 1 && m1.resumo.kpi.abertos === k.abertos - 1, m1.resumo.kpi);
+prova('manual: placa sem venda no painel fica de fora', m1.resumo.manual.aplicados === 1 && JSON.stringify(m1.resumo.manual.fora) === '["ZZZ0Z00"]', m1.resumo.manual);
+prova('manual: as outras linhas seguem o banco', dm1.linhas.filter((l) => l.id !== 10).every((l) => !l.mn && l.pg === L[l.id].pg));
+const aplica = new Function(corpo('aplicaManual') + '; return aplicaManual;')();
+const dIdem = JSON.parse(JSON.stringify(dm1));
+aplica(dIdem); aplica(dIdem);
+prova('manual: aplicar de novo não muda nada', JSON.stringify(dIdem.linhas) === JSON.stringify(dm1.linhas));
+dIdem.manual = {};
+aplica(dIdem);
+const l10v = dIdem.linhas.find((l) => l.id === 10);
+prova('manual: sem o lançamento a linha volta ao banco', l10v.pg === 'Em confirmação' && l10v.da === L[10].da && !l10v.bd && !l10v.mn, l10v);
+const dCanc = JSON.parse(JSON.stringify(dm1));
+dCanc.manual = { XYZ9A88: { st: 'Cancelada', em: '2026-12-13 16:00', obs: 'desistiu', quem: 'T' } };
+aplica(dCanc);
+const l10c = dCanc.linhas.find((l) => l.id === 10);
+prova('manual: cancelada com dias até cancelar e a observação no motivo', l10c.pg === 'Cancelada' && l10c.dc === 2 && l10c.mc === 'Sem motivo registrado' &&
+  l10c.mt === 'desistiu' && l10c.cp === 0, l10c);
+const dRepete = JSON.parse(JSON.stringify(dm1));
+dRepete.manual = { ABC1D23: { st: 'Pago', em: '2026-12-15 16:00', obs: '', quem: 'T' } };
+aplica(dRepete);
+const marcadas = dRepete.linhas.filter((l) => l.mn);
+prova('manual: placa repetida vale só na venda mais recente', marcadas.length === 1 && marcadas[0].id === 110 && marcadas[0].ev === 3 && marcadas[0].bd.pg === 'Cancelada', marcadas.map((l) => l.id));
+prova('manual: status fora da lista é ignorado', (() => { const d = JSON.parse(JSON.stringify(dm1)); d.manual = { XYZ9A88: { st: 'Pago parcial' } }; aplica(d);
+  return d.linhas.every((l) => !l.mn); })());
+const m2 = comManual([], { __STATUS_URL__: 'https://exemplo.n8n/webhook/status-pagamento', __STATUS_LEITURA__: 'k1' });
+const dm2 = JSON.parse(m2.html.slice(m2.html.lastIndexOf('APP(') + 4, m2.html.lastIndexOf(');</script>')));
+prova('manual: com endereço e chave trocados, o painel lê e grava no webhook', m2.resumo.manual.configurado === true &&
+  dm2.status_url === 'https://exemplo.n8n/webhook/status-pagamento' && dm2.status_leitura === 'k1', m2.resumo.manual);
+prova('manual: só um marcador trocado não liga', comManual([], { __STATUS_URL__: 'https://x' }).resumo.manual.configurado === false);
+prova('manual: cartão, filtro e colunas no HTML', html.indexOf('id="m-form"') > 0 && html.indexOf('>Status manual</option>') > 0 &&
+  html.indexOf('Pagamento no banco') > 0 && html.indexOf('Voltar ao banco') > 0);
+prova('n8n/montar-painel.js com o status manual = fonte', (() => {
+  const nosV = { 'Cruzar Resultados': [item(JSON.parse(JSON.stringify(CRm)))], 'Ler Status Manual': [linhaM({ placa: 'XYZ9A88', status: 'Pago', alterado_em: '2026-12-14 16:00' })] };
+  const a = roda(n8n('montar-painel.js'), Object.assign({ 'Peças do Tema': roda(n8n('pecas-tema.js'), {}) }, JSON.parse(JSON.stringify(nosV))))[0].json;
+  const b = roda('montar-painel.js', JSON.parse(JSON.stringify(nosV)))[0].json;
+  return JSON.stringify(pagina(a.html)) === JSON.stringify(pagina(b.html)) && a.resumo.manual.aplicados === 1;
+})());
+
+/* os nós do webhook (status-manual/) */
+const pede = (body) => roda('status-manual/conferir-pedido.js', {}, [item({ body: body })])[0].json;
+const pOk = pede({ chave: 'x', placa: 'abc-1d23', status: 'Pago', obs: '  ok  ', quem: 'Thomas' });
+prova('webhook: placa Mercosul normalizada, status e nome', pOk.placa === 'ABC1D23' && pOk.status === 'Pago' && pOk.obs === 'ok' && pOk.quem === 'Thomas' &&
+  pOk.remover === false && pOk.alterado_em.length === 16 && pOk.alterado_em.charAt(10) === ' ', pOk);
+prova('webhook: placa antiga (ABC1234) passa', pede({ placa: 'ABC1234', status: 'Cancelada', quem: 'Ana' }).placa === 'ABC1234');
+const pVolta = pede({ placa: 'ABC1D23', status: 'Voltar ao banco', quem: 'Ana' });
+prova('webhook: voltar ao banco = remover, sem status', pVolta.remover === true && pVolta.status === '', pVolta);
+prova('webhook: placa fora do formato falha alto', /placa/.test(lanca(() => pede({ placa: '1BC1D23', status: 'Pago', quem: 'Ana' }))) &&
+  /placa/.test(lanca(() => pede({ placa: 'ABC1D2', status: 'Pago', quem: 'Ana' }))));
+prova('webhook: status desconhecido falha alto', /status/.test(lanca(() => pede({ placa: 'ABC1D23', status: 'Pago parcial', quem: 'Ana' }))));
+prova('webhook: sem nome falha alto', /nome/.test(lanca(() => pede({ placa: 'ABC1D23', status: 'Pago', quem: ' ' }))));
+prova('webhook: observação cortada em 200', pede({ placa: 'ABC1D23', status: 'Pago', quem: 'Ana', obs: 'x'.repeat(500) }).obs.length === 200);
+const jv = roda('status-manual/montar-json.js', { 'Buscar Status': [item({})] })[0].json;
+prova('webhook: tabela vazia = JSON vazio', jv.ok === true && jv.total === 0 && JSON.stringify(jv.status) === '{}', jv);
+const jc = roda('status-manual/montar-json.js', { 'Buscar Status': [item({ placa: 'abc1d23', status: 'Pago', alterado_em: '2026-12-14 16:00', obs: '', quem: 'Ana' }),
+  item({ placa: 'XYZ9A88', status: 'Pago parcial' })] })[0].json;
+prova('webhook: JSON por placa, status fora da lista fica de fora', jc.total === 1 && jc.status.ABC1D23.st === 'Pago' && jc.status.ABC1D23.em === '2026-12-14 16:00', jc);
+const rp = roda('status-manual/resposta.js', { 'Conferir Pedido': [item(pOk)] })[0].json;
+prova('webhook: resposta com ok e a hora do lançamento', rp.ok === true && rp.placa === 'ABC1D23' && rp.em === pOk.alterado_em && rp.removido === false, rp);
+const wfTs = fs.readFileSync(path.join(__dirname, 'status-manual', 'status-manual.wf.ts'), 'utf8');
+prova('webhook: .wf.ts do repo sem chave (só marcadores)', wfTs.indexOf("'__LEITURA__'") > 0 && wfTs.indexOf("'__EDICAO__'") > 0 &&
+  wfTs.indexOf("'__TABELA_ID__'") > 0 && wfTs.indexOf('leitura-teste') < 0);
+const { enxuga } = require('./_enxuga');
+prova('webhook: .wf.ts com os nós desta pasta', ['conferir-pedido.js', 'montar-json.js', 'resposta.js'].every((f) =>
+  wfTs.indexOf(enxuga(fs.readFileSync(path.join(__dirname, 'status-manual', f), 'utf8').split(String.fromCharCode(13, 10)).join(String.fromCharCode(10)))) > 0));
+
 /* ── forma dos arquivos ───────────────────────────────────────────────── */
-['calcula', 'APP'].forEach((f) => {
+['calcula', 'APP', 'aplicaManual'].forEach((f) => {
   const c = corpo(f);
   prova(f + ': existe', c.length > 500);
   prova(f + ': sem barra invertida', c.indexOf(String.fromCharCode(92)) < 0);
@@ -216,6 +296,20 @@ fs.readdirSync(path.join(__dirname, 'n8n')).forEach((f) => {
   const kb = Buffer.byteLength(fs.readFileSync(path.join(__dirname, 'n8n', f), 'utf8')) / 1024;
   prova('n8n/' + f + ' cabe num nó (≤ 56 KB)', kb <= 56, Math.round(kb) + ' KB');
 });
+
+/* ── ponto de início "Só status" (17/12): os dados guardados no lugar do Cruzar Resultados ── */
+const semHora = (h) => h.split(/"status_em":"[^"]*"/).join('').split(/status manual de [0-9\/: ]+/).join('');
+const pelaGuarda = roda('montar-painel.js', { 'Ler Dados Guardados': [item(JSON.parse(JSON.stringify(CR)))] }, [])[0].json;
+const pelaCruza = roda('montar-painel.js', { 'Cruzar Resultados': [item(JSON.parse(JSON.stringify(CR)))] }, [])[0].json;
+prova('só status: com os dados guardados, o mesmo HTML do Cruzar Resultados', semHora(pelaGuarda.html) === semHora(pelaCruza.html));
+prova('só status: o resumo diz de onde vieram os dados', pelaGuarda.resumo.origem === 'Ler Dados Guardados' && pelaCruza.resumo.origem === 'Cruzar Resultados');
+let erroSem = '';
+try { roda('montar-painel.js', {}, []); } catch (e) { erroSem = String(e.message || e); }
+prova('só status: sem dados de nenhum dos dois, falha alto', erroSem.indexOf('Ler Dados Guardados não trouxe') >= 0, erroSem);
+const velho = JSON.parse(JSON.stringify(CR));
+velho.dados.agora = '2026-12-01 09:00';
+const hv = roda('montar-painel.js', { 'Ler Dados Guardados': [item(velho)] }, [])[0].json.html;
+prova('só status: rodapé mostra a hora do status quando o banco é de outra hora', hv.indexOf("' · status manual de '") > 0);
 
 console.log((falhas ? '✗ ' : '✓ ') + ok + ' provas passaram' + (falhas ? ', ' + falhas + ' falharam' : ''));
 process.exit(falhas ? 1 : 0);

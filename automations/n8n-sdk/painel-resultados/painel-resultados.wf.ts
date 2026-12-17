@@ -317,12 +317,30 @@ return [{ json: { dados: dados, resumo: resumo } }];
   }
 });
 
+const statusManual = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: 'Ler Status Manual',
+    position: [1120, 0],
+    executeOnce: true,
+    alwaysOutputData: true,
+    onError: 'continueRegularOutput',
+    parameters: {
+      resource: 'row',
+      operation: 'get',
+      dataTableId: { __rl: true, mode: 'id', value: 'WpYmLg5WycbXx6Nk', cachedResultName: 'Status Pagamento Manual' },
+      returnAll: true
+    }
+  }
+});
+
 const tema = node({
   type: 'n8n-nodes-base.code',
   version: 2,
   config: {
     name: 'Peças do Tema',
-    position: [1120, 0],
+    position: [1344, 0],
     parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const CSS_TEMA = [
   ':root{--marca-azul:       #1523A0;--marca-azul-claro: #487DEA;--marca-cinza:      #E4E6E6;',
   '--marca-vinho:      #6F4047;--marca-vermelho:   #7F1112;--d-verde:          #0E7C55;',
@@ -461,13 +479,74 @@ const painel = node({
   version: 2,
   config: {
     name: 'Montar Painel',
-    position: [1344, 0],
+    position: [1568, 0],
     parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const PECAS = $('Peças do Tema').first().json;
 const CSS_TEMA = PECAS.CSS_TEMA;
 const LOGO_EXTENSA = PECAS.LOGO_EXTENSA;
 const LOGO_CURTA = PECAS.LOGO_CURTA;
-const DADOS = $('Cruzar Resultados').first().json.dados;
-if (!DADOS || !Array.isArray(DADOS.linhas) || !Array.isArray(DADOS.eventos)) throw new Error('Cruzar Resultados não trouxe as linhas do painel');
+let DADOS = null;
+let origemDados = 'Cruzar Resultados';
+try { DADOS = $('Cruzar Resultados').first().json.dados; } catch (e) { DADOS = null; }
+if (!DADOS) {
+  origemDados = 'Ler Dados Guardados';
+  try { DADOS = $('Ler Dados Guardados').first().json.dados; } catch (e) { DADOS = null; }
+}
+if (!DADOS || !Array.isArray(DADOS.linhas) || !Array.isArray(DADOS.eventos)) throw new Error(origemDados + ' não trouxe as linhas do painel');
+DADOS.status_em = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 16).split('T').join(' ');
+const STATUS_URL = '__STATUS_URL__';
+const STATUS_LEITURA = '__STATUS_LEITURA__';
+let manualLinhas = [];
+try { manualLinhas = $('Ler Status Manual').all().map((i) => i.json); } catch (e) { manualLinhas = []; }
+DADOS.manual = {};
+manualLinhas.forEach((r) => {
+  const pl = String((r && r.placa) || '').toUpperCase().split('-').join('').trim();
+  if (pl && r.status) DADOS.manual[pl] = { st: String(r.status), em: String(r.alterado_em || ''), obs: String(r.obs || ''), quem: String(r.quem || '') };
+});
+const configurado = STATUS_URL.indexOf('__') !== 0 && STATUS_LEITURA.indexOf('__') !== 0;
+DADOS.status_url = configurado ? STATUS_URL : '';
+DADOS.status_leitura = configurado ? STATUS_LEITURA : '';
+aplicaManual(DADOS);
+function aplicaManual(D) {
+  const PGS = ['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada'];
+  const CAMPOS = ['pg', 'dp', 'da', 'dc', 'mc', 'mt', 'cp'];
+  const ms = (s) => {
+    const t = String(s || '');
+    if (t.length < 16) return null;
+    return Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 1, Number(t.slice(8, 10)), Number(t.slice(11, 13)), Number(t.slice(14, 16)));
+  };
+  const dias = (a, b) => (a === null || b === null ? null : Math.round((b - a) / 864000) / 100);
+  const fim = {};
+  D.eventos.forEach((e) => { fim[e.ev] = e.d; });
+  const alvo = {};
+  D.linhas.forEach((l) => {
+    if (l.bd) { CAMPOS.forEach((k) => { l[k] = l.bd[k]; }); delete l.bd; delete l.mn; }
+    if (!l.pg) return;
+    const a = alvo[l.pl];
+    if (!a || fim[l.ev] > fim[a.ev] || (fim[l.ev] === fim[a.ev] && l.id > a.id)) alvo[l.pl] = l;
+  });
+  const M = D.manual || {};
+  const fora = [];
+  Object.keys(M).forEach((pl) => {
+    const m = M[pl];
+    if (!m || PGS.indexOf(m.st) < 0) return;
+    const l = alvo[pl];
+    if (!l) { fora.push(pl); return; }
+    l.bd = {};
+    CAMPOS.forEach((k) => { l.bd[k] = l[k]; });
+    l.mn = { st: m.st, em: m.em || '', obs: m.obs || '', quem: m.quem || '' };
+    if (m.st === l.bd.pg) return;
+    const f = ms(fim[l.ev]);
+    const base = f === null ? null : f + (l.ha !== null && l.ha !== undefined ? l.ha * 3600000 : 0);
+    l.pg = m.st; l.dp = null; l.da = null; l.dc = null; l.mc = ''; l.mt = ''; l.cp = 0;
+    if (m.st === 'Pago') l.dp = dias(base, ms(m.em));
+    else if (m.st === 'Cancelada') {
+      l.dc = dias(base, ms(m.em));
+      l.mc = l.bd.mc || 'Sem motivo registrado'; l.mt = l.bd.mt || m.obs || ''; l.cp = l.bd.pg === 'Pago' ? 1 : 0;
+    } else l.da = dias(base, ms(D.agora));
+  });
+  D.manual_fora = fora.sort();
+  return D;
+}
 function calcula(D, F) {
   const AP = ['Aprovado', 'Aprovado na contraproposta', 'Aprovação automática', 'Aguardando o comitente',
     'Contraproposta com o comprador', 'Recusado pelo comitente', 'Contra recusada pelo comprador', 'Em andamento'];
@@ -587,6 +666,8 @@ function APP(D) {
   let R = null; let ordem = { k: 'd', dir: -1 }; let busca = ''; let mostra = 100;
   const EV = {};
   D.eventos.forEach((e) => { EV[e.ev] = e; });
+  D.manual = D.manual || {};
+  aplicaManual(D);
   const unicos = (lista, f) => Object.keys(lista.reduce((o, l) => { o[f(l)] = 1; return o; }, {}));
   $('#f-cm').innerHTML = '<option value="">Todos os comitentes</option>' +
     unicos(D.eventos, (e) => e.cm).sort().map((c) => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
@@ -686,8 +767,10 @@ function APP(D) {
     { k: 'mc', t: 'Cancelamento', v: (x) => x.mc || '~' },
     { k: 'cn', t: 'Consultor', v: (x) => (x.cn || '~') }
   ];
-  const casa = (x) => (!T.ap || x.ap === T.ap) && (!T.pg || (T.pg === 'Sem venda' ? !x.pg : x.pg === T.pg)) && (!T.mc || x.mc === T.mc) &&
-    (!busca || [x.pl, x.ve, x.rz, x.cj, EV[x.ev].en, x.cm, x.id, x.an, x.mt, nomeCons(x.cn)].join(' ').toLowerCase().indexOf(busca) >= 0);
+  const casa = (x) => (!T.ap || x.ap === T.ap) && (!T.pg || (T.pg === 'Sem venda' ? !x.pg : T.pg === 'Status manual' ? !!x.mn : x.pg === T.pg)) &&
+    (!T.mc || x.mc === T.mc) &&
+    (!busca || [x.pl, x.ve, x.rz, x.cj, EV[x.ev].en, x.cm, x.id, x.an, x.mt, nomeCons(x.cn), x.mn ? x.mn.obs + ' ' + x.mn.quem : '']
+      .join(' ').toLowerCase().indexOf(busca) >= 0);
   function filtradas() {
     const c = COLS.find((x) => x.k === ordem.k);
     return R.linhas.filter(casa).slice().sort((a, b) => {
@@ -703,6 +786,12 @@ function APP(D) {
     if (x.pg === 'Pago') sub = x.dp !== null ? 'em ' + tempoD(x.dp) : 'sem data de pagamento';
     else if (x.pg === 'Cancelada') sub = x.cp ? 'depois de paga' : x.dc !== null ? 'em ' + tempoD(x.dc) : '';
     else sub = x.da !== null ? 'há ' + tempoD(x.da) : '';
+    if (x.mn) {
+      const d = '<b>Status manual</b><br>' + esc(x.mn.st) + ' · ' + esc(dataHoraBr(x.mn.em)) + (x.mn.quem ? ' · ' + esc(x.mn.quem) : '') +
+        (x.mn.obs ? '<br>' + esc(x.mn.obs) : '') + '<br>No banco: ' + esc(x.bd.pg);
+      return '<span class="tag ' + CL_PG[x.pg] + '" tabindex="0" data-dica="' + esc(d) + '">' + esc(x.pg) + '</span>' +
+        '<span class="tag mini manual">manual</span><span class="sub dim">' + esc(sub ? sub + ' · ' : '') + 'banco: ' + esc(x.bd.pg) + '</span>';
+    }
     return '<span class="tag ' + CL_PG[x.pg] + '">' + esc(x.pg) + '</span><span class="sub dim">' + esc(sub) + '</span>';
   }
   function tabela() {
@@ -714,7 +803,8 @@ function APP(D) {
     $('#t-corpo').innerHTML = ls.slice(0, mostra).map((x) => {
       const e = EV[x.ev];
       return '<tr><td><span class="forte sem-quebra">' + esc(x.cm) + '</span><span class="sub dim">' + dataBr(e.d).slice(0, 5) + ' · ' + esc(e.en) + '</span></td>' +
-        '<td class="sem-quebra"><span class="forte">' + esc(placaFmt(x.pl)) + '</span><span class="sub dim">' + esc(x.ve) + '</span>' +
+        '<td class="sem-quebra' + (D.status_url && x.pg ? ' pl-clic" data-pl="' + esc(x.pl) + '" title="Lançar o status de pagamento desta placa' : '') + '">' +
+        '<span class="forte">' + esc(placaFmt(x.pl)) + '</span><span class="sub dim">' + esc(x.ve) + '</span>' +
         '<span class="sub dim">anúncio ' + x.an + '</span></td>' +
         '<td><span>' + esc(x.rz || '—') + '</span><span class="sub dim">' + esc(cnpjFmt(x.cj)) + '</span></td>' +
         '<td class="n">' + brl(x.vl) + '</td>' +
@@ -740,7 +830,8 @@ function APP(D) {
   $('#exporta').addEventListener('click', () => {
     const cab = ['Comitente', 'Data do evento', 'Evento', 'Negociação', 'Anúncio', 'Placa', 'Veículo', 'Comprador', 'CNPJ', 'Consultor',
       'Oferta vencedora', 'Status no sistema', 'Aprovação', 'Horas até aprovar', 'Pagamento', 'Dias até pagar', 'Dias em aberto',
-      'Dias até cancelar', 'Cancelada depois de paga', 'Motivo do cancelamento', 'Motivo registrado'];
+      'Dias até cancelar', 'Cancelada depois de paga', 'Motivo do cancelamento', 'Motivo registrado',
+      'Pagamento no banco', 'Status manual em', 'Status manual por', 'Observação do status manual'];
     const q = (v) => {
       const s = String(v === null || v === undefined ? '' : v);
       return s.indexOf(';') >= 0 || s.indexOf('"') >= 0 || s.indexOf(String.fromCharCode(10)) >= 0 ? '"' + s.split('"').join('""') + '"' : s;
@@ -749,13 +840,96 @@ function APP(D) {
     const ls = filtradas();
     const out = [cab.map(q).join(';')].concat(ls.map((x) => [x.cm, dataHoraBr(EV[x.ev].d), EV[x.ev].en, x.id, x.an, placaFmt(x.pl), x.ve,
       x.rz, cnpjFmt(x.cj), x.rz || x.cj ? nomeCons(x.cn) : '', brlc(x.vl), ST[x.st] || x.st, x.ap, dec(x.ha), x.pg, dec(x.dp), dec(x.da),
-      dec(x.dc), x.pg === 'Cancelada' ? (x.cp ? 'Sim' : 'Não') : '', x.mc, x.mt].map(q).join(';')));
+      dec(x.dc), x.pg === 'Cancelada' ? (x.cp ? 'Sim' : 'Não') : '', x.mc, x.mt,
+      x.mn ? x.bd.pg : x.pg, x.mn ? dataHoraBr(x.mn.em) : '', x.mn ? x.mn.quem : '', x.mn ? x.mn.obs : ''].map(q).join(';')));
     const url = URL.createObjectURL(new Blob([String.fromCharCode(0xFEFF) + out.join(String.fromCharCode(13, 10))], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url; a.download = 'resultados-comitentes-' + D.agora.slice(0, 10) + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
+  const VOLTA = 'Voltar ao banco';
+  const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const normPlaca = (s) => String(s || '').toUpperCase().split('').filter((c) => LETRAS.indexOf(c) >= 0).join('');
+  const guarda = (k, v) => { try { localStorage.setItem('painel-resultados-' + k, v); } catch (e) { return; } };
+  const lembra = (k) => { try { return localStorage.getItem('painel-resultados-' + k) || ''; } catch (e) { return ''; } };
+  function vendaDa(pl) {
+    let a = null;
+    D.linhas.forEach((l) => {
+      const pg = l.bd ? l.bd.pg : l.pg;
+      if (!pg || l.pl !== pl) return;
+      const d = EV[l.ev].d; const da = a ? EV[a.ev].d : '';
+      if (!a || d > da || (d === da && l.id > a.id)) a = l;
+    });
+    return a;
+  }
+  function mensagem(t, tipo) { const m = $('#m-msg'); m.textContent = t; m.className = 'sub man-msg ' + (tipo || ''); }
+  function fonte(t) { $('#m-fonte').textContent = t; }
+  function atual() {
+    const n = Object.keys(D.manual).length - (D.manual_fora || []).length;
+    $('#n-man').textContent = nf(n) + (n === 1 ? ' placa manual' : ' placas manuais');
+    const pl = normPlaca($('#m-placa').value);
+    const el = $('#m-atual');
+    if (pl.length < 7) { el.innerHTML = ''; return; }
+    const l = vendaDa(pl);
+    if (!l) { el.innerHTML = '<span class="neg">Placa sem venda aprovada no painel.</span>'; return; }
+    el.innerHTML = '<b>' + esc(placaFmt(pl)) + '</b> · ' + esc(l.ve) + ' · ' + esc(l.cm) + ', ' + dataBr(EV[l.ev].d).slice(0, 5) +
+      ' · no banco: <b>' + esc(l.bd ? l.bd.pg : l.pg) + '</b>' +
+      (l.mn ? ' · manual: <b>' + esc(l.mn.st) + '</b> em ' + esc(dataHoraBr(l.mn.em)) + (l.mn.quem ? ' por ' + esc(l.mn.quem) : '') : '');
+  }
+  function aplicaERedesenha() { aplicaManual(D); render(); atual(); }
+  function lerN8n() {
+    fonte('Lendo os status manuais no n8n…');
+    fetch(D.status_url + '?k=' + encodeURIComponent(D.status_leitura), { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!j || j.ok !== true || !j.status) throw new Error('sem ok');
+        D.manual = j.status; aplicaERedesenha();
+        fonte('Lidos do n8n às ' + String(j.lido_em || '').slice(11, 16) +
+          (D.manual_fora.length ? ' · sem venda no painel: ' + D.manual_fora.map(placaFmt).join(', ') : ''));
+      })
+      .catch(() => fonte('n8n fora do alcance: valem os status manuais do arquivo, de ' + dataHoraBr(D.agora) + '.'));
+  }
+  if (D.status_url) {
+    $('#man').hidden = false;
+    $('#m-quem').value = lembra('quem');
+    $('#m-placa').addEventListener('input', atual);
+    $('#m-reler').addEventListener('click', lerN8n);
+    $('#t-corpo').addEventListener('click', (ev) => {
+      const td = ev.target.closest ? ev.target.closest('td[data-pl]') : null;
+      if (!td) return;
+      $('#m-placa').value = placaFmt(td.getAttribute('data-pl')); atual(); mensagem('');
+      $('#man').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#m-st').focus();
+    });
+    $('#m-form').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const pl = normPlaca($('#m-placa').value); const st = $('#m-st').value;
+      const quem = $('#m-quem').value.trim(); const chave = $('#m-chave').value; const obs = $('#m-obs').value.trim();
+      if (!vendaDa(pl)) { mensagem('Placa sem venda aprovada no painel.', 'neg'); return; }
+      if (st === VOLTA && !D.manual[pl]) { mensagem('Esta placa não tem status manual: já vale o banco.', 'neg'); return; }
+      if (quem.length < 2) { mensagem('Escreva seu nome.', 'neg'); $('#m-quem').focus(); return; }
+      if (!chave) { mensagem('Falta a chave de edição.', 'neg'); $('#m-chave').focus(); return; }
+      const corpo = new URLSearchParams();
+      corpo.append('chave', chave); corpo.append('placa', pl); corpo.append('status', st); corpo.append('obs', obs); corpo.append('quem', quem);
+      $('#m-salva').disabled = true; mensagem('Gravando no n8n…');
+      fetch(D.status_url, { method: 'POST', body: corpo })
+        .then((r) => r.text())
+        .then((t) => {
+          let j = null;
+          try { j = JSON.parse(t); } catch (e) { j = null; }
+          if (!j || j.ok !== true) {
+            throw new Error(j && j.message === 'Webhook call received' ? 'Chave de edição errada: o n8n não gravou.' : 'O n8n recusou o pedido (nada foi gravado).');
+          }
+          if (j.removido) delete D.manual[j.placa];
+          else D.manual[j.placa] = { st: j.status, em: j.em, obs: j.obs, quem: j.quem };
+          guarda('quem', quem); $('#m-obs').value = '';
+          aplicaERedesenha();
+          mensagem(j.removido ? placaFmt(j.placa) + ' voltou ao status do banco.' : 'Gravado: ' + placaFmt(j.placa) + ' · ' + j.status + ' · ' + dataHoraBr(j.em) + '.', 'pos');
+        })
+        .catch((e) => mensagem(e && e.message && e.message.indexOf('n8n') >= 0 ? e.message : 'Sem resposta do n8n (rede fora ou o navegador bloqueou).', 'neg'))
+        .then(() => { $('#m-salva').disabled = false; });
+    });
+  }
   function kpiPe(el, pares) {
     el.innerHTML = pares.map((p) => '<div><dt>' + esc(p[0]) + '</dt><dd class="num">' + p[1] + '</dd></div>').join('');
   }
@@ -815,10 +989,12 @@ function APP(D) {
     dataBr(datas[0]).slice(0, 5) + ' a ' + dataBr(datas[datas.length - 1]);
   $('#gloss-lista').innerHTML = D.glossario.map((g) => '<dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + '</dd>').join('');
   $('#gloss-n').textContent = D.glossario.length + ' termos';
-  $('#gerado').textContent = dataHoraBr(D.agora);
+  $('#gerado').textContent = dataHoraBr(D.agora) +
+    (D.status_em && D.status_em.slice(0, 13) !== D.agora.slice(0, 13) ? ' · status manual de ' + dataHoraBr(D.status_em) : '');
   $('#carteira').textContent = dataHoraBr(D.carteira_em);
   $('#avisos').textContent = D.avisos.length ? ' · ' + D.avisos.join(' ') : '';
   render();
+  if (D.status_url) { atual(); lerN8n(); }
 }
 DADOS.glossario = [
   ['Recorte', 'As negociações dos eventos encerrados nos últimos ' + DADOS.janela_dias + ' dias, de todos os comitentes (a loja que anuncia), ' +
@@ -844,7 +1020,11 @@ DADOS.glossario = [
   ['Motivo do cancelamento', 'O motivo que a operação registra ao cancelar, agrupado por palavra: Falta de pagamento, Desistência do ' +
     'comprador, Pedido do comitente, Pedido do comercial, Veículo ou documentação, Outro. O texto original fica na tabela e no CSV.'],
   ['Consultor', 'Responsável pela loja compradora na carteira comercial (pelo CNPJ; sem CNPJ, pela razão social).'],
-  ['Exportar CSV', 'Baixa as linhas da tabela no recorte atual. Só funciona com o HTML salvo no computador e aberto no navegador.']
+  ['Exportar CSV', 'Baixa as linhas da tabela no recorte atual. Só funciona com o HTML salvo no computador e aberto no navegador.'],
+  ['Status manual', 'Status de pagamento lançado à mão pela placa (cartão Status de pagamento manual, ou clique na placa da tabela). Vale ' +
+    'por cima do banco na venda aprovada mais recente da placa e entra em todas as contas; placa sem lançamento segue o banco. ' +
+    'Voltar ao banco apaga o lançamento. Gravar pede o nome e a chave de edição. O painel lê os lançamentos no n8n ao abrir; sem ' +
+    'acesso ao n8n, valem os da hora em que o arquivo foi gerado. Como o CSV, só funciona com o HTML salvo e aberto no navegador.']
 ];
 const ICONE = {
   ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
@@ -915,7 +1095,15 @@ const CSS_PAINEL = [
   'button.ord{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}',
   'button.ord.at{color:var(--texto)}button.ord:focus-visible{outline:2px solid var(--acento);outline-offset:2px}',
   '.seta-ord{font-size:9px;min-width:8px}.dim{color:var(--texto-3)}.sub{display:block;font-size:11px;margin-top:2px}',
-  '.tag[data-dica]{cursor:help}.mais{margin-top:12px}'
+  '.tag[data-dica]{cursor:help}.mais{margin-top:12px}',
+  '.tag.manual{margin-left:6px;background:transparent;border:1px dashed var(--borda-forte);color:var(--texto-2)}',
+  'td.pl-clic{cursor:pointer}td.pl-clic:hover .forte{text-decoration:underline;text-decoration-style:dotted}',
+  '.man-form{display:grid;gap:10px;grid-template-columns:140px 200px minmax(180px,1fr) 170px 170px auto;align-items:end}',
+  '.man-form label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--texto-2);font-weight:600}',
+  '.man-form .ctrl{width:100%}.man-form .botao{height:36px;justify-content:center}.man-form .botao:disabled{opacity:.55;cursor:wait}',
+  '@media (max-width:1100px){.man-form{grid-template-columns:1fr 1fr}}',
+  '.man-info{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}.man-info .sub{margin:0}',
+  '.man-msg.pos{color:var(--positivo)}.man-msg.neg,.man-info .neg{color:var(--negativo)}'
 ].join('');
 const legenda = (pares) => '<div class="legenda">' + pares.map((o) => '<span><span class="amostra ' + o[0] + '"></span>' + o[1] + '</span>').join('') + '</div>';
 const opcoes = (lista) => lista.map((o) => '<option value="' + o + '">' + o + '</option>').join('');
@@ -955,11 +1143,23 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   '<article class="cartao">' + topoCartao('gente', 'Vendas por consultor', 'n-cons') +
   legenda([['p-pag', 'Pagas'], ['p-agu', 'Em aberto'], ['p-can', 'Canceladas']]) + '<ol class="rank alto" id="l-cons"></ol></article>' +
   '</section>' +
+  '<section class="cartao" id="man" hidden>' + topoCartao('moeda', 'Status de pagamento manual', 'n-man') +
+  '<form class="man-form" id="m-form" autocomplete="off">' +
+  '<label>Placa<input class="ctrl" id="m-placa" maxlength="8" placeholder="ABC-1D23" spellcheck="false"></label>' +
+  '<label>Status<select class="ctrl" id="m-st">' + opcoes(['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada', 'Voltar ao banco']) + '</select></label>' +
+  '<label>Observação<input class="ctrl" id="m-obs" maxlength="200" placeholder="Opcional: comprovante, combinado…"></label>' +
+  '<label>Seu nome<input class="ctrl" id="m-quem" maxlength="60"></label>' +
+  '<label>Chave de edição<input class="ctrl" id="m-chave" type="password" autocomplete="off"></label>' +
+  '<button class="botao" id="m-salva" type="submit">Salvar</button></form>' +
+  '<div class="man-info"><span class="sub" id="m-atual"></span><span class="sub man-msg" id="m-msg" role="status"></span></div>' +
+  '<div class="man-info"><span class="sub dim" id="m-fonte"></span>' +
+  '<button class="botao mini-b" id="m-reler" type="button">Reler do n8n</button></div>' +
+  '</section>' +
   '<section class="cartao">' + topoCartao('tabela', 'Negociações', 'n-tab') +
   '<div class="barra-tab"><input class="ctrl" id="busca" type="search" placeholder="Buscar placa, veículo, comprador, CNPJ, evento, anúncio, motivo…" aria-label="Buscar">' +
   '<select class="ctrl" id="t-ap" aria-label="Aprovação"><option value="">Toda aprovação</option>' + opcoes(AP_LEG.map((x) => x[1])) + '</select>' +
   '<select class="ctrl" id="t-pg" aria-label="Pagamento"><option value="">Todo pagamento</option>' +
-  opcoes(['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada', 'Sem venda']) + '</select>' +
+  opcoes(['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada', 'Sem venda', 'Status manual']) + '</select>' +
   '<select class="ctrl" id="t-mc" aria-label="Motivo do cancelamento"><option value="">Todo motivo</option>' +
   opcoes(['Falta de pagamento', 'Desistência do comprador', 'Pedido do comitente', 'Pedido do comercial', 'Veículo ou documentação', 'Outro',
     'Sem motivo registrado']) + '</select>' +
@@ -973,12 +1173,14 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   '</summary><dl id="gloss-lista"></dl></details>' +
   '<p class="rodape">Atualizado em <span id="gerado">—</span> · banco da plataforma Cars2You · ' +
   'carteira comercial de <span id="carteira">—</span><span id="avisos"></span></p>' +
-  '</main><script>' + calcula.toString() + APP.toString() + 'APP(' + dadosJs + ');</script></body></html>';
+  '</main><script>' + aplicaManual.toString() + calcula.toString() + APP.toString() + 'APP(' + dadosJs + ');</script></body></html>';
 const todos = calcula(DADOS, { cm: '', mes: '', ev: '', cn: '' });
 delete DADOS.evMap;
-const resumo = { agora: DADOS.agora, negociacoes: DADOS.linhas.length, kpi: todos.kpi, funil: todos.funil,
+const resumo = { agora: DADOS.agora, origem: origemDados, status_em: DADOS.status_em, negociacoes: DADOS.linhas.length, kpi: todos.kpi, funil: todos.funil,
   por_comitente: todos.porCm, faixas: todos.faixas, motivos: todos.motivos.map((m) => [m.mc, m.n, m.valor]),
-  sem_baixa: DADOS.sem_baixa, avisos: DADOS.avisos, bytes_html: html.length };
+  sem_baixa: DADOS.sem_baixa, avisos: DADOS.avisos, bytes_html: html.length, bytes_sem_dados: html.length - dadosJs.length,
+  manual: { lancados: Object.keys(DADOS.manual).length, aplicados: DADOS.linhas.filter((l) => l.mn).length, fora: DADOS.manual_fora,
+    configurado: !!DADOS.status_url } };
 if (CSS_TEMA.length < 5000) throw new Error('CSS do tema nao injetado (rode _aplica-modelo.js)');
 if (LOGO_EXTENSA.indexOf('<svg') !== 0 || LOGO_CURTA.indexOf('<svg') !== 0) throw new Error('logos nao injetadas (rode _aplica-modelo.js)');
 return [{ json: { html: html, resumo: resumo } }];
@@ -991,7 +1193,7 @@ const arquivo = node({
   version: 2,
   config: {
     name: 'Virar Arquivo',
-    position: [1568, 0],
+    position: [1792, 0],
     parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `const FUSO_MIN = -180;
 const PASTA = 'Painel de Resultados';
 const PREFIXO = 'painel-resultados';
@@ -1037,7 +1239,7 @@ const subir = node({
   version: 4.5,
   config: {
     name: 'Subir no SharePoint',
-    position: [1792, 0],
+    position: [2016, 0],
     parameters: {
       method: 'PUT',
       url: expr('{{ "https://automakers.sharepoint.com/sites/N8N/_api/v2.0/drives/b!WIoPIE-Ra0WlwvYnLSod44VOGNL5_GRNoDqrqsWDT53xop-CS7vvT4Ura4LiRKaM/root:/" + $json.caminho + ":/content" }}'),
@@ -1058,6 +1260,7 @@ export default workflow('painel-resultados', 'Painel de Resultados')
   .to(mcp)
   .to(carteira)
   .to(cruzar)
+  .to(statusManual)
   .to(tema)
   .to(painel)
   .to(arquivo)

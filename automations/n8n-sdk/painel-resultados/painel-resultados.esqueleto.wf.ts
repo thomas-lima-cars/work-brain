@@ -74,12 +74,30 @@ const cruzar = node({
   }
 });
 
+const statusManual = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: 'Ler Status Manual',
+    position: [1120, 0],
+    executeOnce: true,
+    alwaysOutputData: true,
+    onError: 'continueRegularOutput',
+    parameters: {
+      resource: 'row',
+      operation: 'get',
+      dataTableId: { __rl: true, mode: 'id', value: 'WpYmLg5WycbXx6Nk', cachedResultName: 'Status Pagamento Manual' },
+      returnAll: true
+    }
+  }
+});
+
 const tema = node({
   type: 'n8n-nodes-base.code',
   version: 2,
   config: {
     name: 'Peças do Tema',
-    position: [1120, 0],
+    position: [1344, 0],
     parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `return [{ json: { marcador: true } }];` }
   }
 });
@@ -89,7 +107,7 @@ const painel = node({
   version: 2,
   config: {
     name: 'Montar Painel',
-    position: [1344, 0],
+    position: [1568, 0],
     parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `return [{ json: { marcador: true } }];` }
   }
 });
@@ -99,7 +117,7 @@ const arquivo = node({
   version: 2,
   config: {
     name: 'Virar Arquivo',
-    position: [1568, 0],
+    position: [1792, 0],
     parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: `return [{ json: { marcador: true } }];` }
   }
 });
@@ -109,7 +127,7 @@ const subir = node({
   version: 4.5,
   config: {
     name: 'Subir no SharePoint',
-    position: [1792, 0],
+    position: [2016, 0],
     parameters: {
       method: 'PUT',
       url: expr('{{ "https://automakers.sharepoint.com/sites/N8N/_api/v2.0/drives/b!WIoPIE-Ra0WlwvYnLSod44VOGNL5_GRNoDqrqsWDT53xop-CS7vvT4Ura4LiRKaM/root:/" + $json.caminho + ":/content" }}'),
@@ -130,6 +148,7 @@ export default workflow('painel-resultados', 'Painel de Resultados')
   .to(mcp)
   .to(carteira)
   .to(cruzar)
+  .to(statusManual)
   .to(tema)
   .to(painel)
   .to(arquivo)

@@ -4,3 +4,11 @@ dados-local.json
 *.xlsx
 saida-local-n8n.html
 saida-n8n-*.html
+
+saida-*-status.html
+status-manual/teste-dados.json
+status-manual/*.envio.wf.ts
+
+painel-resultados.envio.wf.ts
+n8n/montar-painel.envio.js
+status-manual/teste-sharepoint/codigo/

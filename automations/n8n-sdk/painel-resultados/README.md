@@ -23,6 +23,11 @@
   `Painel de Resultados/painel-resultados.html` no site N8N (1,9 MB) com as mesmas 6.771 negociações e a mesma
   classificação da cadeia local, e o mesmo código de navegador.
 
+- **Status de pagamento manual (16/12, teste, só no PC)**: lançar o status pela placa no próprio painel, gravado
+  numa Data Table do n8n por um webhook e usado por cima do banco; sem lançamento, vale o banco. Tudo em
+  [`status-manual/`](status-manual/README.md). 118 provas. No n8n desde 16/12: Data Table `WpYmLg5WycbXx6Nk` e
+  webhook `FF6gfDzfqaoBBCgk` publicado e testado; o painel publicado ainda não usa (falta o nó Ler Status Manual).
+
 ## O recorte
 
 As negociações dos **eventos encerrados nos últimos 90 dias** (`JANELA_DIAS`, pelo fim do evento), de **todo

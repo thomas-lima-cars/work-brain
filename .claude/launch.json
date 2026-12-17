@@ -4,8 +4,18 @@
     {
       "name": "previa-radar",
       "runtimeExecutable": "node",
-      "runtimeArgs": [".claude/servidor-previa.js"],
+      "runtimeArgs": [
+        ".claude/servidor-previa.js"
+      ],
       "port": 8777
+    },
+    {
+      "name": "teste-status-pagamento",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "automations/n8n-sdk/painel-resultados/status-manual/servidor-teste.js"
+      ],
+      "port": 8778
     }
   ]
 }

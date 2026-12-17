@@ -9,8 +9,10 @@
 const fs = require('fs');
 const path = require('path');
 
-function roda(arquivo, nos, input) {
-  const fonte = fs.readFileSync(path.resolve(__dirname, arquivo), 'utf8');
+function roda(arquivo, nos, input, troca) {
+  let fonte = fs.readFileSync(path.resolve(__dirname, arquivo), 'utf8');
+  /* troca = { marcador: valor }: o que o envio ao n8n troca (endereço e chave do status manual) */
+  Object.keys(troca || {}).forEach((k) => { fonte = fonte.split(k).join(troca[k]); });
   const $ = (nome) => {
     if (!nos || !nos[nome]) throw new Error('no ' + nome + ' nao existe ou nao rodou');
     const itens = nos[nome];
