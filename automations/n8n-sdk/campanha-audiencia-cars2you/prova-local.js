@@ -108,6 +108,24 @@ function recontagem(arquivo) {
   prova(nv.lojistas + bs.lojistas === t.kpi.lojistas && nv.pontos + bs.pontos === t.kpi.pontos, tag + 'novos + base = todos');
   prova(nv.base === 0 && bs.novos === 0, tag + 'o filtro de tipo separa');
   prova(calcula(D, { wl: '', tipo: 'base' }).funil[0][1] === r.funil[0][1], tag + 'o filtro de tipo não muda o funil');
+  /* as tags do CSV (18/12): uma por lojista, recontadas direto das lojas */
+  const TAGS = ['score_comprador', 'score_oferta_sem_compra', 'score_so_acessa', 'score_inativo'];
+  const porTag = {}; TAGS.forEach((k) => { porTag[k] = 0; });
+  t.linhas.forEach((x) => { porTag[x.tag] = (porTag[x.tag] || 0) + 1; });
+  prova(t.linhas.every((x) => TAGS.indexOf(x.tag) >= 0), tag + 'toda linha tem uma das quatro tags');
+  const ind = { score_comprador: 0, score_oferta_sem_compra: 0, score_so_acessa: 0, score_inativo: 0 };
+  D.lojas.forEach((l) => {
+    const lan = l.ld.reduce((s, x) => s + x[1], 0); const com = l.ld.reduce((s, x) => s + x[2], 0);
+    ind[com > 0 ? 'score_comprador' : lan > 0 ? 'score_oferta_sem_compra' : l.dm > 0 ? 'score_so_acessa' : 'score_inativo']++;
+  });
+  prova(TAGS.every((k) => ind[k] === porTag[k]), tag + 'tags recontadas das lojas batem: ' + TAGS.map((k) => k + "=" + porTag[k]).join(' '));
+  prova(porTag.score_comprador === t.kpi.compradores && porTag.score_oferta_sem_compra === t.kpi.ofertantes - t.kpi.compradores,
+    tag + 'comprador = lojas que compraram; oferta sem compra = com lance menos as que compraram');
+  prova(t.linhas.filter((x) => x.tag === 'score_inativo').every((x) => x.dias === 0 && x.lan === 0 && x.novo),
+    tag + 'todo inativo é novo cadastro sem acesso nem lance');
+  prova(html.indexOf("['Nome', 'E-mail', 'Telefone', 'Empresa', 'Cidade', 'Estado', 'Acessos', 'Ofertas', 'Compras', 'Tags']") >= 0,
+    tag + 'o CSV tem as dez colunas pedidas, nesta ordem');
+  prova(html.indexOf('String.fromCharCode(0xFEFF) + linhas.join') >= 0, tag + 'o CSV sai com BOM (acentos certos)');
   /* a página */
   prova(html.indexOf('<html lang="pt-BR" data-tema="escuro">') >= 0, tag + 'abre no escuro (regra 7)');
   prova(D.n_canais === 2, tag + 'o subtítulo conta os dois canais da campanha, com ou sem atividade');

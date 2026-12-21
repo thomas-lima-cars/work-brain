@@ -268,7 +268,12 @@ function calcula(D, F) {
     const dias = bits(l.dm);
     const p = { cad: novo ? P.cad : 0, log: dias * P.log, lan: lan * P.lan, com: com * P.com };
     p.tot = p.cad + p.log + p.lan + p.com;
-    linhas.push({ l: l, novo: novo, dias: dias, lan: lan, com: com, val: val, p: p });
+    /* a tag do CSV (Thomas, 18/12), uma por lojista, na ordem: comprou, deu
+       lance, acessou. Inativo = sem acesso nos últimos 6 meses; na tabela só
+       entra quem teve atividade desde o início da campanha, então é quem não
+       acessou nem deu lance nela (o novo cadastro que nunca entrou) */
+    const tag = com > 0 ? 'score_comprador' : lan > 0 ? 'score_oferta_sem_compra' : dias > 0 ? 'score_so_acessa' : 'score_inativo';
+    linhas.push({ l: l, novo: novo, dias: dias, lan: lan, com: com, val: val, p: p, tag: tag });
   });
   linhas.sort((a, b) => b.p.tot - a.p.tot || b.com - a.com || b.lan - a.lan || b.dias - a.dias ||
     (a.l.n < b.l.n ? -1 : a.l.n > b.l.n ? 1 : a.l.i - b.l.i));
@@ -343,8 +348,6 @@ function APP(D) {
     return String(t.getUTCDate()).padStart(2, '0') + '/' + String(t.getUTCMonth() + 1).padStart(2, '0');
   };
   const ORIGENS = [['cad', 'Novo cadastro'], ['log', 'Login diário'], ['lan', 'Lances'], ['com', 'Compras']];
-  const SIT = { 3: 'Aprovada' };
-  const sitNome = (s) => (s === null ? '—' : SIT[s] || ('Situação ' + s));
   const nomeCanal = {};
   D.canais.forEach((c) => { nomeCanal[c[0]] = c[1]; });
   const F = { wl: '', tipo: '' };
@@ -543,23 +546,22 @@ function APP(D) {
   $('#busca').addEventListener('input', (ev) => { busca = ev.target.value.trim().toLowerCase(); mostra = 100; tabela(); });
   $('#mais').addEventListener('click', () => { mostra += 100; tabela(); });
 
-  /* ── exportar: todas as linhas do recorte (filtros e busca), todas as
-     colunas, CSV com ponto e vírgula e BOM (abre direto no Excel) ── */
+  /* ── exportar: todas as linhas do recorte (filtros e busca), no formato
+     de importação pedido pelo Thomas em 18/12: vírgula, UTF-8 com BOM (sem
+     ele os acentos saíam trocados, "SÃ£o"; Thomas, 18/12), uma tag por lojista.
+     Nome = contato (sem contato, o nome da loja); e-mail e telefone como na
+     tabela; Acessos = dias com login na campanha ── */
   $('#exporta').addEventListener('click', () => {
-    const cab = ['Posição', 'Lojista', 'Razão social', 'CNPJ', 'Canal', 'UF', 'Cidade', 'Data de cadastro', 'Situação', 'Tipo',
-      'Contato', 'E-mail do contato', 'Telefone do contato', 'Telefone comercial', 'WhatsApp', 'E-mail da loja', 'Usuários externos',
-      'Dias com login', 'Último acesso', 'Lances', 'Compras', 'Valor comprado (R$)',
-      'Pts novo cadastro', 'Pts login', 'Pts lances', 'Pts compras', 'Total de pontos'];
+    const cab = ['Nome', 'E-mail', 'Telefone', 'Empresa', 'Cidade', 'Estado', 'Acessos', 'Ofertas', 'Compras', 'Tags'];
     const q = (v) => {
       const s = String(v === null || v === undefined ? '' : v);
-      return s.indexOf(';') >= 0 || s.indexOf('"') >= 0 || s.indexOf(String.fromCharCode(10)) >= 0 ? '"' + s.split('"').join('""') + '"' : s;
+      const precisa = [',', '"', String.fromCharCode(10), String.fromCharCode(13)].some((c) => s.indexOf(c) >= 0);
+      return precisa ? '"' + s.split('"').join('""') + '"' : s;
     };
     const ls = filtradas();
-    const linhas = [cab.map(q).join(';')].concat(ls.map((x) => {
+    const linhas = [cab.join(',')].concat(ls.map((x) => {
       const l = x.l;
-      return [x.pos, l.n, l.r, l.j, nomeCanal[l.w] || '', l.u, l.ci, dataHoraBr(l.c), sitNome(l.s), x.novo ? 'Novo cadastro' : 'Base',
-        l.ct, l.e, l.tc, l.t, l.z, l.el, l.q, x.dias, dataHoraBr(l.ul), x.lan, x.com, nf(x.val),
-        x.p.cad, x.p.log, x.p.lan, x.p.com, x.p.tot].map(q).join(';');
+      return [l.ct || l.n, l.e || l.el, l.tc || l.z || l.t, l.n, l.ci, l.u, x.dias, x.lan, x.com, x.tag].map(q).join(',');
     }));
     const conteudo = String.fromCharCode(0xFEFF) + linhas.join(String.fromCharCode(13, 10));
     const url = URL.createObjectURL(new Blob([conteudo], { type: 'text/csv;charset=utf-8' }));
@@ -642,8 +644,11 @@ DADOS.glossario = [
   ['Funil de cadastros', 'Só os novos cadastros do canal escolhido. Aprovados = loja em situação operante (3) hoje; depois, as aprovadas ' +
     'que logaram, dessas as que deram lance, e dessas as que compraram, dentro da campanha. O filtro de tipo não muda o funil.'],
   ['Contato', 'O usuário externo da loja de menor código com e-mail (usuários internos da Cars2You, do Itaú e do C6 ficam fora), com ' +
-    'o telefone do perfil dele; sem esse telefone, o WhatsApp ou o telefone comercial da loja. O CSV traz todos.'],
-  ['Exportar CSV', 'Baixa todas as linhas da tabela no recorte atual (filtros e busca), com todas as colunas de cadastro, contato e pontos. Só funciona com o HTML salvo no computador e aberto no navegador; aberto direto no SharePoint, não baixa.'],
+    'o telefone do perfil dele; sem esse telefone, o WhatsApp ou o telefone comercial da loja.'],
+  ['Exportar CSV', 'Baixa todas as linhas da tabela no recorte atual (filtros e busca), separadas por vírgula, para importar: Nome (o contato; ' +
+    'sem contato, o nome da loja), E-mail, Telefone, Empresa, Cidade, Estado, Acessos (dias com login na campanha), Ofertas (lances), ' +
+    'Compras e Tags. Cada lojista leva uma tag, na ordem: score_comprador (comprou), score_oferta_sem_compra (deu lance e não comprou), ' +
+    'score_so_acessa (só acessou) e score_inativo (sem acesso nos últimos 6 meses; na tabela, o novo cadastro que nunca entrou). Só funciona com o HTML salvo no computador e aberto no navegador; aberto direto no SharePoint, não baixa.'],
   ['Atualização', 'De hora em hora, das 9h às 18h. Os números de hoje são parciais.']
 ];
 

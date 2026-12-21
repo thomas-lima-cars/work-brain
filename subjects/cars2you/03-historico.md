@@ -433,3 +433,6 @@ precificar.
 ## 2026-12-17
 - **Carteira de Clientes no n8n (opção B aplicada pela 1ª vez):** página `https://cars2you.app.n8n.cloud/webhook/paineis/carteira` com login por conta (Data Table Acesso Paineis: 7 consultores, Donizeti e admin, senha provisória), as 2.307 lojas copiadas da planilha para a Data Table Carteira Clientes, 13 campos de contato editáveis, troca de consultor só pelo Donizeti, conflito de versão e histórico. Workflow `WxstHxfcUJzJmp3Y` publicado. A Carteira Comercial ainda lê a planilha até o comercial confirmar que parou de editá-la (D1). Pasta `automations/n8n-sdk/carteira-clientes/`.
 
+
+## 2026-12-18
+- **Campanha de Audiência, CSV no formato de importação** (pedido do Thomas): `Nome,E-mail,Telefone,Empresa,Cidade,Estado,Acessos,Ofertas,Compras,Tags`, vírgula, uma tag por lojista (`score_comprador` → `score_oferta_sem_compra` → `score_so_acessa` → `score_inativo`). Inativo = sem acesso nos últimos 6 meses, só entre os lojistas da tabela (a base inativa de fora da campanha não entra, Thomas). Publicado sem BOM (`fb1d7284`, run 75309); os acentos abriram trocados e o BOM voltou no mesmo dia (`b91fbe1e`, run 75316).

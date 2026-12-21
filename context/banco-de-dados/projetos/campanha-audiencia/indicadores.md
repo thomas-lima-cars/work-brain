@@ -45,3 +45,20 @@ Primeira rodada no recorte novo (resumo do Montar Painel, versão `27fcb3e7`):
 | faixas | 1–5: 467 · 6–10: 15 · 11–20: 2 · 21–50: 1 · 101+: 1 (uma loja com 53 lances, 160 pts) |
 
 Não conferido por SQL independente (VPN desligada na hora). HTML de 207 KB, sem avisos.
+
+## Rodada 75309, 2026-12-18 14h39 (dia 12 de 25, só 7 e 4)
+
+Rodada manual da versão do CSV no formato de importação (resumo do Montar Painel; a 75316, às 15h02, publicou a
+mesma coisa com o BOM e não teve o resumo lido).
+
+| | |
+|---:|---|
+| lojistas pontuando | **1.444** (97 novos cadastros, 1.347 da base) |
+| pontos | **34.594**: cadastro 776, login 7.213, lances 22.437, compras 4.168 (média 24,0; mediana 6) |
+| dias de login | 7.213 (1.402 lojas) |
+| lances | 7.479, de 430 lojas; **521 compras** de 200 lojas (R$ 40.994.700) |
+| funil | 97 cadastros → 67 aprovados → 56 logaram → 10 lance → 5 compra |
+| tags do CSV | `score_comprador` 200 · `score_oferta_sem_compra` 230 (430 com lance − 200 que compraram) · `score_so_acessa` + `score_inativo` 1.014 (a divisão entre os dois não foi lida) |
+
+Não conferido por SQL independente (VPN desligada). HTML de 539 KB no SharePoint.
+

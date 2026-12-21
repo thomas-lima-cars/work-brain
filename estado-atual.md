@@ -1,7 +1,11 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-17 (madrugada, 2ª sessão; Carteira de Clientes no ar pelo n8n com login por conta).
+> **Última atualização:** 2026-12-18 (tarde; salvo em 21/12): CSV da Campanha de Audiência no formato de importação.
+> - **Campanha de Audiência, CSV novo (18/12):** `Nome,E-mail,Telefone,Empresa,Cidade,Estado,Acessos,Ofertas,Compras,Tags`,
+>   vírgula, UTF-8 com BOM, uma tag por lojista (`score_comprador`, `score_oferta_sem_compra`, `score_so_acessa`,
+>   `score_inativo` = sem acesso há 6 meses, só entre os lojistas da tabela). Versão `b91fbe1e`, run 75316 ✅.
+>   **O CSV baixado do SharePoint ainda não foi aberto.**
 > - **Carteira de Clientes no n8n (17/12, opção B aplicada):** `https://cars2you.app.n8n.cloud/webhook/paineis/carteira`,
 >   login por conta (Data Table **Acesso Paineis** `yYnCUsiEcGeQf8lX`: 7 consultores, Donizeti e admin, **senha
 >   provisória igual para todos**), as 2.307 lojas copiadas para a Data Table **Carteira Clientes** (importação única),
@@ -44,7 +48,7 @@
 >   (novo cadastro 8, login diário 1, lance 3 cada, compra 8 cada; comitentes e testes fora), com funil, distribuição,
 >   pontos por dia e tabela de lojistas com contato e CSV. Workflow **`mu6glw8kZ0hKi5oB`** (projeto Cars2You), de hora
 >   em hora 9h-18h, run 73032 ✅ já só com 7 e 4; em 08/12 a dica no Exportar CSV (salvar o HTML e abrir no navegador), run 73305 ✅; em 09/12 cabeçalho
->   centralizado e período até o fim do ano, **versão `8f477cbb`**, run 73451 ✅. Para sozinho em 01/01 10:00; 🔴 **despublicar em 01/01**.
+>   centralizado e período até o fim do ano, versão `8f477cbb`, run 73451 ✅; em 18/12 o **CSV no formato de importação** (`Nome,E-mail,Telefone,Empresa,Cidade,Estado,Acessos,Ofertas,Compras,Tags`, vírgula, UTF-8 com BOM para os acentos, uma tag score_* por lojista), **versão `b91fbe1e`**, run 75316 ✅. Para sozinho em 01/01 10:00; 🔴 **despublicar em 01/01**.
 >   Escolhas minhas a confirmar no README (`automations/n8n-sdk/campanha-audiencia-cars2you/`).
 > - **Relatório Estoque e precificação no ar desde 04/12** (`automations/precificacao/desagio/`): o modelo de
 >   deságio do zero, estoque publicado, futuro e só cadastrado com valor sugerido, faixa e cluster de conservação,
@@ -385,7 +389,7 @@
 - 🔵 **Relatório Estoque e precificação:** responder se as tabelas dos 26 sinais / 26 itens entram no relatório.
 - 🔵 **Cluster do Itaú:** confirmar com o Itaú o que separa G9/G10/G11, G6/G7/G8 e G13/G17; e o viés do modelo nos
   carros do Itaú em Regular 2 e Ruim (+8 e +11%).
-- [ ] 🔥 **Campanha de Audiência:** abrir `Campanha de Audiencia Cars2You/campanha-audiencia-cars2you.html` no SharePoint e mandar o link a quem vai usar · 🔴 **01/01: despublicar `mu6glw8kZ0hKi5oB`** (para sozinho às 10h)
+- [ ] 🔥 **Campanha de Audiência:** abrir `Campanha de Audiencia Cars2You/campanha-audiencia-cars2you.html` no SharePoint e mandar o link a quem vai usar · baixar o CSV novo (salvar o HTML, abrir no navegador) e conferir acentos e importação na ferramenta (coluna "Nome" não reconhecida = BOM) · 🔴 **01/01: despublicar `mu6glw8kZ0hKi5oB`** (para sozinho às 10h)
 - [ ] 🔴 **Quarta 16/12: despublicar a Campanha Pós Black Friday** (`Uz7RWNV8z4S97w5c`) — em 09/12 a parada foi estendida para 15/12 18h só para o status dos veículos andar (versão `97bcd78b`); depois disso ele só dispara à toa
 - [ ] Perguntar à operação se o evento **24207 "Evento Exclusivo C6 Auto – Dezembro"** vai ser usado (criado 19/10, vazio)
 - [ ] **Segunda 30/11:** conferir a 1ª rodada semanal do Estudo de Republicações (`rodadas.log` e a data
