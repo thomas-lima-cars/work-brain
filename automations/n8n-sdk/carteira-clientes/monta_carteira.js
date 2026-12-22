@@ -1,20 +1,22 @@
-/* O workflow "Carteira Clientes" (Partes 4 e 5 do PLANO), chamado pelo monta_wf.js. Três webhooks de endereço fixo,
+/* O workflow "Carteira Clientes" (Partes 4 e 5 do PLANO), chamado pelo monta_wf.js. Cinco webhooks de endereço fixo,
    cada um com a sua cadeia (o Conferir Acesso lê o cabeçalho pelo nome do webhook, por isso uma cópia por cadeia):
 
    GET  paineis/carteira-dados   Ler Usuarios → Conferir Acesso → liberado? → Ler Carteira → Montar Dados → JSON
    POST paineis/carteira-salvar  Ler Usuarios → Conferir Acesso → liberado? → Ler Linha → Validar Salvar → gravar? →
                                  Só Mudanças → Gravar (update com trava de versão) → gravou? → Itens Histórico →
                                  Inserir Histórico → JSON da linha nova   (gravou? não → 409)
-   GET  paineis/carteira         Ler Usuarios → Conferir Acesso → liberado? → Peças da Página → Ler Carteira →
+   GET  paineis/carteira         a tela de login (portal-paginas/tela-login.js), sem dado nenhum
+   POST paineis/carteira-abrir   Ler Usuarios → Conferir Acesso → liberado? → Peças da Página → Ler Carteira →
                                  Montar Dados → Montar Página (troca __DADOS__) → HTML        (só se houver a página)
 
    POST paineis/carteira-senha   Ler Usuarios → Conferir Acesso → liberado? → Validar Senha → trocar? → Só o Hash →
                                  Gravar Senha (update na Acesso Paineis pelo usuário) → trocou? → JSON   (21/12)
 
-   Abrir = 1 execução, Recarregar = 1, Salvar = 1 (D17), Trocar senha = 1. */
+   Abrir = 2 execuções (a tela de login e a página), Recarregar = 1, Salvar = 1 (D17), Trocar senha = 1. */
 const fs = require('fs');
 const path = require('path');
 const { no } = require('./nos');
+const { telaLogin } = require('../portal-paginas/tela-login');
 
 const PECA_MAX = 11000; /* caracteres de HTML por nó de peça: cabe com folga nos 56 KB da API e na leitura em partes */
 
@@ -38,11 +40,10 @@ function paginaHtml() {
 }
 
 function montar(trocas, h) {
-  const { code, lerTabela, seCondicao, responder, webhook, tabela, IDS, J, REALM } = h;
+  const { code, lerTabela, seCondicao, responder, webhook, tabela, IDS, J } = h;
   const JSON_CAB = [['Content-Type', 'application/json; charset=utf-8'], ['Cache-Control', 'no-store']];
-  /* Só a página (GET) responde 401 com WWW-Authenticate: é o que faz o navegador pedir o login. Gravar, dados e senha
-     são chamados pelo fetch da página; com o cabeçalho, o Chrome abriria a janela de login por cima dos dados. Sem
-     ele, a página recebe o 401 limpo e troca a tela pelo aviso de sessão terminada (sairDaTela, 22/12). */
+  /* Nenhum 401 leva WWW-Authenticate: o login é a tela da própria página (portal-paginas/tela-login.js), não a janela do
+     navegador, que guardava a senha no F5 e não a mandava nas chamadas da página (CSP sandbox do n8n). */
   const NEGADO_CAB = JSON_CAB;
   const conferir = (pagWebhook) => no('conferir-acesso', Object.assign({ __PAGINA__: 'carteira', __WEBHOOK__: pagWebhook }, trocas));
   const dados = (sufixo) => no('montar-dados', Object.assign({
@@ -173,12 +174,15 @@ function montar(trocas, h) {
       .onFalse(respSenhaVal)))
     .onFalse(negSenha))`;
 
-  /* ── GET carteira (a página) ── */
+  /* ── GET carteira: a tela de login, sem dado · POST carteira-abrir: a página ── */
   const html = paginaHtml();
   if (html) {
     const P = pecas(html);
     const YP = 1040;
-    add(webhook('whPag', 'Webhook Página', [0, YP], 'GET', 'paineis/carteira'));
+    add(webhook('whLogin', 'Webhook Login', [0, YP - 224], 'GET', 'paineis/carteira'));
+    add(responder('telaDeLogin', 'Tela de Login', [224, YP - 224], 'text', telaLogin({ titulo: 'Carteira de Clientes', abrir: './carteira-abrir' }), 200,
+      [['Content-Type', 'text/html; charset=utf-8'], ['Cache-Control', 'no-store'], ['X-Frame-Options', 'DENY']]));
+    add(webhook('whPag', 'Webhook Página', [0, YP], 'POST', 'paineis/carteira-abrir'));
     add(lerTabela('usuPag', 'Ler Usuarios (Página)', [224, YP], IDS.usuarios, 'Acesso Paineis'));
     add(code('confPag', 'Conferir Acesso (Página)', [448, YP], conferir('Webhook Página')));
     add(seCondicao('libPag', 'Liberado? (Página)', [672, YP], '{{ $json.liberado }}', 'true'));
@@ -195,16 +199,12 @@ function montar(trocas, h) {
     add(code('montPag', 'Montar Página', [x + 448, YP - 96], juntar));
     add(responder('respPag', 'Responder Página', [x + 672, YP - 96], 'text', '={{ $json.html }}', 200,
       [['Content-Type', 'text/html; charset=utf-8'], ['Cache-Control', 'no-store'], ['X-Frame-Options', 'DENY']]));
-    const negHtml = '=<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Carteira de Clientes</title></head>' +
-      '<body style="font-family:system-ui,sans-serif;background:#0f1115;color:#e8e8e8;padding:48px">' +
-      '<h1 style="font-size:20px">Carteira de Clientes</h1><p>{{ $json.mensagem }}</p>' +
-      '<p style="color:#9aa">Recarregue a página para entrar de novo, com o mesmo ou com outro usuário.</p></body></html>';
-    add(responder('negPag', 'Negado (Página)', [896, YP + 96], 'text', negHtml, '{{ $json.status }}',
-      [['Content-Type', 'text/html; charset=utf-8'], ['Cache-Control', 'no-store'], ['WWW-Authenticate', REALM]]));
+    add(responder('negPag', 'Negado (Página)', [896, YP + 96], 'text', negadoJson, '{{ $json.status }}', NEGADO_CAB));
     const cadeia = P.map((p, i) => 'peca' + i).concat(['cartPag', 'montDadosPag', 'montPag', 'respPag']);
     let corpo = cadeia[cadeia.length - 1];
     for (let i = cadeia.length - 2; i >= 0; i--) corpo = cadeia[i] + '.to(' + corpo + ')';
     liga += `
+  .add(whLogin).to(telaDeLogin)
   .add(whPag).to(usuPag).to(confPag).to(libPag.onTrue(${corpo}).onFalse(negPag))`;
   }
 

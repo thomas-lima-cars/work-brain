@@ -658,8 +658,8 @@ function APP(D) {
     ['#ed-salvar', '#ed-voltar'].forEach((s) => { $(s).disabled = true; });
     msgEd('Gravando no n8n…');
     fetch('./resultados-salvar', {
-      method: 'POST', credentials: 'same-origin', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo)
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: window.__AUTH__ || '' }, body: JSON.stringify(corpo)
     }).then((res) => res.text().then((t) => { let j = null; try { j = JSON.parse(t); } catch (x) { j = null; } return { st: res.status, j: j }; }))
       .then((x) => {
         const j = x.j || {};
@@ -730,8 +730,8 @@ function APP(D) {
     const b = $('#s-salvar');
     b.disabled = true; b.textContent = 'Trocando…'; msgSenha('');
     fetch('./resultados-senha', {
-      method: 'POST', credentials: 'same-origin', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ atual: a, nova: n, confirma: c })
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: window.__AUTH__ || '' }, body: JSON.stringify({ atual: a, nova: n, confirma: c })
     }).then((res) => res.text().then((t) => { let j = null; try { j = JSON.parse(t); } catch (x) { j = null; } return { st: res.status, j: j }; }))
       .then((x) => {
         const j = x.j || {};
@@ -742,22 +742,12 @@ function APP(D) {
       .catch(() => msgSenha('Sem conexão com o n8n. A senha não foi trocada; tente de novo.', 'neg'))
       .then(() => { b.disabled = false; b.textContent = 'Trocar a senha'; });
   }
-  /* trocar de usuário: o login é Basic Auth e o navegador guarda a senha. Uma chamada com um usuário que não existe
-     recebe 401 e faz o navegador esquecer o login guardado; a página recarrega e o navegador pede outro. */
-  function trocarUsuario() {
-    sairDaTela('Saindo… Entre com o usuário e a senha de quem vai usar o painel.', false);
-    let foi = false;
-    const recarrega = () => { if (!foi) { foi = true; location.replace(location.pathname); } };
-    const x = new XMLHttpRequest();
-    x.open('GET', './resultados?sair=' + Date.now(), true, 'sair', 'sair-' + Date.now());
-    x.onloadend = recarrega;
-    x.send();
-    setTimeout(recarrega, 5000);
-  }
-  /* Sem sessão, nada de dado na tela (22/12). No Chrome e no Edge a janela de login do navegador abre por cima
-     da página que estava aberta; por isso, antes de sair (Trocar de usuário, Entrar de novo) ou quando o n8n
-     responde 401, a página troca todo o conteúdo por um aviso, esvazia os dados e só então recarrega. */
+  /* trocar de usuário: o login só existe na memória (window.__AUTH__); recarregar volta à tela de login */
+  function trocarUsuario() { sairDaTela('Saindo…', true); }
+  /* Sem sessão, nada de dado na tela (22/12): antes de sair (Trocar de usuário, Entrar de novo) ou quando o n8n
+     responde 401, a página troca todo o conteúdo por um aviso, esvazia os dados e esquece o login. */
   function sairDaTela(texto, recarregar) {
+    window.__AUTH__ = null;
     D.linhas = []; D.eventos = []; D.manual = {}; D.eu = { usuario: '', nome: '', pode_gravar: false };
     document.title = 'Painel de Resultados';
     document.body.innerHTML = '<main class="saida"><h1>Painel de Resultados</h1><p class="dim">' + texto + '</p>' +
@@ -775,6 +765,8 @@ function APP(D) {
   $('#senha-form').addEventListener('submit', trocarSenha);
   $('#s-entrar').addEventListener('click', () => { sairDaTela('Entrando de novo…', true); });
   $('#s-trocar').addEventListener('click', trocarUsuario);
+  /* voltar pelo histórico também cai no login */
+  window.addEventListener('pageshow', (ev) => { if (ev.persisted) sairDaTela('Saindo…', true); });
   $('#veu').addEventListener('click', fechaJanelas);
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fechaJanelas(); });
 
@@ -1029,7 +1021,7 @@ const SENHA = '<aside id="senha" class="senha" aria-label="Trocar a senha"><div 
   '<p class="msg" id="s-msg" role="status"></p>' +
   '</form>' +
   '<div class="s-feito" id="s-feito" hidden><p class="msg pos">Senha trocada.</p>' +
-  '<p class="dim">O navegador ainda guarda a senha antiga, por isso vai pedir o login de novo: entre com o seu usuário e a senha nova.</p>' +
+  '<p class="dim">Entre de novo com o seu usuário e a senha nova.</p>' +
   '<div class="ed-acoes"><button class="botao prim" id="s-entrar" type="button">Entrar de novo</button></div></div>' +
   '</div></aside>';
 

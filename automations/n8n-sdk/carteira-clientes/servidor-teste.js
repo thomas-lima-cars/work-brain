@@ -2,7 +2,7 @@
    texto dos nós Code (Conferir Acesso, Montar Dados, Validar Salvar) e uma "tabela" em arquivo fora do git.
 
    node servidor-teste.js [--porta 5681] [--como <usuario>] [--zerar]
-     --como   injeta o login dessa conta de teste quando o navegador não manda nenhum (para a prévia no navegador)
+     --como   abre a página direto com essa conta de teste, sem a tela de login e sem o CSP sandbox do n8n (só prévia)
      --zerar  refaz dados/teste-tabela.json a partir de dados/planilha.json (ou de lojas de exemplo)
 
    Contas de teste (só aqui, sal de teste): admin, bianca, vitor, donizeti (troca consultor), leitor (só lê). Senha 1234.
@@ -14,6 +14,7 @@ const path = require('path');
 const { no, rodar } = require('./nos');
 const { CAMPOS } = require('./campos');
 const { linha } = require('../portal-paginas/gera-conta');
+const { telaLogin } = require('../portal-paginas/tela-login');
 const { html, MARCADOR } = require('./montar-pagina');
 
 const arg = (n, pad) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : pad; };
@@ -64,13 +65,18 @@ const COD = {
   validar: no('validar-salvar'),
   senha: no('trocar-senha', { __SAL__: SAL, __CONFERIR__: 'Conferir Acesso (Senha)', __USUARIOS__: 'Ler Usuarios (Senha)', __WEBHOOK__: 'Webhook Senha' })
 };
+const TELA = telaLogin({ titulo: 'Carteira de Clientes', abrir: './carteira-abrir' });
 let execucoes = 0;
 
+/* o n8n serve tudo com CSP sandbox sem allow-same-origin (medido em 22/12): a página tem origem "null", o navegador não
+   anexa o login às chamadas fetch e só o cabeçalho Authorization posto pela página chega aos webhooks */
+const SANDBOX = 'sandbox allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups ' +
+  'allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols';
 function responder(res, status, tipo, corpo, extra) {
-  res.writeHead(status, Object.assign({ 'Content-Type': tipo, 'Cache-Control': 'no-store' }, extra || {}));
+  const cors = res.req && res.req.headers.origin ? { 'Access-Control-Allow-Origin': res.req.headers.origin } : {};
+  res.writeHead(status, Object.assign({ 'Content-Type': tipo, 'Cache-Control': 'no-store', }, COMO ? {} : { 'Content-Security-Policy': SANDBOX }, cors, extra || {}));
   res.end(corpo);
 }
-const REALM = { 'WWW-Authenticate': 'Basic realm="Paineis Cars2You", charset="UTF-8"' };
 
 function conferir(req, wh) {
   const h = Object.assign({}, req.headers);
@@ -81,18 +87,27 @@ function conferir(req, wh) {
 
 const servidor = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
-  const rotas = { '/webhook/paineis/carteira': 'Página', '/webhook/paineis/carteira-dados': 'Dados', '/webhook/paineis/carteira-salvar': 'Salvar', '/webhook/paineis/carteira-senha': 'Senha' };
-  const s = rotas[url];
+  const rotas = { '/webhook/paineis/carteira': 'Login', '/webhook/paineis/carteira-abrir': 'Página', '/webhook/paineis/carteira-dados': 'Dados', '/webhook/paineis/carteira-salvar': 'Salvar', '/webhook/paineis/carteira-senha': 'Senha' };
+  /* com --como, a página abre direto, sem a tela de login (prévia) */
+  const s = rotas[url] === 'Login' && COMO ? 'Página' : rotas[url];
   if (!s) return responder(res, 404, 'text/plain; charset=utf-8', 'não encontrado');
-  if ((s === 'Salvar' || s === 'Senha') !== (req.method === 'POST')) return responder(res, 405, 'text/plain; charset=utf-8', 'método');
+  if (req.method === 'OPTIONS') { /* a consulta prévia do navegador, que o n8n responde sozinho (não é execução) */
+    res.writeHead(204, { 'Access-Control-Allow-Origin': req.headers.origin || '*', 'Access-Control-Allow-Methods': 'OPTIONS, GET, POST',
+      'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] || '', 'Access-Control-Max-Age': '300' });
+    return res.end();
+  }
+  if ((s === 'Salvar' || s === 'Senha' || rotas[url] === 'Página') !== (req.method === 'POST')) return responder(res, 405, 'text/plain; charset=utf-8', 'método');
   execucoes++;
+  if (s === 'Login') {
+    console.log(new Date().toISOString().slice(11, 19), req.method, url, 'tela de login', '(execução ' + execucoes + ')');
+    return responder(res, 200, 'text/html; charset=utf-8', TELA);
+  }
   let corpo = '';
   req.on('data', (c) => { corpo += c; });
   req.on('end', () => {
     const eu = conferir(req, 'Webhook ' + s);
     console.log(new Date().toISOString().slice(11, 19), req.method, url, eu.status, eu.usuario || '-', '(execução ' + execucoes + ')');
     if (!eu.liberado) {
-      if (s === 'Página') return responder(res, eu.status, 'text/html; charset=utf-8', '<!DOCTYPE html><meta charset="utf-8"><p>' + eu.mensagem + '</p>', REALM);
       return responder(res, eu.status, 'application/json; charset=utf-8', JSON.stringify({ ok: false, status: eu.status, mensagem: eu.mensagem }));
     }
     const nos = {}; nos['Conferir Acesso (' + s + ')'] = [eu]; nos['Ler Usuarios (' + s + ')'] = usuarios;

@@ -236,7 +236,7 @@ const h = require('./monta_wf').ajudantes;
 const wf = montar({}, h);
 prova('wf: três webhooks ou dois sem a página', (wf.match(/n8n-nodes-base\.webhook/g) || []).length >= 2);
 prova('wf: nenhum marcador sobrando, salvo o __SAL__', ['/*__CAMPOS__*/', '/*__COMUM__*/', '__CONFERIR__', '__USUARIOS__', '__WEBHOOK__', '__PAGINA__', '/*__SHA256__*/'].every((m) => wf.indexOf(m) < 0));
-prova('wf: só a página pede login (WWW-Authenticate); dados, gravar e senha devolvem 401 limpo', wf.split('WWW-Authenticate').length === 2 && wf.indexOf('WWW-Authenticate') > wf.indexOf('Negado (Página)'));
+prova('wf: nenhum 401 abre a janela de login do navegador (sem WWW-Authenticate)', wf.indexOf('WWW-Authenticate') < 0);
 prova('wf: o SAL só no envio', wf.indexOf('__SAL__') >= 0 && montar({ __SAL__: 'xyz' }, h).indexOf('__SAL__') < 0);
 
 /* ── Página (Parte 5) ── */
@@ -250,7 +250,9 @@ prova('página: Recarregar e Salvar no mesmo diretório', pag.indexOf("'./cartei
 prova('página: nenhum fetch fora de recarregar, salvar e senha', (pag.match(/fetch\(/g) || []).length === 3 && pag.indexOf("'./carteira-senha'") > 0);
 prova('página: formulário de senha com os três campos', ['id="s-atual"', 'id="s-nova"', 'id="s-confirma"', 'autocomplete="current-password"', 'autocomplete="new-password"'].every((x) => pag.indexOf(x) > 0));
 prova('página: janela de senha mostra o usuário (só leitura, preenchido com D.eu.usuario)', /<label class="fg">Usuário<input[^>]*id="s-usuario"[^>]*readonly/.test(pag) && !/id="s-usuario"[^>]*hidden/.test(pag) && pag.indexOf("$('#s-usuario').value = D.eu.usuario") > 0);
-prova('página: Trocar de usuário na janela de senha, com usuário falso só no XHR e recarga', pag.indexOf('id="s-trocar"') > 0 && pag.indexOf("x.open('GET', './carteira?sair=' + Date.now(), true, 'sair', 'sair-' + Date.now());") > 0 && pag.indexOf("x.onloadend = recarrega;") > 0 && pag.indexOf("setTimeout(recarrega, 5000);") > 0 && pag.indexOf("$('#s-trocar').addEventListener('click', trocarUsuario);") > 0);
+prova('página: Trocar de usuário na janela de senha recarrega e cai no login', pag.indexOf('id="s-trocar"') > 0 && pag.indexOf("function trocarUsuario() { sairDaTela('Saindo…', true); }") > 0 && pag.indexOf("$('#s-trocar').addEventListener('click', trocarUsuario);") > 0 && pag.indexOf('XMLHttpRequest') < 0);
+prova('página: as três chamadas levam o login da memória, nunca o do navegador', (pag.match(/Authorization: window\.__AUTH__/g) || []).length === 3 && (pag.match(/credentials: 'omit'/g) || []).length === 3 && pag.indexOf('same-origin') < 0);
+prova('página: sair esquece o login', pag.slice(pag.indexOf('function sairDaTela')).indexOf('window.__AUTH__ = null;') < 80);
 prova('página: sem sessão, a tela é trocada por um aviso antes de recarregar (Trocar, Entrar de novo, 401)', (pag.match(/sairDaTela\(/g) || []).length >= 6 && pag.indexOf('document.body.innerHTML') > 0 && pag.indexOf('window.__CARTEIRA__ = null') > 0 && pag.indexOf("sairDaTela('Entrando de novo…', true)") > 0);
 prova('página: glossário e rodapé', pag.indexOf('id="gloss"') > 0 && pag.indexOf('class="rodape"') > pag.indexOf('id="gloss"'));
 prova('página: conta de consultor trava o filtro (sem troca de consultor)', pag.indexOf("D.eu.consultor && !D.eu.pode_trocar_consultor ? D.eu.consultor : ''") > 0 && pag.indexOf('fc.disabled = !!t;') > 0);
@@ -260,7 +262,8 @@ const P = pecas(pag);
 prova('peças: juntas dão a página', P.join('') === pag);
 prova('peças: cada nó < 56 KB', P.every((p) => Buffer.byteLength('return [{ json: { p: ' + JSON.stringify(p) + ' } }];') < 56000));
 const wfP = montar({}, h);
-prova('wf: 4 webhooks com a página', (wfP.match(/n8n-nodes-base\.webhook/g) || []).length === 4);
+prova('wf: 5 webhooks com a página', (wfP.match(/n8n-nodes-base\.webhook/g) || []).length === 5);
+prova('wf: o GET da carteira devolve só a tela de login; a página sai do POST carteira-abrir', /name: "Webhook Login"[\s\S]{0,120}httpMethod: "GET", path: "paineis\/carteira"/.test(wfP) && /name: "Webhook Página"[\s\S]{0,120}httpMethod: "POST", path: "paineis\/carteira-abrir"/.test(wfP) && wfP.indexOf('.add(whLogin).to(telaDeLogin)') > 0);
 prova('wf: senha grava na Acesso Paineis pelo usuário', wfP.indexOf("path: \"paineis/carteira-senha\"") > 0 &&
   /name: ['"]Gravar Senha['"][\s\S]*?operation: 'update', dataTableId: \{ __rl: true, mode: 'id', value: "yYnCUsiEcGeQf8lX"[\s\S]*?keyName: 'usuario'/.test(wfP));
 const juntar = wfP.slice(wfP.indexOf('const montPag'));

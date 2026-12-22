@@ -5,22 +5,24 @@
    node monta_wf.js --envio                      → também painel-resultados.envio-ops.json: o código de cada nó Code, com o
                                                    SAL de ~/.paineis-n8n.env (fora do git; mandar por update_workflow e apagar)
 
-   Quatro cadeias num workflow:
+   Cinco cadeias num workflow:
      De hora em hora 9h-18h / Rodar → Montar Consultas → MCP Consultas → Ler Carteira → Cruzar Resultados →
        Guardar Dados → Subir Dados (JSON em Painel de Resultados/_dados/ no SharePoint; o HTML de lá parou)
-     GET  paineis/resultados          Ler Usuarios → Conferir Acesso → liberado? → Ler Dados Guardados → Ler Status
+     GET  paineis/resultados          a tela de login (portal-paginas/tela-login.js), sem dado nenhum
+     POST paineis/resultados-abrir    Ler Usuarios → Conferir Acesso → liberado? → Ler Dados Guardados → Ler Status
                                       Manual → Peças do Tema → Peças do Navegador → Montar Painel → HTML   (401/403)
      POST paineis/resultados-salvar   Ler Usuarios → Conferir Acesso → liberado? → Ler Linha → Validar Status → gravar? →
                                       Só o Registro → Gravar Status (upsert pelo neg) → Só o Histórico → Inserir
                                       Histórico → JSON                                                     (400/401/403)
      POST paineis/resultados-senha    a troca de senha da Carteira (portal-paginas/trocar-senha.js)
 
-   Abrir = 1 execução, Salvar = 1, Trocar senha = 1, Trocar de usuário = 1 (o 401 da página).
+   Abrir = 2 execuções (a tela de login e a página), Salvar = 1, Trocar senha = 1.
    O código de cada nó Code vai como string JSON. Não editar os .wf.ts à mão. */
 const fs = require('fs');
 const path = require('path');
 const { montar } = require('../portal-paginas/no-code');
 const { lerEnv } = require('../portal-paginas/gera-conta');
+const { telaLogin } = require('../portal-paginas/tela-login');
 
 const ENVIO = process.argv.indexOf('--envio') >= 0;
 const IDS = {
@@ -35,7 +37,6 @@ const DRIVE = 'b!WIoPIE-Ra0WlwvYnLSod44VOGNL5_GRNoDqrqsWDT53xop-CS7vvT4Ura4LiRKa
 const SP_BASE = 'https://automakers.sharepoint.com/sites/N8N/_api/v2.0/drives/' + DRIVE + '/root:/';
 const CARTEIRA = SP_BASE + 'Radar%20de%20Estoque/_dados/carteira-comercial.json:/content';
 const DADOS_URL = SP_BASE + 'Painel%20de%20Resultados/_dados/painel-resultados-dados.json:/content';
-const REALM = 'Basic realm="Paineis Cars2You", charset="UTF-8"';
 const PAGINA = 'resultados';
 const MARCA = 'return [{ json: { marcador: true } }];\n';
 
@@ -153,9 +154,8 @@ function colunas(lista) {
 const COLS_STATUS = ['neg', 'placa', 'comitente', 'pagamento', 'motivo', 'obs', 'quem', 'usuario', 'alterado_em'];
 const COLS_HIST = ['neg', 'placa', 'comitente', 'acao', 'pagamento_antes', 'pagamento', 'motivo_antes', 'motivo', 'obs', 'quem', 'usuario', 'em'];
 const JSON_CAB = [['Content-Type', 'application/json; charset=utf-8'], ['Cache-Control', 'no-store']];
-/* Só a página (GET) responde 401 com WWW-Authenticate: é o que faz o navegador pedir o login. Gravar, dados e senha
-   são chamados pelo fetch da página; com o cabeçalho, o Chrome abriria a janela de login por cima dos dados. Sem
-   ele, a página recebe o 401 limpo e troca a tela pelo aviso de sessão terminada (sairDaTela, 22/12). */
+/* Nenhum 401 leva WWW-Authenticate: o login é a tela da própria página (portal-paginas/tela-login.js), não a janela do
+   navegador, que guardava a senha no F5 e não a mandava nas chamadas da página (CSP sandbox do n8n). */
 const NEGADO_CAB = JSON_CAB;
 const negadoJson = '={{ JSON.stringify({ ok: false, status: $json.status, mensagem: $json.mensagem }) }}';
 const conferir = (wh) => portal('conferir-acesso', { __PAGINA__: PAGINA, __WEBHOOK__: wh });
@@ -205,9 +205,12 @@ function monta() {
     'expr(' + J('{{ ' + J(SP_BASE) + ' + $json.caminho + ' + J(':/content') + ' }}') + ')',
     "\n      sendBody: true,\n      contentType: 'binaryData',\n      inputDataFieldName: 'data',", '{ timeout: 180000 }'));
 
-  /* ── GET paineis/resultados: a página ── */
+  /* ── GET paineis/resultados: a tela de login, sem dado · POST paineis/resultados-abrir: a página ── */
   const YP = 560;
-  add(webhook('whPag', 'Webhook Página', [0, YP], 'GET', 'paineis/resultados'));
+  add(webhook('whLogin', 'Webhook Login', [0, YP - 224], 'GET', 'paineis/resultados'));
+  add(responder('telaDeLogin', 'Tela de Login', [224, YP - 224], telaLogin({ titulo: 'Painel de Resultados', abrir: './resultados-abrir' }), 200,
+    [['Content-Type', 'text/html; charset=utf-8'], ['Cache-Control', 'no-store'], ['X-Frame-Options', 'DENY']]));
+  add(webhook('whPag', 'Webhook Página', [0, YP], 'POST', 'paineis/resultados-abrir'));
   add(lerTabela('usuPag', 'Ler Usuarios (Página)', [224, YP], IDS.usuarios, 'Acesso Paineis'));
   add(code('confPag', 'Conferir Acesso (Página)', [448, YP], conferir('Webhook Página')));
   add(seCondicao('libPag', 'Liberado? (Página)', [672, YP], '{{ $json.liberado }}', 'true'));
@@ -218,12 +221,7 @@ function monta() {
   add(code('painel', 'Montar Painel', [1792, YP - 96], n8n('montar-painel.js'), '\n    executeOnce: true,'));
   add(responder('respPag', 'Responder Página', [2016, YP - 96], '={{ $json.html }}', 200,
     [['Content-Type', 'text/html; charset=utf-8'], ['Cache-Control', 'no-store'], ['X-Frame-Options', 'DENY']]));
-  const negHtml = '=<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Painel de Resultados</title></head>' +
-    '<body style="font-family:system-ui,sans-serif;background:#0f1115;color:#e8e8e8;padding:48px">' +
-    '<h1 style="font-size:20px">Painel de Resultados</h1><p>{{ $json.mensagem }}</p>' +
-    '<p style="color:#9aa">Recarregue a página para entrar de novo, com o mesmo ou com outro usuário.</p></body></html>';
-  add(responder('negPag', 'Negado (Página)', [896, YP + 96], negHtml, '{{ $json.status }}',
-    [['Content-Type', 'text/html; charset=utf-8'], ['Cache-Control', 'no-store'], ['WWW-Authenticate', REALM]]));
+  add(responder('negPag', 'Negado (Página)', [896, YP + 96], negadoJson, '{{ $json.status }}', NEGADO_CAB));
 
   /* ── POST paineis/resultados-salvar: o status manual ── */
   const YS = 1000;
@@ -318,6 +316,7 @@ function monta() {
   const liga = `export default workflow('painel-resultados', 'Painel de Resultados')
   .add(agenda).to(consultas).to(mcp).to(carteira).to(cruzar).to(guardar).to(subirDados)
   .add(rodar).to(consultas)
+  .add(whLogin).to(telaDeLogin)
   .add(whPag).to(usuPag).to(confPag).to(libPag
     .onTrue(lerGuardados.to(statusPag.to(tema.to(navegador.to(painel.to(respPag))))))
     .onFalse(negPag))

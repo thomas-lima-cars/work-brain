@@ -294,8 +294,8 @@ function APP(D) {
     ['#ed-salvar', '#ed-voltar'].forEach((s) => { $(s).disabled = true; });
     msgEd('Gravando no n8n…');
     fetch('./resultados-salvar', {
-      method: 'POST', credentials: 'same-origin', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo)
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: window.__AUTH__ || '' }, body: JSON.stringify(corpo)
     }).then((res) => res.text().then((t) => { let j = null; try { j = JSON.parse(t); } catch (x) { j = null; } return { st: res.status, j: j }; }))
       .then((x) => {
         const j = x.j || {};
@@ -364,8 +364,8 @@ function APP(D) {
     const b = $('#s-salvar');
     b.disabled = true; b.textContent = 'Trocando…'; msgSenha('');
     fetch('./resultados-senha', {
-      method: 'POST', credentials: 'same-origin', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ atual: a, nova: n, confirma: c })
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: window.__AUTH__ || '' }, body: JSON.stringify({ atual: a, nova: n, confirma: c })
     }).then((res) => res.text().then((t) => { let j = null; try { j = JSON.parse(t); } catch (x) { j = null; } return { st: res.status, j: j }; }))
       .then((x) => {
         const j = x.j || {};
@@ -376,17 +376,9 @@ function APP(D) {
       .catch(() => msgSenha('Sem conexão com o n8n. A senha não foi trocada; tente de novo.', 'neg'))
       .then(() => { b.disabled = false; b.textContent = 'Trocar a senha'; });
   }
-  function trocarUsuario() {
-    sairDaTela('Saindo… Entre com o usuário e a senha de quem vai usar o painel.', false);
-    let foi = false;
-    const recarrega = () => { if (!foi) { foi = true; location.replace(location.pathname); } };
-    const x = new XMLHttpRequest();
-    x.open('GET', './resultados?sair=' + Date.now(), true, 'sair', 'sair-' + Date.now());
-    x.onloadend = recarrega;
-    x.send();
-    setTimeout(recarrega, 5000);
-  }
+  function trocarUsuario() { sairDaTela('Saindo…', true); }
   function sairDaTela(texto, recarregar) {
+    window.__AUTH__ = null;
     D.linhas = []; D.eventos = []; D.manual = {}; D.eu = { usuario: '', nome: '', pode_gravar: false };
     document.title = 'Painel de Resultados';
     document.body.innerHTML = '<main class="saida"><h1>Painel de Resultados</h1><p class="dim">' + texto + '</p>' +
@@ -404,6 +396,7 @@ function APP(D) {
   $('#senha-form').addEventListener('submit', trocarSenha);
   $('#s-entrar').addEventListener('click', () => { sairDaTela('Entrando de novo…', true); });
   $('#s-trocar').addEventListener('click', trocarUsuario);
+  window.addEventListener('pageshow', (ev) => { if (ev.persisted) sairDaTela('Saindo…', true); });
   $('#veu').addEventListener('click', fechaJanelas);
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fechaJanelas(); });
   function kpiPe(el, pares) {

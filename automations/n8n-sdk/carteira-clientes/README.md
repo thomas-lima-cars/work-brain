@@ -50,7 +50,12 @@ janela de login por cima dos dados. 111 provas; provado no navegador do app com 
 `73333e07`** (22/12, Peças 1 a 7 e Montar Página conferidas por md5; sem login, só `paineis/carteira` responde com
 `WWW-Authenticate`).
 
-Sem login: 401 com `WWW-Authenticate`. Página fora da conta: 403.
+**Tela de login própria, no ar na versão `4df3d9a3`** (22/12, 55 nós, md5 conferido): o GET `paineis/carteira` devolve só a tela de login e a
+página sai do POST `paineis/carteira-abrir`; recarregar volta ao login. Conserta também Salvar, Recarregar e Trocar a
+senha, que antes voltavam 401 (motivo em `../portal-paginas/README.md`). Em 22/12 o Carteira Historico só tinha
+o teste de 17/12. 114 provas.
+
+Sem login: 401. Página fora da conta: 403.
 
 ### Filtro Consultor por conta (pedido de 21/12/2026)
 

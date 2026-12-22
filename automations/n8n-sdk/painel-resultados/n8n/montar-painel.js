@@ -329,7 +329,7 @@ const SENHA = '<aside id="senha" class="senha" aria-label="Trocar a senha"><div 
   '<p class="msg" id="s-msg" role="status"></p>' +
   '</form>' +
   '<div class="s-feito" id="s-feito" hidden><p class="msg pos">Senha trocada.</p>' +
-  '<p class="dim">O navegador ainda guarda a senha antiga, por isso vai pedir o login de novo: entre com o seu usuário e a senha nova.</p>' +
+  '<p class="dim">Entre de novo com o seu usuário e a senha nova.</p>' +
   '<div class="ed-acoes"><button class="botao prim" id="s-entrar" type="button">Entrar de novo</button></div></div>' +
   '</div></aside>';
 const dadosJs = JSON.stringify(DADOS).split('<').join(String.fromCharCode(92) + 'u003c');

@@ -420,8 +420,8 @@
     msg('', '');
     var cnpj = estado.aberta;
     fetch('./carteira-salvar', {
-      method: 'POST', credentials: 'same-origin', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: window.__AUTH__ || '' },
       body: JSON.stringify({ cnpj: cnpj, versao: v(l, 'versao'), mudancas: r.m })
     }).then(function (res) {
       return res.text().then(function (t) {
@@ -447,7 +447,7 @@
   function recarregar() {
     var b = $('#b-recarregar');
     b.disabled = true;
-    fetch('./carteira-dados', { credentials: 'same-origin', cache: 'no-store' })
+    fetch('./carteira-dados', { credentials: 'omit', cache: 'no-store', headers: { Authorization: window.__AUTH__ || '' } })
       .then(function (res) {
         if (res.status === 401) { sairDaTela('Sua sessão terminou. Entre de novo com o seu usuário e a sua senha.', false); throw new Error('401'); }
         if (!res.ok) throw new Error(String(res.status)); return res.json();
@@ -503,8 +503,8 @@
     var b = $('#s-salvar');
     b.disabled = true; b.textContent = 'Trocando…'; msgSenha('', '');
     fetch('./carteira-senha', {
-      method: 'POST', credentials: 'same-origin', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: window.__AUTH__ || '' },
       body: JSON.stringify({ atual: a, nova: n, confirma: c })
     }).then(function (res) {
       return res.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (x) { j = null; } return { st: res.status, j: j }; });
@@ -521,22 +521,12 @@
       .then(function () { b.disabled = false; b.textContent = 'Trocar a senha'; });
   }
 
-  /* ── trocar de usuário (21/12): o login é Basic Auth e o navegador guarda a senha. Uma chamada com um usuário que não
-     existe recebe 401 e faz o navegador esquecer o login guardado; a página recarrega e o navegador pede outro. ── */
-  function trocarUsuario() {
-    sairDaTela('Saindo… Entre com o usuário e a senha de quem vai usar a carteira.', false);
-    var foi = false;
-    var recarrega = function () { if (!foi) { foi = true; location.replace(location.pathname); } };
-    var x = new XMLHttpRequest();
-    x.open('GET', './carteira?sair=' + Date.now(), true, 'sair', 'sair-' + Date.now());
-    x.onloadend = recarrega;
-    x.send();
-    setTimeout(recarrega, 5000);
-  }
-  /* Sem sessão, nada de dado na tela (22/12). No Chrome e no Edge a janela de login do navegador abre por cima da
-     página que estava aberta; por isso, antes de sair (Trocar de usuário, Entrar de novo) ou quando o n8n responde 401,
-     a página troca todo o conteúdo por um aviso, esvazia os dados e só então recarrega. */
+  /* ── trocar de usuário: o login só existe na memória (window.__AUTH__); recarregar volta à tela de login ── */
+  function trocarUsuario() { sairDaTela('Saindo…', true); }
+  /* Sem sessão, nada de dado na tela (22/12): antes de sair (Trocar de usuário, Entrar de novo) ou quando o n8n
+     responde 401, a página troca todo o conteúdo por um aviso, esvazia os dados e esquece o login. */
   function sairDaTela(texto, recarregar) {
+    window.__AUTH__ = null;
     D = { linhas: [], eu: { usuario: '', nome: '' } }; window.__CARTEIRA__ = null;
     document.title = 'Carteira de Clientes';
     document.body.innerHTML = '<main class="saida"><h1>Carteira de Clientes</h1><p class="dim">' + texto + '</p>' +
@@ -612,6 +602,8 @@
   $('#senha-form').addEventListener('submit', trocarSenha);
   $('#s-entrar').addEventListener('click', function () { sairDaTela('Entrando de novo…', true); });
   $('#s-trocar').addEventListener('click', trocarUsuario);
+  /* voltar pelo histórico também cai no login */
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted) sairDaTela('Saindo…', true); });
   $('#tab-cab').addEventListener('click', function (e) {
     var b = e.target.closest('button.ord'); if (!b) return;
     var c = b.getAttribute('data-col');

@@ -1,5 +1,8 @@
 # Decisão — painel interativo servido pelo n8n, com conta por pessoa e páginas liberadas por conta (opção B)
 
+> **Atualização de 22/12/2026:** a janela de login do navegador (Basic Auth com `WWW-Authenticate`) deu lugar a uma tela
+> de login própria. Motivo e desenho em `automations/n8n-sdk/portal-paginas/README.md`. As contas e a tabela não mudaram.
+
 **Data:** 2026-12-17 · **Quem decidiu:** Thomas · **Executou:** sessão do status manual do Painel de Resultados
 
 > ✅ **Aplicada em 17/12/2026 na Carteira de Clientes** (workflow `WxstHxfcUJzJmp3Y`, tabela de contas Acesso Paineis

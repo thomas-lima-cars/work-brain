@@ -1,17 +1,18 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-22 (madrugada; sessão de 21 e 22/12): Carteira e Painel de Resultados servidos pelo n8n com login.
+> **Última atualização:** 2026-12-22 (manhã): tela de login própria na Carteira e no Painel de Resultados, e três contas novas.
 > - **Painel de Resultados servido pelo n8n (22/12):** `https://cars2you.app.n8n.cloud/webhook/paineis/resultados`, workflow
->   **`Om3430SInoPMtDAz`** (versão `e9d5b7d7`), mesmo login, trocar de usuário e senha da Carteira; **status manual de
+>   **`Om3430SInoPMtDAz`** (versão `622bddf9`), mesmo login, trocar de usuário e senha da Carteira; **status manual de
 >   pagamento e de cancelamento** (Cancelada + motivo) numa janela lateral ao clicar na linha, gravado pela negociação nas
 >   Data Tables **Resultados Status Manual** `phFALmnseIBwQxXg` e **Resultados Historico** `7K3a7RalWfxA2vCP` com quem e
 >   quando. A rodada de hora em hora (9h–18h) só guarda o JSON dos dados (run 75968 ✅, 7.090 negociações); **o
->   `BSoBFxGpwc35YF4N` foi despublicado** (o HTML do SharePoint parou). Página `resultados` liberada nas 8 contas. O teste
->   antigo (`FF6gfDzfqaoBBCgk`, `FQcqwXuF1fsOA69J`) foi arquivado. **Falta o 1º teste com login de verdade.**
+>   `BSoBFxGpwc35YF4N` foi despublicado** (o HTML do SharePoint parou). Página `resultados` liberada em todas as contas (12 desde 22/12). O teste
+>   antigo (`FF6gfDzfqaoBBCgk`, `FQcqwXuF1fsOA69J`) foi arquivado. **Tela de login própria nas duas páginas
+>   (22/12, Resultados `622bddf9`, Carteira `4df3d9a3`):** recarregar volta ao login; conserta Salvar, Recarregar e Trocar
+>   a senha, que voltavam 401 no ar. Falta testar com conta real.
 > - **Sem sessão, sem dados (22/12, Carteira e Resultados):** Trocar de usuário, Entrar de novo e qualquer 401 trocam a tela
->   por um aviso antes de recarregar (no Chrome/Edge a janela de login abria por cima dos dados); só a página pede login.
->   Carteira na versão `73333e07`.
+>   por um aviso e voltam à tela de login; a sessão vive só na memória da página. Carteira na versão `4df3d9a3`.
 > - **Carteira, 21/12:** filtro Consultor travado nas contas de consultor, troca de senha pela página (usuário à vista e
 >   Trocar de usuário) e a **distribuição automática** `FKW8vjUSekKTiSQ3` (ativa, 5h30: cadastro novo com o Marketing, na
 >   1ª oferta ao consultor do segmento com menos lojas, sem acesso em 6 meses volta ao Marketing).
@@ -380,11 +381,14 @@
 - 🔴 **Carteira de Clientes (17/12):** entrar com uma conta real e testar · mandar o texto de boas-vindas aos
   consultores e ao Donizeti · trocar a senha provisória (fraca e igual para todos; `portal-paginas/gera-conta.js`) ·
   medir as execuções por dia depois de uma semana.
-- 🔴 **Painel de Resultados (22/12):** abrir `webhook/paineis/resultados` com login de verdade e testar a janela (lançar,
-  recarregar, voltar ao banco) e o Trocar de usuário no Chrome · avisar as contas do endereço · responder as perguntas do
+- 🔴 **Painel de Resultados (22/12):** testar no ar com conta real, desde a **tela de login
+  própria** de 22/12: a janela de status (lançar, recarregar, voltar ao banco) e a troca de senha · entregar as senhas
+  provisórias de `thais.martins`, `ana.luz` e `carlos.mattera` (contas criadas em 22/12, acesso do Donizeti) e apagar o arquivo delas · avisar as contas do endereço · responder as perguntas do
   README (prazo de pagamento, LM fora da plataforma) · apagar as execuções 74342–74350 (anexos da versão dos e-mails) ·
   limpar no SharePoint `painel-resultados-teste-status.html` e `_dados/painel-resultados-teste-dados.json` e, se quiser,
   apagar pela tela a Data Table `WpYmLg5WycbXx6Nk` do teste antigo.
+- 🔵 **SAL dos painéis:** 7 cópias antigas de workflow no histórico local do Claude Code (`~/.claude/projects/…/tool-results/`,
+  fora do git) podem conter o SAL; decidir se apaga.
 - 🔴 **Omie:** combinar com o Everton que ele para de rodar (sessão única) · trocar a senha do `powerbi@` (passou
   pelo chat em 09/12; trocar refaz o 1º login)
 - 🔵 **Omie:** confirmar com o financeiro o título de R$ 176.790 da carteira de 07/12 · a senha do `powerbi@` está

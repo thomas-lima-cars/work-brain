@@ -13,7 +13,7 @@
   manual**, gravados em Data Table do n8n **com a data e o usuário**, num formulário em **janela lateral que abre
   ao clicar na linha da tabela**, como na Carteira. Respostas: cancelamento = Cancelada + motivo (os 7 grupos);
   todas as contas veem; grava quem tem `pode_gravar`; **o HTML do SharePoint para**, só o n8n.
-- **No ar desde 22/12** (ok do Thomas: "Pode montar"): workflow **`Om3430SInoPMtDAz`** "Painel de Resultados (página n8n)" (projeto Cars2You), versão `fa885dae` publicada, 46 nós, código dos 14 nós Code conferido por md5. Data Tables **Resultados Status Manual** `phFALmnseIBwQxXg` e **Resultados Historico** `7K3a7RalWfxA2vCP`; página `resultados` liberada nas 8 contas (workflow temporário `S63jWWMJeSc66YmD`, run 75967, arquivado). **Run manual 75968 ✅** (22 s) guardou o JSON; sem login os três endereços dão 401. O `BSoBFxGpwc35YF4N` foi **despublicado** (o HTML do SharePoint parou). Falta o primeiro teste com login de verdade.
+- **No ar desde 22/12** (ok do Thomas: "Pode montar"): workflow **`Om3430SInoPMtDAz`** "Painel de Resultados (página n8n)" (projeto Cars2You), versão `fa885dae` publicada, 46 nós, código dos 14 nós Code conferido por md5. Data Tables **Resultados Status Manual** `phFALmnseIBwQxXg` e **Resultados Historico** `7K3a7RalWfxA2vCP`; página `resultados` liberada nas 8 contas (workflow temporário `S63jWWMJeSc66YmD`, run 75967, arquivado). **Run manual 75968 ✅** (22 s) guardou o JSON; sem login os três endereços dão 401. O `BSoBFxGpwc35YF4N` foi **despublicado** (o HTML do SharePoint parou). Login e Trocar de usuário testados pelo Thomas no Chrome em 22/12: funcionou.
 - **Provado no PC**: 136 provas (`prova-local.js`), servidor de teste com o dado real de 16/12
   (`servidor-teste.js`, `teste-resultados` no launch.json, porta 5683), conferido no navegador em 22/12: janela,
   Cancelada + motivo, só o motivo numa cancelada do banco, Voltar ao banco, conta que só lê (403), conta sem a
@@ -22,6 +22,9 @@
   a senha) trocam a tela por um aviso (`sairDaTela`) antes de recarregar, porque no Chrome e no Edge a janela de login
   abre por cima da página antiga. Só o Negado (Página) leva `WWW-Authenticate`; gravar e senha devolvem 401 limpo. A
   Carteira ganhou o mesmo. 138 provas. **No ar na versão `e9d5b7d7`** (22/12, conferida por md5).
+- **Tela de login própria, no ar na versão `622bddf9`** (22/12, pedido do Thomas: recarregar deve abrir o login; 48 nós, md5 conferido): o GET
+  `paineis/resultados` devolve só a tela de login e a página sai do POST `paineis/resultados-abrir`. Conserta também o
+  Salvar e o Trocar a senha, que antes voltavam 401 (motivo em `../portal-paginas/README.md`). 140 provas.
 - **Endereço**: `https://cars2you.app.n8n.cloud/webhook/paineis/resultados` (login do navegador, o mesmo da
   Carteira: quem entrou numa entra na outra).
 

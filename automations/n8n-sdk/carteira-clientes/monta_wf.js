@@ -19,7 +19,6 @@ const IDS = {
 };
 const PLANILHA = 'https://automakers.sharepoint.com/sites/N8N/_api/v2.0/shares/u!aHR0cHM6Ly9hdXRvbWFrZXJzLW15LnNoYXJlcG9pbnQuY29tLzp4Oi9nL3BlcnNvbmFsL2Rvbml6ZXRpX2p1bmlvcl9jYXJzMnlvdV9jb21fYnIvSVFBWkktQXJTb2xJUXA3TDdRbFBSOGJCQWMzckFWbWQ0UllBSGFlSnR6ZnNjbHM_ZT11RDBLYXA/driveItem/content';
 const CRED_SP = "newCredential('Microsoft SharePoint Conta PowerBI/Automações', 'AOTm9J6pFcF0DS6g')";
-const REALM = 'Basic realm="Paineis Cars2You", charset="UTF-8"';
 
 const J = (x) => JSON.stringify(x);
 const tabela = (id, nome) => `{ __rl: true, mode: 'id', value: ${J(id)}, cachedResultName: ${J(nome)} }`;
@@ -227,7 +226,7 @@ function escrever(envio) {
   if (envio && !env.SAL) throw new Error('falta SAL em ~/.paineis-n8n.env');
   const trocas = envio ? { __SAL__: env.SAL } : {};
   const saidas = [['importar', importar(trocas)]];
-  if (carteira) saidas.push(['carteira', carteira.montar(trocas, { code, lerTabela, colunas, seCondicao, responder, webhook, tabela, IDS, J, REALM })]);
+  if (carteira) saidas.push(['carteira', carteira.montar(trocas, { code, lerTabela, colunas, seCondicao, responder, webhook, tabela, IDS, J })]);
   saidas.push(['distribuir', require('./monta_distribuir').montar(trocas, { code, lerTabela, tabela, IDS, J })]);
   saidas.forEach(([n, t]) => {
     const arq = path.join(__dirname, n + (envio ? '.envio' : '') + '.wf.ts');
@@ -237,4 +236,4 @@ function escrever(envio) {
 }
 
 if (require.main === module) escrever(process.argv.indexOf('--envio') >= 0);
-module.exports = { IDS, importar, ajudantes: { code, lerTabela, colunas, seCondicao, responder, webhook, tabela, IDS, J, REALM } };
+module.exports = { IDS, importar, ajudantes: { code, lerTabela, colunas, seCondicao, responder, webhook, tabela, IDS, J } };

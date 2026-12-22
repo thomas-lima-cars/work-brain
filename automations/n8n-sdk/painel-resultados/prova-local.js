@@ -240,9 +240,11 @@ const lMot2 = copia({ 10: { pg: '', mc: 'Outro', em: '2026-12-15 10:00', obs: ''
 prova('manual: motivo sem a venda cancelada não muda a linha', lMot2.pg === 'Em confirmação' && lMot2.mc === L[10].mc, lMot2);
 prova('manual: status fora da lista é ignorado', !copia({ 10: { pg: 'Pago parcial', mc: '' } }).linhas.find((l) => l.id === 10).mn);
 prova('manual: janela, senha e trocar de usuário no HTML', ['id="edicao"', 'id="ed-pg"', 'id="ed-mc"', 'id="ed-voltar"', 'id="b-senha"', 'id="senha"',
-  'id="s-trocar"', 'id="veu"', './resultados-salvar', './resultados-senha', './resultados?sair='].every((t) => m1.html.indexOf(t) > 0));
-prova('manual: sem sessão, a tela é trocada por um aviso antes de recarregar (Trocar, Entrar de novo, 401)', (m1.html.match(/sairDaTela[(]/g) || []).length >= 5 &&
-  m1.html.indexOf('document.body.innerHTML') > 0 && m1.html.indexOf('setTimeout(recarrega, 5000)') > 0 && m1.html.indexOf("sairDaTela('Entrando de novo…', true)") > 0);
+  'id="s-trocar"', 'id="veu"', './resultados-salvar', './resultados-senha'].every((t) => m1.html.indexOf(t) > 0));
+prova('login: as duas chamadas levam o login da memória, nunca o do navegador', m1.html.split('Authorization: window.__AUTH__').length === 3 &&
+  m1.html.split("credentials: 'omit'").length === 3 && m1.html.indexOf('same-origin') < 0 && m1.html.indexOf('XMLHttpRequest') < 0);
+prova('manual: sem sessão, a tela é trocada por um aviso e o login é esquecido (Trocar, Entrar de novo, 401)', (m1.html.match(/sairDaTela[(]/g) || []).length >= 5 &&
+  m1.html.indexOf('document.body.innerHTML') > 0 && m1.html.indexOf('window.__AUTH__ = null') > 0 && m1.html.indexOf("sairDaTela('Entrando de novo…', true)") > 0);
 prova('n8n/montar-painel.js com o status manual = fonte', (() => {
   const nosV = { 'Cruzar Resultados': [item(JSON.parse(JSON.stringify(CR)))], 'Ler Status Manual': [linhaM({ neg: '10', pagamento: 'Pago' })],
     'Conferir Acesso (Página)': [item({ usuario: 'bia', nome: 'Bia', pode_gravar: true })] };
@@ -295,13 +297,14 @@ const wfArq = path.join(__dirname, 'painel-resultados.wf.ts');
 if (fs.existsSync(wfArq)) {
   const wf = fs.readFileSync(wfArq, 'utf8');
   prova('wf: sem o sal (só o marcador)', wf.indexOf('__SAL__') > 0 && wf.indexOf('sal-de-teste') < 0);
-  prova('wf: os três webhooks e a rodada de hora em hora', ['"paineis/resultados"', '"paineis/resultados-salvar"', '"paineis/resultados-senha"', "'0 9-18 * * *'"]
+prova('wf: os quatro webhooks e a rodada de hora em hora', ['"paineis/resultados"', '"paineis/resultados-abrir"', '"paineis/resultados-salvar"', '"paineis/resultados-senha"', "'0 9-18 * * *'"]
     .every((t) => wf.indexOf(t) > 0));
+  prova('wf: o GET devolve só a tela de login; a página sai do POST resultados-abrir', wf.indexOf('httpMethod: "GET", path: "paineis/resultados"') > 0 &&
+    wf.indexOf('httpMethod: "POST", path: "paineis/resultados-abrir"') > 0 && wf.indexOf('.add(whLogin).to(telaDeLogin)') > 0);
   prova('wf: o Conferir Acesso pede a página resultados nas três cadeias', wf.split("PAGINA = 'resultados'").length === 4);
   prova('wf: cada nó de n8n/ vai com o texto de lá', NOS_N8N.every((f) => wf.indexOf(JSON.stringify(fs.readFileSync(path.join(__dirname, 'n8n', f), 'utf8'))) > 0));
   prova('wf: o SharePoint só recebe o JSON dos dados (o HTML parou)', wf.indexOf('painel-resultados-dados.json') > 0 && wf.indexOf('painel-resultados.html') < 0);
-  prova('wf: só a página pede login (WWW-Authenticate); gravar e senha devolvem 401 limpo', wf.split('WWW-Authenticate').length === 2 &&
-    wf.indexOf('WWW-Authenticate') > wf.indexOf('name: "Negado (Página)"') && wf.indexOf('WWW-Authenticate') < wf.indexOf('name: "Webhook Salvar"'));
+  prova('wf: nenhum 401 abre a janela de login do navegador (sem WWW-Authenticate)', wf.indexOf('WWW-Authenticate') < 0);
   prova('wf: gravação por upsert no neg e histórico por insert', wf.indexOf("operation: 'upsert'") > 0 && wf.indexOf("operation: 'insert'") > 0);
 } else {
   prova('wf gerado (node monta_wf.js)', false);
