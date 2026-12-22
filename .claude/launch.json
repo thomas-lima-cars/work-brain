@@ -26,6 +26,36 @@
         "bianca"
       ],
       "port": 5681
+    },
+    {
+      "name": "teste-carteira-login",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "automations/n8n-sdk/carteira-clientes/servidor-teste.js",
+        "--porta",
+        "5682"
+      ],
+      "port": 5682
+    },
+    {
+      "name": "teste-resultados",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "automations/n8n-sdk/painel-resultados/servidor-teste.js",
+        "--como",
+        "bianca"
+      ],
+      "port": 5683
+    },
+    {
+      "name": "teste-resultados-login",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "automations/n8n-sdk/painel-resultados/servidor-teste.js",
+        "--porta",
+        "5684"
+      ],
+      "port": 5684
     }
   ]
 }

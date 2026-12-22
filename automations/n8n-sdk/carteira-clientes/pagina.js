@@ -52,6 +52,9 @@
     { id: 'f-prioridade', col: 'prioridade', rot: 'Prioridade' },
     { id: 'f-situacao', col: 'situacao_cliente', rot: 'Situação do cliente' }
   ];
+  /* Conta de consultor (consultor preenchido e sem troca de consultor): o filtro fica travado na carteira dela.
+     Donizeti e admin (sem consultor na conta) veem todas. */
+  function trava() { return D.eu.consultor && !D.eu.pode_trocar_consultor ? D.eu.consultor : ''; }
   function distintos(col) {
     var s = {};
     D.linhas.forEach(function (l) { var x = v(l, col); s[x] = 1; });
@@ -68,11 +71,16 @@
       }).join('');
       if (antes !== null && (antes === LISTA_TODOS || op.indexOf(antes) >= 0)) el.value = antes;
     });
-    if (!manter && D.eu.consultor && D.listas.consultores.indexOf(D.eu.consultor) >= 0) $('#f-consultor').value = D.eu.consultor;
+    var t = trava(), fc = $('#f-consultor');
+    fc.disabled = !!t;
+    fc.title = t ? 'Travado na sua carteira' : '';
+    if (t) fc.innerHTML = '<option value="' + esc(t) + '">' + esc(t) + '</option>';
+    else if (!manter && D.eu.consultor && D.listas.consultores.indexOf(D.eu.consultor) >= 0) fc.value = D.eu.consultor;
   }
   function filtradas() {
     var sel = {};
     FILTROS.forEach(function (f) { var x = $('#' + f.id).value; if (x !== LISTA_TODOS) sel[f.col] = x; });
+    if (trava()) sel.consultor = trava();
     var pa = $('#f-prox').value;
     var q = $('#f-busca').value.trim().toLowerCase();
     var qd = q.replace(/\D/g, '');
@@ -93,7 +101,7 @@
     });
   }
   function contaFiltros() {
-    var n = FILTROS.filter(function (f) { return $('#' + f.id).value !== LISTA_TODOS; }).length;
+    var n = FILTROS.filter(function (f) { return !$('#' + f.id).disabled && $('#' + f.id).value !== LISTA_TODOS; }).length;
     if ($('#f-prox').value !== LISTA_TODOS) n++;
     if ($('#f-busca').value.trim()) n++;
     var el = $('#aba-n'); el.textContent = n; el.hidden = !n;
@@ -308,11 +316,13 @@
   /* ── painel de edição ── */
   var INFO = ['cnpj', 'telefone', 'contato', 'cidade', 'uf', 'segmento', 'carteira', 'prioridade', 'temperatura', 'potencial', 'score',
     'ultima_compra', 'meses_sem_comprar', 'veiculos', 'volume_total', 'ticket_medio', 'perfil_predominante', 'primeira_compra',
-    'origem_carteira', 'observacao'];
+    'origem_carteira', 'observacao', 'plataforma', 'origem_consultor', 'marketing_desde', 'distribuido_em', 'ultima_oferta', 'ultimo_acesso'];
+  var ORIGEM_CONS = { marketing: 'Marketing (aguarda a 1ª oferta)', distribuicao: 'Distribuição automática', manual: 'Troca à mão' };
   var MOEDA = { volume_total: 1, ticket_medio: 1, volume_medio_mensal: 1 };
   function valorInfo(col, x) {
     if (x === '' || x === undefined) return '—';
     if (col === 'cnpj') return cnpjFmt(x);
+    if (col === 'origem_consultor') return ORIGEM_CONS[x] || x;
     var c = D.campos[I[col]] || {};
     if (c.data) return dataBr(x);
     if (MOEDA[col] && !isNaN(Number(x))) return 'R$ ' + Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
@@ -328,7 +338,7 @@
     if (!l) return;
     estado.aberta = cnpj;
     $('#ed-tit').textContent = v(l, 'razao_social') || '(sem nome)';
-    $('#ed-info').innerHTML = INFO.filter(function (c) { return I[c] !== undefined; }).map(function (c) {
+    $('#ed-info').innerHTML = INFO.filter(function (c) { return I[c] !== undefined && !(D.campos[I[c]].dist && v(l, c) === ''); }).map(function (c) {
       return '<div><dt>' + esc(D.campos[I[c]].rot) + '</dt><dd>' + esc(valorInfo(c, v(l, c))) + '</dd></div>';
     }).join('');
     var podeG = !!D.eu.pode_gravar;
@@ -426,7 +436,7 @@
         aplicaLinha(j.linha); render(); abrir(cnpj);
         msg((j.mensagem || 'A loja mudou.') + (j.linha ? ' Os campos agora mostram o que está gravado.' : ''), 'neg');
       } else if (x.st === 401) {
-        msg('Sua sessão expirou. Recarregue a página para entrar de novo.', 'neg'); marcar();
+        sairDaTela('Sua sessão terminou e nada foi gravado. Entre de novo com o seu usuário e a sua senha.', false);
       } else {
         msg(j.mensagem || ('Não foi possível salvar (erro ' + x.st + ').'), 'neg'); marcar();
       }
@@ -438,13 +448,102 @@
     var b = $('#b-recarregar');
     b.disabled = true;
     fetch('./carteira-dados', { credentials: 'same-origin', cache: 'no-store' })
-      .then(function (res) { if (!res.ok) throw new Error(String(res.status)); return res.json(); })
+      .then(function (res) {
+        if (res.status === 401) { sairDaTela('Sua sessão terminou. Entre de novo com o seu usuário e a sua senha.', false); throw new Error('401'); }
+        if (!res.ok) throw new Error(String(res.status)); return res.json();
+      })
       .then(function (j) {
         D = j; window.__CARTEIRA__ = j; indexar(); montarFiltros(true); render();
         if (estado.aberta) abrir(estado.aberta);
       })
-      .catch(function (e) { alert('Não foi possível recarregar (' + e.message + '). Os dados na tela continuam os de ' + D.lido_em + '.'); })
+      .catch(function (e) { if (e.message === '401') return; alert('Não foi possível recarregar (' + e.message + '). Os dados na tela continuam os de ' + D.lido_em + '.'); })
       .then(function () { b.disabled = false; });
+  }
+
+  /* ── trocar a senha (21/12): POST ./carteira-senha; o n8n confere a atual e grava o hash novo ── */
+  var REGRAS_SENHA = {
+    tam: function (n) { return n.length >= 8 && n.length <= 64; },
+    mix: function (n) { return /[A-Za-zÀ-ÿ]/.test(n) && /[0-9]/.test(n); },
+    usu: function (n) { return !!n && n.toLowerCase().indexOf(String(D.eu.usuario || '').toLowerCase()) < 0; },
+    dif: function (n, a) { return !!n && n !== a; },
+    igual: function (n, a, c) { return !!n && n === c; }
+  };
+  function regrasSenha() {
+    var a = $('#s-atual').value, n = $('#s-nova').value, c = $('#s-confirma').value, tudo = !!a;
+    Array.prototype.forEach.call(document.querySelectorAll('#s-regras li'), function (li) {
+      var ok = REGRAS_SENHA[li.getAttribute('data-r')](n, a, c);
+      li.className = ok ? 'ok' : ''; if (!ok) tudo = false;
+    });
+    if (n !== n.trim()) tudo = false;
+    return tudo;
+  }
+  function painelSenha(abre) {
+    if (abre) {
+      gaveta(false); edicao(false);
+      $('#senha-form').reset(); $('#s-usuario').value = D.eu.usuario || '';
+      $('#senha-form').hidden = false; $('#s-feito').hidden = true;
+      $('#s-msg').textContent = ''; $('#s-msg').className = 'msg';
+      mostrarSenhas(false); regrasSenha();
+    }
+    $('#senha').className = abre ? 'senha aberta' : 'senha';
+    $('#veu').hidden = !abre;
+    if (abre) setTimeout(function () { $('#s-atual').focus(); }, 50);
+  }
+  function mostrarSenhas(sim) {
+    $('#s-mostrar').checked = sim;
+    ['#s-atual', '#s-nova', '#s-confirma'].forEach(function (id) { $(id).type = sim ? 'text' : 'password'; });
+  }
+  function msgSenha(t, cls) { $('#s-msg').textContent = t; $('#s-msg').className = 'msg' + (cls ? ' ' + cls : ''); }
+  function trocarSenha(e) {
+    e.preventDefault();
+    var a = $('#s-atual').value, n = $('#s-nova').value, c = $('#s-confirma').value;
+    if (!a) return msgSenha('Digite a senha atual.', 'neg');
+    if (n !== n.trim()) return msgSenha('A senha nova não pode começar nem terminar com espaço.', 'neg');
+    if (!regrasSenha()) return msgSenha('A senha nova ainda não cumpre as regras marcadas com ○.', 'neg');
+    var b = $('#s-salvar');
+    b.disabled = true; b.textContent = 'Trocando…'; msgSenha('', '');
+    fetch('./carteira-senha', {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ atual: a, nova: n, confirma: c })
+    }).then(function (res) {
+      return res.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (x) { j = null; } return { st: res.status, j: j }; });
+    }).then(function (x) {
+      var j = x.j || {};
+      if (x.st === 200 && j.ok) {
+        $('#senha-form').reset(); $('#senha-form').hidden = true; $('#s-feito').hidden = false;
+      } else if (x.st === 401) {
+        sairDaTela('Sua sessão terminou e a senha não foi trocada. Entre de novo com o seu usuário e a sua senha.', false);
+      } else {
+        msgSenha(j.mensagem || ('Não foi possível trocar a senha (erro ' + x.st + ').'), 'neg');
+      }
+    }).catch(function () { msgSenha('Sem conexão com o n8n. A senha não foi trocada; tente de novo.', 'neg'); })
+      .then(function () { b.disabled = false; b.textContent = 'Trocar a senha'; });
+  }
+
+  /* ── trocar de usuário (21/12): o login é Basic Auth e o navegador guarda a senha. Uma chamada com um usuário que não
+     existe recebe 401 e faz o navegador esquecer o login guardado; a página recarrega e o navegador pede outro. ── */
+  function trocarUsuario() {
+    sairDaTela('Saindo… Entre com o usuário e a senha de quem vai usar a carteira.', false);
+    var foi = false;
+    var recarrega = function () { if (!foi) { foi = true; location.replace(location.pathname); } };
+    var x = new XMLHttpRequest();
+    x.open('GET', './carteira?sair=' + Date.now(), true, 'sair', 'sair-' + Date.now());
+    x.onloadend = recarrega;
+    x.send();
+    setTimeout(recarrega, 5000);
+  }
+  /* Sem sessão, nada de dado na tela (22/12). No Chrome e no Edge a janela de login do navegador abre por cima da
+     página que estava aberta; por isso, antes de sair (Trocar de usuário, Entrar de novo) ou quando o n8n responde 401,
+     a página troca todo o conteúdo por um aviso, esvazia os dados e só então recarrega. */
+  function sairDaTela(texto, recarregar) {
+    D = { linhas: [], eu: { usuario: '', nome: '' } }; window.__CARTEIRA__ = null;
+    document.title = 'Carteira de Clientes';
+    document.body.innerHTML = '<main class="saida"><h1>Carteira de Clientes</h1><p class="dim">' + texto + '</p>' +
+      (recarregar ? '' : '<p><button class="botao prim" type="button" id="sair-entrar">Entrar</button></p>') + '</main>';
+    var b = document.getElementById('sair-entrar');
+    if (b) b.addEventListener('click', function () { location.replace(location.pathname); });
+    if (recarregar) location.replace(location.pathname);
   }
 
   /* ── tema (abre escuro; a troca não é gravada) ── */
@@ -467,7 +566,11 @@
   /* ── glossário ── */
   var GLOSS = [
     ['Carteira de Clientes', 'As lojas da carteira comercial, uma por CNPJ, com o consultor responsável. A tabela mora no n8n (Data Table "Carteira Clientes") e foi copiada uma vez da planilha de carteiras; depois disso, quem atualiza é este painel.'],
-    ['Consultor', 'Quem responde pela loja. Só algumas contas podem trocar; a troca fica no histórico.'],
+    ['Consultor', 'Quem responde pela loja. Só algumas contas podem trocar; a troca fica no histórico. Na conta de um consultor, o filtro Consultor fica travado na carteira dele; o Donizeti e o admin veem todas.'],
+    ['Trocar a senha', 'O botão da chave, no topo. Pede a senha atual e a nova duas vezes (de 8 a 64 caracteres, com letras e números, sem o seu usuário). Depois de trocar, o navegador pede o login de novo: entre com a senha nova.'],
+    ['Trocar de usuário', 'Na janela da chave, abaixo do usuário. A página esquece o login guardado pelo navegador e recarrega; o navegador pede usuário e senha de novo. Conta uma execução do n8n.'],
+    ['Distribuição automática', 'Todo dia às 5h30 o n8n traz as lojas novas da Cars2You (Leves) e da Trucks2you (Pesados) com o consultor Marketing. Na primeira oferta, a loja vai para o consultor do segmento com menos lojas; no empate, o que tem menos lojas com acesso nos últimos 6 meses. Loja distribuída que fica 6 meses sem acesso volta ao Marketing. As lojas da planilha e as trocadas à mão não mudam.'],
+    ['Marketing', 'Consultor das lojas novas até a primeira oferta e das distribuídas que ficaram 6 meses sem acesso. Trocar uma loja para Marketing à mão a coloca na fila da distribuição.'],
     ['Carteira (leves / pesados)', 'De qual aba da planilha a loja veio: as abas de leves ou as de pesados (que têm as colunas de caminhão, implemento e ônibus).'],
     ['Contatadas em 30 dias', 'Lojas com "Data do último contato" entre hoje e 30 dias atrás, sobre as lojas do filtro.'],
     ['Próximas ações vencidas', 'Lojas com "Data da próxima ação" anterior a hoje. "Para hoje" e "Próximos 7 dias" contam as que vencem hoje e até daqui a 7 dias.'],
@@ -492,15 +595,23 @@
   var tBusca = null;
   $('#f-busca').addEventListener('input', function () { clearTimeout(tBusca); tBusca = setTimeout(function () { estado.pagina = 0; render(); }, 180); });
   $('#f-limpar').addEventListener('click', function () {
-    FILTROS.forEach(function (f) { $('#' + f.id).value = LISTA_TODOS; });
+    FILTROS.forEach(function (f) { if (!$('#' + f.id).disabled) $('#' + f.id).value = LISTA_TODOS; });
     $('#f-prox').value = LISTA_TODOS; $('#f-busca').value = ''; estado.pagina = 0; render();
   });
   $('#aba').addEventListener('click', function () { gaveta($('#gaveta').className.indexOf('aberta') < 0); });
   $('#fecha-filtros').addEventListener('click', function () { gaveta(false); });
   $('#fecha-edicao').addEventListener('click', function () { edicao(false); });
   $('#ed-cancelar').addEventListener('click', function () { edicao(false); });
-  $('#veu').addEventListener('click', function () { gaveta(false); edicao(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { gaveta(false); edicao(false); } });
+  $('#veu').addEventListener('click', function () { gaveta(false); edicao(false); painelSenha(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { gaveta(false); edicao(false); painelSenha(false); } });
+  $('#b-senha').addEventListener('click', function () { painelSenha(true); });
+  $('#fecha-senha').addEventListener('click', function () { painelSenha(false); });
+  $('#s-cancelar').addEventListener('click', function () { painelSenha(false); });
+  $('#s-mostrar').addEventListener('change', function () { mostrarSenhas($('#s-mostrar').checked); });
+  ['#s-atual', '#s-nova', '#s-confirma'].forEach(function (id) { $(id).addEventListener('input', regrasSenha); });
+  $('#senha-form').addEventListener('submit', trocarSenha);
+  $('#s-entrar').addEventListener('click', function () { sairDaTela('Entrando de novo…', true); });
+  $('#s-trocar').addEventListener('click', trocarUsuario);
   $('#tab-cab').addEventListener('click', function (e) {
     var b = e.target.closest('button.ord'); if (!b) return;
     var c = b.getAttribute('data-col');

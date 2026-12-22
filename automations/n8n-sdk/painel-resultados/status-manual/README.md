@@ -1,5 +1,10 @@
 # Status de pagamento manual (teste, 16/12)
 
+> **Substituído em 22/12** pela página servida pelo n8n com login (ver o README do painel, "Estado (22/12)"):
+> o status manual passou a ser pela negociação, com o motivo do cancelamento, gravado pelo webhook
+> `paineis/resultados-salvar`. O webhook `FF6gfDzfqaoBBCgk` e a cópia `FQcqwXuF1fsOA69J` foram **arquivados em 22/12**;
+> a Data Table `WpYmLg5WycbXx6Nk` ficou parada (o conector não apaga tabela). Esta pasta fica como histórico.
+
 Pedido do Thomas (16/12): "crie uma forma de alterar o status de pagamento do painel de resultados, ao inserir o
 status à partir da placa ele deve preencher um json no n8n e o campo no html deve atualizar para o status do json,
 caso não haja deve olhar para o banco".

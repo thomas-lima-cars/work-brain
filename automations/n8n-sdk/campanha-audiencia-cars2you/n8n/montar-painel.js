@@ -558,8 +558,9 @@ DADOS.glossario = [
     'confirmação ou vendido). Conta no dia do lance; venda cancelada depois deixa de contar.'],
   ['Funil de cadastros', 'Só os novos cadastros do canal escolhido. Aprovados = loja em situação operante (3) hoje; depois, as aprovadas ' +
     'que logaram, dessas as que deram lance, e dessas as que compraram, dentro da campanha. O filtro de tipo não muda o funil.'],
-  ['Contato', 'O usuário externo da loja de menor código com e-mail (usuários internos da Cars2You, do Itaú e do C6 ficam fora), com ' +
-    'o telefone do perfil dele; sem esse telefone, o WhatsApp ou o telefone comercial da loja.'],
+  ['Contato', 'Entre os usuários da loja com e-mail, o exclusivo do CNPJ (todas as lojas dele têm esse CNPJ); empate, o de acesso mais ' +
+    'recente na campanha. Internos ficam fora: Cars2You, Itaú, C6, LM Seminovos e quem está ligado a mais de 10 lojas. Telefone do ' +
+    'perfil dele; sem esse telefone, o WhatsApp ou o telefone comercial da loja.'],
   ['Exportar CSV', 'Baixa todas as linhas da tabela no recorte atual (filtros e busca), separadas por vírgula, para importar: Nome (o contato; ' +
     'sem contato, o nome da loja), E-mail, Telefone, Empresa, Cidade, Estado, Acessos (dias com login na campanha), Ofertas (lances), ' +
     'Compras e Tags. Cada lojista leva uma tag, na ordem: score_comprador (comprou), score_oferta_sem_compra (deu lance e não comprou), ' +

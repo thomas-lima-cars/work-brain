@@ -6,7 +6,52 @@
 > o que cada coluna do banco significa em `context/banco-de-dados/plataforma/dominios.md` (seções "Onde está a
 > aprovação do comitente", "A contraproposta" e "transactions.situation").
 
-## Estado (16/12)
+## Estado (22/12): servido pelo n8n, com login e status manual
+
+- **Pedido de 22/12** (Thomas): o painel com a mesma tabela de usuários da Carteira e as mesmas opções (login,
+  trocar de usuário, trocar a senha), o **status de pagamento manual** como no teste e o **status de cancelamento
+  manual**, gravados em Data Table do n8n **com a data e o usuário**, num formulário em **janela lateral que abre
+  ao clicar na linha da tabela**, como na Carteira. Respostas: cancelamento = Cancelada + motivo (os 7 grupos);
+  todas as contas veem; grava quem tem `pode_gravar`; **o HTML do SharePoint para**, só o n8n.
+- **No ar desde 22/12** (ok do Thomas: "Pode montar"): workflow **`Om3430SInoPMtDAz`** "Painel de Resultados (página n8n)" (projeto Cars2You), versão `fa885dae` publicada, 46 nós, código dos 14 nós Code conferido por md5. Data Tables **Resultados Status Manual** `phFALmnseIBwQxXg` e **Resultados Historico** `7K3a7RalWfxA2vCP`; página `resultados` liberada nas 8 contas (workflow temporário `S63jWWMJeSc66YmD`, run 75967, arquivado). **Run manual 75968 ✅** (22 s) guardou o JSON; sem login os três endereços dão 401. O `BSoBFxGpwc35YF4N` foi **despublicado** (o HTML do SharePoint parou). Falta o primeiro teste com login de verdade.
+- **Provado no PC**: 136 provas (`prova-local.js`), servidor de teste com o dado real de 16/12
+  (`servidor-teste.js`, `teste-resultados` no launch.json, porta 5683), conferido no navegador em 22/12: janela,
+  Cancelada + motivo, só o motivo numa cancelada do banco, Voltar ao banco, conta que só lê (403), conta sem a
+  página (403), troca de senha. `monta_wf.js` gera o workflow (46 nós, 14 Code).
+- **Sem sessão, sem dados (22/12, pedido do Thomas):** Trocar de usuário, Entrar de novo e qualquer 401 (gravar, trocar
+  a senha) trocam a tela por um aviso (`sairDaTela`) antes de recarregar, porque no Chrome e no Edge a janela de login
+  abre por cima da página antiga. Só o Negado (Página) leva `WWW-Authenticate`; gravar e senha devolvem 401 limpo. A
+  Carteira ganhou o mesmo. 138 provas. **No ar na versão `e9d5b7d7`** (22/12, conferida por md5).
+- **Endereço**: `https://cars2you.app.n8n.cloud/webhook/paineis/resultados` (login do navegador, o mesmo da
+  Carteira: quem entrou numa entra na outra).
+
+### Como fica
+
+```
+De hora em hora 9h-18h / Rodar → Montar Consultas → MCP Consultas → Ler Carteira → Cruzar Resultados
+  → Guardar Dados → Subir Dados        (JSON em Painel de Resultados/_dados/painel-resultados-dados.json)
+GET  paineis/resultados         Ler Usuarios → Conferir Acesso → Liberado? → Ler Dados Guardados
+                                → Ler Status Manual → Peças do Tema → Peças do Navegador → Montar Painel → HTML
+POST paineis/resultados-salvar  Ler Usuarios → Conferir Acesso → Liberado? → Ler Linha (pelo neg)
+                                → Validar Status → Gravar? → Gravar Status (upsert pelo neg)
+                                → Inserir Histórico → { ok, neg, registro }
+POST paineis/resultados-senha   a troca de senha da Carteira (portal-paginas/trocar-senha.js)
+```
+
+- **Data Table "Resultados Status Manual"** (`phFALmnseIBwQxXg`): `neg`, `placa`, `comitente`, `pagamento`, `motivo`,
+  `obs`, `quem`, `usuario`, `alterado_em`. Uma linha por negociação; pagamento e motivo vazios = segue o banco
+  (o Voltar ao banco grava assim, sem apagar).
+- **Data Table "Resultados Historico"** (`7K3a7RalWfxA2vCP`): `neg`, `placa`, `comitente`, `acao` (lançou, alterou, voltou
+  ao banco), `pagamento_antes`, `pagamento`, `motivo_antes`, `motivo`, `obs`, `quem`, `usuario`, `em`. O antes é
+  o manual anterior ou `banco: X`.
+- **Regras do status manual**: vale por cima do banco **pela negociação** (não mais pela placa), só em venda
+  aprovada. Pagamento: Pago, Em confirmação, Aguardando pagamento ou Cancelada (vazio = do banco). Motivo: os 7
+  grupos, só com a venda cancelada (à mão ou no banco: corrige o motivo de uma cancelada do banco). Cancelada à
+  mão sem motivo = Sem motivo registrado. Dias até pagar e até cancelar contados até o lançamento. Quem e
+  quando vêm da conta e do relógio do n8n (Brasília), não do navegador. Observação até 200 caracteres.
+- **Execuções**: abrir = 1, salvar = 1, trocar a senha = 1, mais as 10 da rodada de hora em hora.
+
+## Estado anterior (16/12)
 
 - **Desde 16/12 o painel só olha o banco** (Thomas: "refaça o painel de resultados para olhar somente para o
   banco, não vamos precisar das planilhas dos e-mails, inclua análise do status de aprovação, status de
@@ -92,22 +137,25 @@ motivo, e **Exportar CSV** (BOM e `;`, sem e-mail nem telefone do comprador). Gl
 |---|---|
 | `montar-consultas.js` | nó **Montar Consultas**: `eventos` (uma linha por evento e comitente, com o sem lance contado) e `negs_1..12` (as negociações com lance, em 12 partes pelo resto do id): status, contraproposta, `seller_at`, vencedora e comprador, veículo, última transação. Cada uma volta numa linha (`COUNT(*)` + `JSON_ARRAYAGG`) |
 | `cruzar-resultados.js` | nó **Cruzar Resultados**: confere cada pacote contra o total e faz a conta das regras acima; uma linha por negociação com lance, mais `sem_baixa` e os avisos |
-| `montar-painel.js` | nó **Montar Painel**: só o desenho. No n8n o tema vai num nó à parte (**Peças do Tema**, 16 KB) e sobram 41 KB |
-| `virar-arquivo.js` | nó **Virar Arquivo**: o HTML com BOM em `Painel de Resultados/painel-resultados.html` |
-| `_prepara-n8n.js` · `_enxuga.js` | gravam em `n8n/` os nós sem comentário e separam as Peças do Tema |
-| `build_wf.py` | gera `painel-resultados.wf.ts` (inteiro) e o `.esqueleto.wf.ts` (nós Code com marcador) |
+| `montar-painel.js` | nó **Montar Painel**: o desenho, o status manual por cima do banco (`aplicaManual`), a janela lateral e a senha. No n8n vai em três nós: **Peças do Tema** (16 KB), **Peças do Navegador** (a função `APP`, 31 KB) e o Montar Painel (32 KB) |
+| `guardar-dados.js` | nó **Guardar Dados**: o resultado do Cruzar Resultados em JSON, para `Painel de Resultados/_dados/painel-resultados-dados.json` |
+| `validar-status.js` | nó **Validar Status**: confere a gravação (conta, listas, motivo só com cancelada, 200 caracteres) e monta a linha, o histórico e a resposta |
+| `_prepara-n8n.js` · `_enxuga.js` | gravam em `n8n/` os nós sem comentário e separam as Peças do Tema e do Navegador |
+| `monta_wf.js` | gera `painel-resultados.wf.ts` (inteiro, sem o sal) e o `.esqueleto.wf.ts`; `--envio` grava `painel-resultados.envio-ops.json` com o sal (fora do git, apagar depois) |
+| `servidor-teste.js` | os três webhooks no PC (contas de teste, senha 1234; Data Tables em `dados/teste-*.json`) |
 | `coleta_local.py` | roda o Montar Consultas no banco direto (VPN), com o tempo e o tamanho de cada pacote, e grava `dados-local.json` com a carteira |
 | `monta_local.js` | `dados-local.json` → `saida-local.html` (`n8n` como argumento: com os arquivos de `n8n/`) |
-| `prova-local.js` | 88 provas com dado sintético (consultas, cada regra, cada motivo, falhas altas, filtros, HTML, `n8n/` = fonte, tamanho dos nós) |
+| `prova-local.js` | 136 provas com dado sintético (consultas, cada regra, cada motivo, falhas altas, filtros, HTML, status manual, Validar Status, `n8n/` = fonte, workflow gerado, tamanho dos nós) |
 | `_aplica-modelo.js` · `_roda_no.js` | tema/logos injetados e o `$()` de mentira |
 
 ```
 node _aplica-modelo.js     # só quando o tema ou a logo mudar
-node _prepara-n8n.js && node prova-local.js && python build_wf.py
+node _prepara-n8n.js && node monta_wf.js && node prova-local.js
+node servidor-teste.js --como bianca     # a página no PC: http://localhost:5683/webhook/paineis/resultados
 python coleta_local.py && node monta_local.js && node monta_local.js n8n     # dado real, com VPN
 ```
 
-## O workflow (`painel-resultados.wf.ts`, para o `BSoBFxGpwc35YF4N`)
+## O workflow de 16/12 (`BSoBFxGpwc35YF4N`, despublicado em 22/12)
 
 ```
 De hora em hora 9h-18h / Rodar → Montar Consultas → MCP Consultas (13 consultas) → Ler Carteira (uma vez)
@@ -127,4 +175,4 @@ local (`saida-n8n-74615.html`, fora do git). Publicado e ativo desde 16/12.
 2. **Prazo de pagamento**: existe um prazo combinado (as faixas hoje são só tempo)? Com ele, "em aberto" vira
    "atrasado".
 3. **LM sem baixa**: a LM recebe fora da plataforma? Se sim, o pagamento dela pode vir de outro lugar.
-4. Quem recebe o painel (link do SharePoint) e se vai por e-mail.
+4. ~~Quem recebe o painel~~: desde 22/12, toda conta da Acesso Paineis (página `resultados`).

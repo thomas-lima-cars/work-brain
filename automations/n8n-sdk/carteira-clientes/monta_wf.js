@@ -228,6 +228,7 @@ function escrever(envio) {
   const trocas = envio ? { __SAL__: env.SAL } : {};
   const saidas = [['importar', importar(trocas)]];
   if (carteira) saidas.push(['carteira', carteira.montar(trocas, { code, lerTabela, colunas, seCondicao, responder, webhook, tabela, IDS, J, REALM })]);
+  saidas.push(['distribuir', require('./monta_distribuir').montar(trocas, { code, lerTabela, tabela, IDS, J })]);
   saidas.forEach(([n, t]) => {
     const arq = path.join(__dirname, n + (envio ? '.envio' : '') + '.wf.ts');
     fs.writeFileSync(arq, t);

@@ -62,3 +62,10 @@ mesma coisa com o BOM e não teve o resumo lido).
 
 Não conferido por SQL independente (VPN desligada). HTML de 539 KB no SharePoint.
 
+
+## Contato das lojas com mais de um usuário (medido em 2026-12-21, 11h, conexão direta)
+
+- Lojas da campanha (cadastro ou acesso desde 07/12, WL 4 e 7, sem comitente nem teste): **1.484**; com mais de um usuário externo pela regra antiga: **105**; desses, **11** com um usuário em mais de 10 lojas.
+- Com a regra de 21/12 (fora também `@lmseminovos` e quem está em mais de 10 lojas), coleta de lojas = **1.485** linhas: **95** lojas com mais de um usuário elegível (75 com 2, 18 com 3, 2 com 4), **212** candidatos. Nas 95, o escolhido é exclusivo do CNPJ; **82** têm dois ou mais exclusivos (desempate pelo acesso).
+- `user_profiles.document` nas lojas dos WL 4 e 7: 20.117 de 20.117 com 11 dígitos (CPF). `shops.partner_cpf`: vazio ou 1 caractere nas 14.657 lojas.
+- Tempo da consulta `lojas` com a regra nova: **6,59 s** (antes, < 1,3 s); pacote de 372 KB.

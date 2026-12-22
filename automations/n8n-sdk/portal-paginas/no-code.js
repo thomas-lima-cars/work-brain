@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const SHA = fs.readFileSync(path.join(__dirname, 'sha256.js'), 'utf8');
+const SHA = fs.readFileSync(path.join(__dirname, 'sha256.js'), 'utf8').split('\r\n').join('\n'); /* sem CR: o checkout grava CRLF */
 const SHA_FUNCAO = SHA.slice(SHA.indexOf('/* SHA256:INICIO */'), SHA.indexOf('/* SHA256:FIM */') + '/* SHA256:FIM */'.length);
 
 function montar(arquivo, trocas) {

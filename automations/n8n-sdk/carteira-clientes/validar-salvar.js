@@ -73,6 +73,11 @@ function validar() {
       (txt(atual.alterado_em) ? ' em ' + txt(atual.alterado_em) : '') + '. Confira e salve de novo.', linhaDe(atual));
   }
   if (!historico.length) return responder(200, 'Nada mudou.', linhaDe(atual));
+  /* troca de consultor à mão (21/12): a distribuição automática deixa a loja em paz; para Marketing, a loja entra na fila */
+  if ('consultor' in gravar) {
+    gravar.origem_consultor = gravar.consultor === MARKETING ? 'marketing' : 'manual';
+    if (gravar.consultor === MARKETING) gravar.marketing_desde = em.slice(0, 10);
+  }
 
   gravar.versao = versaoAtual + 1;
   gravar.alterado_em = em;

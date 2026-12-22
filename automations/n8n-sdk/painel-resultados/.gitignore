@@ -12,3 +12,4 @@ status-manual/*.envio.wf.ts
 painel-resultados.envio.wf.ts
 n8n/montar-painel.envio.js
 status-manual/teste-sharepoint/codigo/
+*.envio-ops.json

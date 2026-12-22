@@ -134,3 +134,9 @@ documentação 15 · Outro 9.
 A LM não confirma pagamento no sistema (`dominios.md`, "transactions.situation"): as 819 em aberto não
 são atraso. Outlet Netcarros e Scania têm muitas em aberto há mais de 30 dias, mas também têm pagas:
 conferir com a operação se é atraso de verdade.
+
+## Primeira rodada da página do n8n (medido em 22/12/2026, 01:07)
+
+Run manual 75968 do workflow `Om3430SInoPMtDAz` (mesmas consultas e regras de 16/12, pelo MCP): 22 s do
+início ao fim, **7.090 negociações com lance** nos eventos encerrados nos últimos 90 dias (eram 6.771 em
+16/12), guardadas em `Painel de Resultados/_dados/painel-resultados-dados.json` com 2,0 MB (2.023.637 bytes).

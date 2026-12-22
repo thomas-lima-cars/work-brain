@@ -25,7 +25,8 @@ const ICONE = {
   filtro: '<path d="M3 4h18l-7 8v6l-4 2v-8z"/>',
   baixar: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>',
   recarregar: '<path d="M21 12a9 9 0 11-2.6-6.4"/><path d="M21 4v5h-5"/>',
-  lapis: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>'
+  lapis: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+  chave: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L20 3"/><path d="M16 7l3 3"/><path d="M18 5l2 2"/>'
 };
 const chip = (k) => '<span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONE[k] + '</svg></span>';
 const ico = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE[k] + '</svg>';
@@ -57,6 +58,7 @@ function html() {
     '<div class="topo-tit"><h1>Carteira de Clientes</h1><p class="sub">lido às <span id="lido">—</span> · <span id="quem"></span></p></div>' +
     '<div class="topo-acoes">' +
     '<button class="ctrl so-icone" id="b-recarregar" type="button" aria-label="Recarregar a carteira" title="Recarregar a carteira do n8n (conta 1 execução)">' + ico('recarregar') + '</button>' +
+    '<button class="ctrl so-icone" id="b-senha" type="button" aria-label="Trocar a senha" title="Trocar a sua senha">' + ico('chave') + '</button>' +
     '<button class="ctrl so-icone" id="b-tema" type="button" aria-label="Mudar o tema"></button>' +
     '</div></div></header>\n' +
 
@@ -83,6 +85,27 @@ function html() {
     '<button class="botao" id="ed-cancelar" type="button">Fechar</button>' +
     '<span class="msg dim" id="ed-ro" hidden>Sua conta só lê esta página.</span><span class="msg" id="ed-msg" role="status"></span></div>' +
     '<p class="ed-hist" id="ed-hist"></p>' +
+    '</div></aside>\n' +
+
+    '<aside id="senha" class="senha" aria-label="Trocar a senha"><div class="cartao">' +
+    '<div class="cartao-topo">' + chip('chave') + '<h2>Trocar a senha</h2><button class="fechar" id="fecha-senha" type="button" aria-label="Fechar">×</button></div>' +
+    '<form class="senha-form" id="senha-form" autocomplete="on" novalidate>' +
+    '<label class="fg">Usuário<input class="ctrl" id="s-usuario" type="text" name="username" autocomplete="username" readonly tabindex="-1"></label>' +
+    '<p class="s-trocar dim">Não é você? <button class="link" id="s-trocar" type="button">Trocar de usuário</button></p>' +
+    '<label class="fg">Senha atual<input class="ctrl" id="s-atual" type="password" autocomplete="current-password" maxlength="64" required></label>' +
+    '<label class="fg">Senha nova<input class="ctrl" id="s-nova" type="password" autocomplete="new-password" maxlength="64" required></label>' +
+    '<label class="fg">Repita a senha nova<input class="ctrl" id="s-confirma" type="password" autocomplete="new-password" maxlength="64" required></label>' +
+    '<label class="s-mostrar"><input type="checkbox" id="s-mostrar"> Mostrar as senhas</label>' +
+    '<ul class="s-regras" id="s-regras">' +
+    '<li data-r="tam">De 8 a 64 caracteres</li><li data-r="mix">Letras e números</li>' +
+    '<li data-r="usu">Sem o seu usuário</li><li data-r="dif">Diferente da atual</li><li data-r="igual">As duas senhas novas iguais</li></ul>' +
+    '<div class="ed-acoes"><button class="botao prim" id="s-salvar" type="submit">Trocar a senha</button>' +
+    '<button class="botao" id="s-cancelar" type="button">Fechar</button></div>' +
+    '<p class="msg" id="s-msg" role="status"></p>' +
+    '</form>' +
+    '<div class="s-feito" id="s-feito" hidden><p class="msg pos">Senha trocada.</p>' +
+    '<p class="dim">O navegador ainda guarda a senha antiga, por isso vai pedir o login de novo: entre com o seu usuário e a senha nova.</p>' +
+    '<div class="ed-acoes"><button class="botao prim" id="s-entrar" type="button">Entrar de novo</button></div></div>' +
     '</div></aside>\n' +
 
     '<main class="area">' +

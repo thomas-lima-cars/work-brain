@@ -49,9 +49,19 @@ TABELAS.push({
 });
 const USUARIO_EXTERNO = "u.deleted_at IS NULL AND TRIM(IFNULL(u.email, '')) <> '' AND IFNULL(u.internal_user, 0) = 0" +
   " AND u.email NOT LIKE '%@cars2you.com.br' AND u.email NOT LIKE '%@itau%' AND u.email NOT LIKE '%@c6bank%'" +
-  " AND u.email NOT LIKE '%teste%'";
-const CONTATO = "(SELECT us.shop_id AS shop_id, MIN(us.user_id) AS user_id, COUNT(DISTINCT us.user_id) AS qt" +
-  " FROM user_shops us INNER JOIN users u ON u.id = us.user_id WHERE " + USUARIO_EXTERNO + " GROUP BY us.shop_id)";
+  " AND u.email NOT LIKE '%@lmseminovos.com.br' AND u.email NOT LIKE '%teste%'";
+const MAX_LOJAS_USUARIO = 10;
+const CNPJ_NORM = (c) => "NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(TRIM(IFNULL(" + c + ", '')), '.', ''), '/', ''), '-', ''), ' ', ''), '')";
+const USUARIO_LOJAS = "(SELECT us.user_id AS user_id, COUNT(DISTINCT us.shop_id) AS nl, COUNT(DISTINCT " + CNPJ_NORM('sx.cnpj') + ") AS nc" +
+  " FROM user_shops us INNER JOIN users u ON u.id = us.user_id LEFT JOIN shops sx ON sx.id = us.shop_id" +
+  " WHERE " + USUARIO_EXTERNO + " GROUP BY us.user_id)";
+const USUARIO_ACESSO = "(SELECT al.user_id AS user_id, MAX(al.created_at) AS ult FROM access_logs al WHERE al.id > " + AL_ID_PISO +
+  " AND al.user_id IS NOT NULL AND " + NA_JANELA('al.created_at') + " GROUP BY al.user_id)";
+const CHAVE = "CONCAT(IF(uv.nc <= 1, '1', '0'), IFNULL(DATE_FORMAT(ua.ult, '%Y%m%d%H%i%s'), '00000000000000'), LPAD(9999999999 - us.user_id, 10, '0'))";
+const CONTATO = "(SELECT us.shop_id AS shop_id, COUNT(DISTINCT us.user_id) AS qt, MAX(" + CHAVE + ") AS chave" +
+  " FROM user_shops us INNER JOIN " + USUARIO_LOJAS + " uv ON uv.user_id = us.user_id AND uv.nl <= " + MAX_LOJAS_USUARIO +
+  " LEFT JOIN " + USUARIO_ACESSO + " ua ON ua.user_id = us.user_id GROUP BY us.shop_id)";
+const CONTATO_ID = "9999999999 - CAST(SUBSTRING(ct.chave, 16) AS UNSIGNED)";
 const UF_CASE = "CASE WHEN UPPER(TRIM(sa.state)) IN ('SP','MG','PR','SC','RJ','GO','RS','BA','MT','DF','CE','MS','ES','PE','PA','SE','AM','MA','RN','PB','AL','PI','RO','TO','AP','AC','RR')" +
   " THEN UPPER(TRIM(sa.state)) WHEN UPPER(TRIM(sa.state)) = 'S.P' THEN 'SP'" +
   " WHEN UPPER(TRIM(sa.state)) = 'RIO DE JANEIRO' THEN 'RJ' WHEN UPPER(TRIM(sa.state)) = 'MATO GROSSO DO SUL' THEN 'MS'" +
@@ -61,9 +71,9 @@ TABELAS.push({
   de: " FROM shops s" +
       " LEFT JOIN whitelabels w ON w.id = s.whitelabel_id" +
       " LEFT JOIN " + CONTATO + " ct ON ct.shop_id = s.id" +
-      " LEFT JOIN users cu ON cu.id = ct.user_id" +
+      " LEFT JOIN users cu ON cu.id = " + CONTATO_ID +
       " LEFT JOIN (SELECT up.user_id AS user_id, MAX(up.phone) AS phone FROM user_profiles up WHERE up.deleted_at IS NULL" +
-      " AND TRIM(IFNULL(up.phone, '')) <> '' GROUP BY up.user_id) cp ON cp.user_id = ct.user_id" +
+      " AND TRIM(IFNULL(up.phone, '')) <> '' GROUP BY up.user_id) cp ON cp.user_id = cu.id" +
       " WHERE " + LOJA_OK('s') + " AND (" + NA_JANELA('s.created_at') +
       " OR s.id IN (SELECT al.shop_id FROM " + ACESSOS + ")" +
       " OR s.id IN (SELECT o.buyer_shop_id FROM " + LANCES + "))",

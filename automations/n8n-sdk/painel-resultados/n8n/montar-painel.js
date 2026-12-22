@@ -11,21 +11,26 @@ if (!DADOS) {
 }
 if (!DADOS || !Array.isArray(DADOS.linhas) || !Array.isArray(DADOS.eventos)) throw new Error(origemDados + ' não trouxe as linhas do painel');
 DADOS.status_em = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 16).split('T').join(' ');
-const STATUS_URL = '__STATUS_URL__';
-const STATUS_LEITURA = '__STATUS_LEITURA__';
 let manualLinhas = [];
 try { manualLinhas = $('Ler Status Manual').all().map((i) => i.json); } catch (e) { manualLinhas = []; }
 DADOS.manual = {};
 manualLinhas.forEach((r) => {
-  const pl = String((r && r.placa) || '').toUpperCase().split('-').join('').trim();
-  if (pl && r.status) DADOS.manual[pl] = { st: String(r.status), em: String(r.alterado_em || ''), obs: String(r.obs || ''), quem: String(r.quem || '') };
+  const neg = String((r && r.neg) || '').trim();
+  const pg = String((r && r.pagamento) || '').trim();
+  const mc = String((r && r.motivo) || '').trim();
+  if (neg && (pg || mc)) {
+    DADOS.manual[neg] = { pg: pg, mc: mc, em: String(r.alterado_em || ''), obs: String(r.obs || ''), quem: String(r.quem || '') };
+  }
 });
-const configurado = STATUS_URL.indexOf('__') !== 0 && STATUS_LEITURA.indexOf('__') !== 0;
-DADOS.status_url = configurado ? STATUS_URL : '';
-DADOS.status_leitura = configurado ? STATUS_LEITURA : '';
+let contaEu = null;
+try { contaEu = $('Conferir Acesso (Página)').first().json; } catch (e) { contaEu = null; }
+DADOS.eu = { usuario: String((contaEu && contaEu.usuario) || ''), nome: String((contaEu && contaEu.nome) || ''),
+  pode_gravar: !!(contaEu && contaEu.pode_gravar) };
 aplicaManual(DADOS);
 function aplicaManual(D) {
   const PGS = ['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada'];
+  const MCS = ['Falta de pagamento', 'Desistência do comprador', 'Pedido do comitente', 'Pedido do comercial',
+    'Veículo ou documentação', 'Outro', 'Sem motivo registrado'];
   const CAMPOS = ['pg', 'dp', 'da', 'dc', 'mc', 'mt', 'cp'];
   const ms = (s) => {
     const t = String(s || '');
@@ -35,32 +40,35 @@ function aplicaManual(D) {
   const dias = (a, b) => (a === null || b === null ? null : Math.round((b - a) / 864000) / 100);
   const fim = {};
   D.eventos.forEach((e) => { fim[e.ev] = e.d; });
-  const alvo = {};
+  const porId = {};
   D.linhas.forEach((l) => {
     if (l.bd) { CAMPOS.forEach((k) => { l[k] = l.bd[k]; }); delete l.bd; delete l.mn; }
-    if (!l.pg) return;
-    const a = alvo[l.pl];
-    if (!a || fim[l.ev] > fim[a.ev] || (fim[l.ev] === fim[a.ev] && l.id > a.id)) alvo[l.pl] = l;
+    porId[String(l.id)] = l;
   });
   const M = D.manual || {};
   const fora = [];
-  Object.keys(M).forEach((pl) => {
-    const m = M[pl];
-    if (!m || PGS.indexOf(m.st) < 0) return;
-    const l = alvo[pl];
-    if (!l) { fora.push(pl); return; }
+  Object.keys(M).forEach((neg) => {
+    const m = M[neg];
+    if (!m) return;
+    const pg = PGS.indexOf(m.pg) >= 0 ? m.pg : '';
+    const mc = MCS.indexOf(m.mc) >= 0 ? m.mc : '';
+    if (!pg && !mc) return;
+    const l = porId[neg];
+    if (!l || !l.pg) { fora.push(neg); return; }
     l.bd = {};
     CAMPOS.forEach((k) => { l.bd[k] = l[k]; });
-    l.mn = { st: m.st, em: m.em || '', obs: m.obs || '', quem: m.quem || '' };
-    if (m.st === l.bd.pg) return;
-    const f = ms(fim[l.ev]);
-    const base = f === null ? null : f + (l.ha !== null && l.ha !== undefined ? l.ha * 3600000 : 0);
-    l.pg = m.st; l.dp = null; l.da = null; l.dc = null; l.mc = ''; l.mt = ''; l.cp = 0;
-    if (m.st === 'Pago') l.dp = dias(base, ms(m.em));
-    else if (m.st === 'Cancelada') {
-      l.dc = dias(base, ms(m.em));
-      l.mc = l.bd.mc || 'Sem motivo registrado'; l.mt = l.bd.mt || m.obs || ''; l.cp = l.bd.pg === 'Pago' ? 1 : 0;
-    } else l.da = dias(base, ms(D.agora));
+    l.mn = { pg: pg, mc: mc, em: m.em || '', obs: m.obs || '', quem: m.quem || '' };
+    if (pg && pg !== l.bd.pg) {
+      const f = ms(fim[l.ev]);
+      const base = f === null ? null : f + (l.ha !== null && l.ha !== undefined ? l.ha * 3600000 : 0);
+      l.pg = pg; l.dp = null; l.da = null; l.dc = null; l.mc = ''; l.mt = ''; l.cp = 0;
+      if (pg === 'Pago') l.dp = dias(base, ms(m.em));
+      else if (pg === 'Cancelada') {
+        l.dc = dias(base, ms(m.em));
+        l.mc = l.bd.mc || 'Sem motivo registrado'; l.mt = l.bd.mt || m.obs || ''; l.cp = l.bd.pg === 'Pago' ? 1 : 0;
+      } else l.da = dias(base, ms(D.agora));
+    }
+    if (mc && l.pg === 'Cancelada') { l.mc = mc; if (!l.mt) l.mt = m.obs || ''; }
   });
   D.manual_fora = fora.sort();
   return D;
@@ -152,368 +160,7 @@ function calcula(D, F) {
   const porCons = Object.keys(co).map((k) => co[k]).sort((a, b) => (a.cn === '') - (b.cn === '') || b.vendas - a.vendas || b.valor - a.valor);
   return { linhas: L, kpi: kpi, funil: funil, porCm: porCm, faixas: faixas, motivos: motivos, porCons: porCons, AP: AP, PG: PG, MC: MC };
 }
-function APP(D) {
-  const $ = (s) => document.querySelector(s);
-  const esc = (s) => String(s === null || s === undefined ? '' : s).split('&').join('&amp;').split('<').join('&lt;')
-    .split('>').join('&gt;').split('"').join('&quot;');
-  const nf = (n, casas) => {
-    const c = casas || 0; const neg = n < 0;
-    const fixo = Math.abs(n).toFixed(c).split('.');
-    let int = fixo[0]; let out = '';
-    while (int.length > 3) { out = '.' + int.slice(-3) + out; int = int.slice(0, -3); }
-    return (neg ? '-' : '') + int + out + (c ? ',' + fixo[1] : '');
-  };
-  const pc = (x) => nf(100 * x, 1) + '%';
-  const pcDe = (a, b) => (b ? pc(a / b) : '—');
-  const brl = (n) => (n === null || n === undefined ? '—' : 'R$ ' + nf(n));
-  const brlc = (n) => (n === null || n === undefined ? '' : nf(n, 2));
-  const dataBr = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '');
-  const dataHoraBr = (s) => (s ? dataBr(s) + (s.length > 10 ? ' ' + s.slice(11, 16) : '') : '');
-  const cnpjFmt = (c) => (c && c.length === 14 ? c.slice(0, 2) + '.' + c.slice(2, 5) + '.' + c.slice(5, 8) + '/' + c.slice(8, 12) + '-' + c.slice(12) : c || '');
-  const placaFmt = (p) => (p && p.length === 7 ? p.slice(0, 3) + '-' + p.slice(3) : p || '');
-  const nomeCons = (c) => c || 'Sem consultor';
-  const tempoH = (h) => (h === null || h === undefined ? '—' : h < 0 ? 'antes do fim' : h < 48 ? nf(h, 0) + ' h' : nf(h / 24, 1) + ' dias');
-  const tempoD = (d) => (d === null || d === undefined ? '—' : d < 1 ? 'no mesmo dia' : nf(d, d < 10 ? 1 : 0) + (d < 2 ? ' dia' : ' dias'));
-  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-  const mesNome = (m) => MESES[Number(m.slice(5, 7)) - 1] + '/' + m.slice(2, 4);
-  const CL_AP = { 'Aprovado': 'a-apr', 'Aprovado na contraproposta': 'a-con', 'Aprovação automática': 'a-aut', 'Aguardando o comitente': 'a-agu',
-    'Contraproposta com o comprador': 'a-cco', 'Recusado pelo comitente': 'a-rec', 'Contra recusada pelo comprador': 'a-crc', 'Em andamento': 'a-and' };
-  const CL_PG = { 'Pago': 'p-pag', 'Em confirmação': 'p-con', 'Aguardando pagamento': 'p-agu', 'Cancelada': 'p-can' };
-  const F = { cm: '', mes: '', ev: '', cn: '' };
-  const T = { ap: '', pg: '', mc: '' };
-  let R = null; let ordem = { k: 'd', dir: -1 }; let busca = ''; let mostra = 100;
-  const EV = {};
-  D.eventos.forEach((e) => { EV[e.ev] = e; });
-  D.manual = D.manual || {};
-  aplicaManual(D);
-  const unicos = (lista, f) => Object.keys(lista.reduce((o, l) => { o[f(l)] = 1; return o; }, {}));
-  $('#f-cm').innerHTML = '<option value="">Todos os comitentes</option>' +
-    unicos(D.eventos, (e) => e.cm).sort().map((c) => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
-  $('#f-mes').innerHTML = '<option value="">Últimos ' + D.janela_dias + ' dias</option>' +
-    unicos(D.eventos, (e) => e.d.slice(0, 7)).sort().reverse().map((m) => '<option value="' + m + '">' + mesNome(m) + '</option>').join('');
-  function opcoesEvento() {
-    const es = D.eventos.filter((e) => (!F.cm || e.cm === F.cm) && (!F.mes || e.d.slice(0, 7) === F.mes));
-    const vis = {};
-    const ls = es.filter((e) => { if (vis[e.ev]) return false; vis[e.ev] = 1; return true; })
-      .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : b.ev - a.ev));
-    if (F.ev && !vis[F.ev]) F.ev = '';
-    $('#f-ev').innerHTML = '<option value="">Todos os eventos</option>' + ls.map((e) =>
-      '<option value="' + e.ev + '"' + (String(e.ev) === F.ev ? ' selected' : '') + '>' + dataBr(e.d).slice(0, 5) + ' · ' + esc(e.en) + '</option>').join('');
-  }
-  opcoesEvento();
-  $('#f-cn').innerHTML = '<option value="">Todos os consultores</option>' +
-    unicos(D.linhas.filter((l) => l.rz || l.cj), (l) => l.cn).sort((a, b) => (a === '') - (b === '') || (a < b ? -1 : 1))
-      .map((c) => '<option value="' + esc(c) + '">' + esc(nomeCons(c)) + '</option>').join('');
-  $('#f-cn').value = '';
-  $('#f-cm').addEventListener('change', (e) => { F.cm = e.target.value; opcoesEvento(); mostra = 100; render(); });
-  $('#f-mes').addEventListener('change', (e) => { F.mes = e.target.value; opcoesEvento(); mostra = 100; render(); });
-  $('#f-ev').addEventListener('change', (e) => { F.ev = e.target.value; mostra = 100; render(); });
-  $('#f-cn').addEventListener('change', (e) => { F.cn = e.target.value; mostra = 100; render(); });
-  [['#t-ap', 'ap'], ['#t-pg', 'pg'], ['#t-mc', 'mc']].forEach((p) => {
-    $(p[0]).addEventListener('change', (ev) => { T[p[1]] = ev.target.value; mostra = 100; tabela(); });
-  });
-  const dica = $('#dica-g');
-  function mostraDica(alvo, html) {
-    dica.innerHTML = html; dica.hidden = false;
-    const r = alvo.getBoundingClientRect(); const w = dica.offsetWidth;
-    let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(window.innerWidth - w - 8, x));
-    let y = r.top - dica.offsetHeight - 8; if (y < 8) y = r.bottom + 8;
-    dica.style.left = x + 'px'; dica.style.top = y + 'px';
-  }
-  ['mouseover', 'focusin'].forEach((t) => document.addEventListener(t, (ev) => {
-    const a = ev.target.closest ? ev.target.closest('[data-dica]') : null;
-    if (a) mostraDica(a, a.getAttribute('data-dica'));
-  }));
-  ['mouseout', 'focusout'].forEach((t) => document.addEventListener(t, (ev) => {
-    const a = ev.target.closest ? ev.target.closest('[data-dica]') : null;
-    if (a) dica.hidden = true;
-  }));
-  window.addEventListener('scroll', () => { dica.hidden = true; }, { passive: true });
-  function funil(alvo, etapas) {
-    const W = 640; const COL_ROT = 130; const COL_PC = 60; const FW = W - COL_ROT - COL_PC - 16;
-    const ALT_F = 34; const VAO = 18; const v0 = etapas[0][1] || 0; const MIN_F = 3 * 7.4 + 16;
-    const larg = etapas.map((f) => MIN_F + (FW - MIN_F) * (v0 ? f[1] / v0 : 0));
-    const H = etapas.length * ALT_F + (etapas.length - 1) * VAO; const c = COL_ROT + 8 + FW / 2;
-    let s = '<svg class="graf funil-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Funil do lance ao pagamento">';
-    etapas.forEach((f, i) => {
-      const y = i * (ALT_F + VAO); const meio = y + ALT_F / 2 + 4.5;
-      const wt = larg[i]; const wb = i < etapas.length - 1 ? larg[i + 1] : Math.max(MIN_F, larg[i] * 0.94);
-      const pts = [[c - wt / 2, y], [c + wt / 2, y], [c + wb / 2, y + ALT_F], [c - wb / 2, y + ALT_F]]
-        .map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-      const pcTot = v0 ? pc(f[1] / v0) : '—'; const ant = i > 0 ? etapas[i - 1][1] : null; const tn = nf(f[1]);
-      const cabe = Math.min(wt, wb) >= tn.length * 7.4 + 14;
-      s += '<text class="f-rot" x="0" y="' + meio + '">' + esc(f[0]) + '</text>' +
-        '<polygon class="f-forma" points="' + pts + '" tabindex="0" data-dica="' +
-        esc('<b>' + esc(f[0]) + '</b><br>' + tn + ' veículos · ' + pcTot + ' dos com lance' +
-          (i ? '<br>' + (ant ? pc(f[1] / ant) : '—') + ' da etapa anterior' : '')) + '"/>' +
-        (cabe ? '<text class="f-txt" x="' + c + '" y="' + meio + '" text-anchor="middle">' + tn + '</text>'
-          : '<text class="f-txt" x="' + (c + Math.max(wt, wb) / 2 + 6).toFixed(1) + '" y="' + meio + '">' + tn + '</text>') +
-        '<text class="f-pc" x="' + W + '" y="' + meio + '" text-anchor="end">' + pcTot + '</text>';
-      if (i < etapas.length - 1) {
-        s += '<text class="f-conv" x="' + c + '" y="' + (y + ALT_F + VAO / 2 + 4) + '" text-anchor="middle">↓ ' +
-          (etapas[i][1] ? pc(etapas[i + 1][1] / etapas[i][1]) : '—') + '</text>';
-      }
-    });
-    alvo.innerHTML = s + '</svg>';
-  }
-  function pilhas(alvo, lista, cats, cls, chave, total, dicaExtra, valorTxt) {
-    const ls = lista.filter((x) => x[total] > 0);
-    alvo.innerHTML = ls.map((x) => {
-      const seg = cats.map((k) => (x[chave][k] ? '<i class="' + cls[k] + '" style="width:' + (100 * x[chave][k] / x[total]).toFixed(2) + '%"></i>' : '')).join('');
-      const d = '<b>' + esc(x.cm) + '</b><br>' + cats.filter((k) => x[chave][k]).map((k) => '<span class="amostra ' + cls[k] + '"></span>' + k + ': ' +
-        nf(x[chave][k]) + ' (' + pc(x[chave][k] / x[total]) + ')').join('<br>') + dicaExtra(x);
-      return '<li tabindex="0" data-dica="' + esc(d) + '"><span class="nome">' + esc(x.cm) + (x.sem_baixa && chave === 'pg' ? ' <span class="tag atencao mini">sem baixa</span>' : '') +
-        '<span class="sub dim">' + nf(x[total]) + (chave === 'pg' ? (x[total] === 1 ? ' venda' : ' vendas') : ' com lance') + '</span>' +
-        '</span><span class="pilha">' + seg + '</span><span class="val num">' + valorTxt(x) + '</span></li>';
-    }).join('') || '<li class="dim">Nenhum veículo neste recorte.</li>';
-  }
-  function barras(alvo, itens, vazio) {
-    const max = Math.max(1, ...itens.map((x) => x.n));
-    alvo.innerHTML = itens.map((x, i) => '<li tabindex="0" data-dica="' + esc(x.dica) + '">' +
-      '<span class="pos num">' + (x.pos === false ? '' : i + 1) + '</span><span><span class="nome">' + esc(x.nome) + '</span>' +
-      '<span class="barra">' + (x.segs || [['', x.n]]).map((s) => '<i class="' + s[0] + '" style="width:' + (100 * s[1] / max).toFixed(1) + '%"></i>').join('') +
-      '</span></span><span class="val num">' + nf(x.n) + '<span class="sub dim">' + esc(x.sub) + '</span></span></li>').join('') ||
-      '<li class="dim">' + vazio + '</li>';
-  }
-  const COLS = [
-    { k: 'd', t: 'Evento', v: (x) => EV[x.ev].d + ' ' + x.cm + ' ' + x.ev },
-    { k: 'pl', t: 'Veículo', v: (x) => x.pl },
-    { k: 'rz', t: 'Comprador', v: (x) => (x.rz || '').toLowerCase() },
-    { k: 'vl', t: 'Oferta vencedora', n: true, v: (x) => x.vl || 0 },
-    { k: 'ap', t: 'Aprovação', v: (x) => x.ap },
-    { k: 'pg', t: 'Pagamento', v: (x) => x.pg || '~' },
-    { k: 'mc', t: 'Cancelamento', v: (x) => x.mc || '~' },
-    { k: 'cn', t: 'Consultor', v: (x) => (x.cn || '~') }
-  ];
-  const casa = (x) => (!T.ap || x.ap === T.ap) && (!T.pg || (T.pg === 'Sem venda' ? !x.pg : T.pg === 'Status manual' ? !!x.mn : x.pg === T.pg)) &&
-    (!T.mc || x.mc === T.mc) &&
-    (!busca || [x.pl, x.ve, x.rz, x.cj, EV[x.ev].en, x.cm, x.id, x.an, x.mt, nomeCons(x.cn), x.mn ? x.mn.obs + ' ' + x.mn.quem : '']
-      .join(' ').toLowerCase().indexOf(busca) >= 0);
-  function filtradas() {
-    const c = COLS.find((x) => x.k === ordem.k);
-    return R.linhas.filter(casa).slice().sort((a, b) => {
-      const va = c.v(a); const vb = c.v(b);
-      return (va < vb ? -1 : va > vb ? 1 : a.id - b.id) * ordem.dir;
-    });
-  }
-  const ST = { 1: 'Ativo', 2: 'Aguardando pagamento', 3: 'Aguardando confirmação de pagamento', 7: 'Vendido', 8: 'Suspenso',
-    9: 'Em análise do comprador', 13: 'Em análise do vendedor', 14: 'Vendedor rejeitou', 15: 'Comprador rejeitou', 18: 'Venda cancelada' };
-  function pagamentoCel(x) {
-    if (!x.pg) return '<span class="dim">—</span>';
-    let sub = '';
-    if (x.pg === 'Pago') sub = x.dp !== null ? 'em ' + tempoD(x.dp) : 'sem data de pagamento';
-    else if (x.pg === 'Cancelada') sub = x.cp ? 'depois de paga' : x.dc !== null ? 'em ' + tempoD(x.dc) : '';
-    else sub = x.da !== null ? 'há ' + tempoD(x.da) : '';
-    if (x.mn) {
-      const d = '<b>Status manual</b><br>' + esc(x.mn.st) + ' · ' + esc(dataHoraBr(x.mn.em)) + (x.mn.quem ? ' · ' + esc(x.mn.quem) : '') +
-        (x.mn.obs ? '<br>' + esc(x.mn.obs) : '') + '<br>No banco: ' + esc(x.bd.pg);
-      return '<span class="tag ' + CL_PG[x.pg] + '" tabindex="0" data-dica="' + esc(d) + '">' + esc(x.pg) + '</span>' +
-        '<span class="tag mini manual">manual</span><span class="sub dim">' + esc(sub ? sub + ' · ' : '') + 'banco: ' + esc(x.bd.pg) + '</span>';
-    }
-    return '<span class="tag ' + CL_PG[x.pg] + '">' + esc(x.pg) + '</span><span class="sub dim">' + esc(sub) + '</span>';
-  }
-  function tabela() {
-    const ls = filtradas();
-    $('#n-tab').textContent = nf(ls.length) + (ls.length === 1 ? ' negociação' : ' negociações');
-    $('#t-cab').innerHTML = '<tr>' + COLS.map((c) => '<th' + (c.n ? ' class="n"' : '') + '><button class="ord' + (ordem.k === c.k ? ' at' : '') +
-      '" type="button" data-k="' + c.k + '">' + esc(c.t) + '<span class="seta-ord">' + (ordem.k === c.k ? (ordem.dir > 0 ? '▲' : '▼') : '') +
-      '</span></button></th>').join('') + '</tr>';
-    $('#t-corpo').innerHTML = ls.slice(0, mostra).map((x) => {
-      const e = EV[x.ev];
-      return '<tr><td><span class="forte sem-quebra">' + esc(x.cm) + '</span><span class="sub dim">' + dataBr(e.d).slice(0, 5) + ' · ' + esc(e.en) + '</span></td>' +
-        '<td class="sem-quebra' + (D.status_url && x.pg ? ' pl-clic" data-pl="' + esc(x.pl) + '" title="Lançar o status de pagamento desta placa' : '') + '">' +
-        '<span class="forte">' + esc(placaFmt(x.pl)) + '</span><span class="sub dim">' + esc(x.ve) + '</span>' +
-        '<span class="sub dim">anúncio ' + x.an + '</span></td>' +
-        '<td><span>' + esc(x.rz || '—') + '</span><span class="sub dim">' + esc(cnpjFmt(x.cj)) + '</span></td>' +
-        '<td class="n">' + brl(x.vl) + '</td>' +
-        '<td><span class="tag ' + CL_AP[x.ap] + '">' + esc(x.ap) + '</span><span class="sub dim">' +
-        esc(x.ha !== null ? 'em ' + tempoH(x.ha) : (ST[x.st] || '')) + '</span></td>' +
-        '<td>' + pagamentoCel(x) + '</td>' +
-        '<td>' + (x.mc ? '<span>' + esc(x.mc) + '</span><span class="sub dim">' + esc(x.mt) + '</span>' : '<span class="dim">—</span>') + '</td>' +
-        '<td class="sem-quebra">' + (x.rz || x.cj ? esc(nomeCons(x.cn)) : '<span class="dim">—</span>') + '</td></tr>';
-    }).join('') || '<tr><td colspan="' + COLS.length + '" class="dim">Nenhuma negociação neste recorte.</td></tr>';
-    const resta = ls.length - mostra;
-    $('#mais').hidden = resta <= 0;
-    $('#mais').textContent = 'Mostrar mais ' + nf(Math.min(100, resta)) + ' de ' + nf(resta);
-  }
-  $('#t-cab').addEventListener('click', (ev) => {
-    const b = ev.target.closest ? ev.target.closest('button[data-k]') : null;
-    if (!b) return;
-    const k = b.getAttribute('data-k'); const c = COLS.find((x) => x.k === k);
-    if (ordem.k === k) ordem.dir = -ordem.dir; else ordem = { k: k, dir: c.n ? -1 : 1 };
-    tabela();
-  });
-  $('#busca').addEventListener('input', (ev) => { busca = ev.target.value.trim().toLowerCase(); mostra = 100; tabela(); });
-  $('#mais').addEventListener('click', () => { mostra += 100; tabela(); });
-  $('#exporta').addEventListener('click', () => {
-    const cab = ['Comitente', 'Data do evento', 'Evento', 'Negociação', 'Anúncio', 'Placa', 'Veículo', 'Comprador', 'CNPJ', 'Consultor',
-      'Oferta vencedora', 'Status no sistema', 'Aprovação', 'Horas até aprovar', 'Pagamento', 'Dias até pagar', 'Dias em aberto',
-      'Dias até cancelar', 'Cancelada depois de paga', 'Motivo do cancelamento', 'Motivo registrado',
-      'Pagamento no banco', 'Status manual em', 'Status manual por', 'Observação do status manual'];
-    const q = (v) => {
-      const s = String(v === null || v === undefined ? '' : v);
-      return s.indexOf(';') >= 0 || s.indexOf('"') >= 0 || s.indexOf(String.fromCharCode(10)) >= 0 ? '"' + s.split('"').join('""') + '"' : s;
-    };
-    const dec = (n) => (n === null || n === undefined ? '' : nf(n, 1));
-    const ls = filtradas();
-    const out = [cab.map(q).join(';')].concat(ls.map((x) => [x.cm, dataHoraBr(EV[x.ev].d), EV[x.ev].en, x.id, x.an, placaFmt(x.pl), x.ve,
-      x.rz, cnpjFmt(x.cj), x.rz || x.cj ? nomeCons(x.cn) : '', brlc(x.vl), ST[x.st] || x.st, x.ap, dec(x.ha), x.pg, dec(x.dp), dec(x.da),
-      dec(x.dc), x.pg === 'Cancelada' ? (x.cp ? 'Sim' : 'Não') : '', x.mc, x.mt,
-      x.mn ? x.bd.pg : x.pg, x.mn ? dataHoraBr(x.mn.em) : '', x.mn ? x.mn.quem : '', x.mn ? x.mn.obs : ''].map(q).join(';')));
-    const url = URL.createObjectURL(new Blob([String.fromCharCode(0xFEFF) + out.join(String.fromCharCode(13, 10))], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = 'resultados-comitentes-' + D.agora.slice(0, 10) + '.csv';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
-  const VOLTA = 'Voltar ao banco';
-  const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  const normPlaca = (s) => String(s || '').toUpperCase().split('').filter((c) => LETRAS.indexOf(c) >= 0).join('');
-  const guarda = (k, v) => { try { localStorage.setItem('painel-resultados-' + k, v); } catch (e) { return; } };
-  const lembra = (k) => { try { return localStorage.getItem('painel-resultados-' + k) || ''; } catch (e) { return ''; } };
-  function vendaDa(pl) {
-    let a = null;
-    D.linhas.forEach((l) => {
-      const pg = l.bd ? l.bd.pg : l.pg;
-      if (!pg || l.pl !== pl) return;
-      const d = EV[l.ev].d; const da = a ? EV[a.ev].d : '';
-      if (!a || d > da || (d === da && l.id > a.id)) a = l;
-    });
-    return a;
-  }
-  function mensagem(t, tipo) { const m = $('#m-msg'); m.textContent = t; m.className = 'sub man-msg ' + (tipo || ''); }
-  function fonte(t) { $('#m-fonte').textContent = t; }
-  function atual() {
-    const n = Object.keys(D.manual).length - (D.manual_fora || []).length;
-    $('#n-man').textContent = nf(n) + (n === 1 ? ' placa manual' : ' placas manuais');
-    const pl = normPlaca($('#m-placa').value);
-    const el = $('#m-atual');
-    if (pl.length < 7) { el.innerHTML = ''; return; }
-    const l = vendaDa(pl);
-    if (!l) { el.innerHTML = '<span class="neg">Placa sem venda aprovada no painel.</span>'; return; }
-    el.innerHTML = '<b>' + esc(placaFmt(pl)) + '</b> · ' + esc(l.ve) + ' · ' + esc(l.cm) + ', ' + dataBr(EV[l.ev].d).slice(0, 5) +
-      ' · no banco: <b>' + esc(l.bd ? l.bd.pg : l.pg) + '</b>' +
-      (l.mn ? ' · manual: <b>' + esc(l.mn.st) + '</b> em ' + esc(dataHoraBr(l.mn.em)) + (l.mn.quem ? ' por ' + esc(l.mn.quem) : '') : '');
-  }
-  function aplicaERedesenha() { aplicaManual(D); render(); atual(); }
-  function lerN8n() {
-    fonte('Lendo os status manuais no n8n…');
-    fetch(D.status_url + '?k=' + encodeURIComponent(D.status_leitura), { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((j) => {
-        if (!j || j.ok !== true || !j.status) throw new Error('sem ok');
-        D.manual = j.status; aplicaERedesenha();
-        fonte('Lidos do n8n às ' + String(j.lido_em || '').slice(11, 16) +
-          (D.manual_fora.length ? ' · sem venda no painel: ' + D.manual_fora.map(placaFmt).join(', ') : ''));
-      })
-      .catch(() => fonte('n8n fora do alcance: valem os status manuais do arquivo, de ' + dataHoraBr(D.agora) + '.'));
-  }
-  if (D.status_url) {
-    $('#man').hidden = false;
-    $('#m-quem').value = lembra('quem');
-    $('#m-placa').addEventListener('input', atual);
-    $('#m-reler').addEventListener('click', lerN8n);
-    $('#t-corpo').addEventListener('click', (ev) => {
-      const td = ev.target.closest ? ev.target.closest('td[data-pl]') : null;
-      if (!td) return;
-      $('#m-placa').value = placaFmt(td.getAttribute('data-pl')); atual(); mensagem('');
-      $('#man').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#m-st').focus();
-    });
-    $('#m-form').addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const pl = normPlaca($('#m-placa').value); const st = $('#m-st').value;
-      const quem = $('#m-quem').value.trim(); const chave = $('#m-chave').value; const obs = $('#m-obs').value.trim();
-      if (!vendaDa(pl)) { mensagem('Placa sem venda aprovada no painel.', 'neg'); return; }
-      if (st === VOLTA && !D.manual[pl]) { mensagem('Esta placa não tem status manual: já vale o banco.', 'neg'); return; }
-      if (quem.length < 2) { mensagem('Escreva seu nome.', 'neg'); $('#m-quem').focus(); return; }
-      if (!chave) { mensagem('Falta a chave de edição.', 'neg'); $('#m-chave').focus(); return; }
-      const corpo = new URLSearchParams();
-      corpo.append('chave', chave); corpo.append('placa', pl); corpo.append('status', st); corpo.append('obs', obs); corpo.append('quem', quem);
-      $('#m-salva').disabled = true; mensagem('Gravando no n8n…');
-      fetch(D.status_url, { method: 'POST', body: corpo })
-        .then((r) => r.text())
-        .then((t) => {
-          let j = null;
-          try { j = JSON.parse(t); } catch (e) { j = null; }
-          if (!j || j.ok !== true) {
-            throw new Error(j && j.message === 'Webhook call received' ? 'Chave de edição errada: o n8n não gravou.' : 'O n8n recusou o pedido (nada foi gravado).');
-          }
-          if (j.removido) delete D.manual[j.placa];
-          else D.manual[j.placa] = { st: j.status, em: j.em, obs: j.obs, quem: j.quem };
-          guarda('quem', quem); $('#m-obs').value = '';
-          aplicaERedesenha();
-          mensagem(j.removido ? placaFmt(j.placa) + ' voltou ao status do banco.' : 'Gravado: ' + placaFmt(j.placa) + ' · ' + j.status + ' · ' + dataHoraBr(j.em) + '.', 'pos');
-        })
-        .catch((e) => mensagem(e && e.message && e.message.indexOf('n8n') >= 0 ? e.message : 'Sem resposta do n8n (rede fora ou o navegador bloqueou).', 'neg'))
-        .then(() => { $('#m-salva').disabled = false; });
-    });
-  }
-  function kpiPe(el, pares) {
-    el.innerHTML = pares.map((p) => '<div><dt>' + esc(p[0]) + '</dt><dd class="num">' + p[1] + '</dd></div>').join('');
-  }
-  function render() {
-    R = calcula(D, F);
-    const k = R.kpi;
-    $('#k-lance').textContent = nf(k.lance);
-    kpiPe($('#p-lance'), [['Eventos', nf(k.eventos)], ['Sem lance', k.sem_lance === null ? '—' : nf(k.sem_lance)]]);
-    $('#k-aprov').textContent = pcDe(k.aprovados, k.lance);
-    kpiPe($('#p-aprov'), [['Aguardando o comitente', nf(k.aguardando)], ['Tempo mediano', tempoH(k.horas_aprovar)]]);
-    $('#k-pago').textContent = nf(k.pagos);
-    kpiPe($('#p-pago'), [['Em aberto', nf(k.abertos)], ['Valor em aberto', brl(k.valor_aberto)]]);
-    $('#k-canc').textContent = pcDe(k.canceladas, k.aprovados);
-    kpiPe($('#p-canc'), [['Canceladas', nf(k.canceladas)], ['Valor cancelado', brl(k.valor_cancelado)]]);
-    $('#n-funil').textContent = nf(k.lance) + ' com lance';
-    funil($('#funil'), R.funil);
-    $('#n-ap').textContent = nf(k.aprovados) + ' aprovados';
-    pilhas($('#l-ap'), R.porCm, R.AP, CL_AP, 'ap', 'n', (x) => '<br>Aprovados: ' + nf(x.aprovados) + ' de ' + nf(x.n) + ' com lance (' + pc(x.aprovados / x.n) + ')' +
-      '<br>Tempo mediano de aprovação: ' + tempoH(x.med_ha), (x) => pc(x.aprovados / x.n));
-    const vend = R.porCm.filter((x) => x.vendas > 0);
-    $('#n-pg').textContent = nf(k.aprovados) + ' aprovados';
-    pilhas($('#l-pg'), vend, R.PG, CL_PG, 'pg', 'vendas', (x) => '<br>Mediana até pagar: ' + tempoD(x.med_dp) +
-      (x.med_da !== null ? '<br>Mediana em aberto: ' + tempoD(x.med_da) : '') +
-      (x.sem_baixa ? '<br><b>Sem baixa de pagamento no sistema</b>: as vendas ficam em aberto mesmo pagas.' : ''),
-      (x) => pc((x.pg['Pago'] || 0) / x.vendas));
-    $('#n-ab').textContent = nf(k.abertos) + ' em aberto';
-    barras($('#l-ab'), R.faixas.map((f) => ({ nome: f.fx, n: f.n, pos: false, sub: brl(f.valor),
-      segs: [['p-agu', f.n - f.sem_baixa], ['p-sb', f.sem_baixa]],
-      dica: '<b>' + f.fx + ' desde a aprovação</b><br>' + nf(f.n) + ' vendas · ' + brl(f.valor) +
-        (f.sem_baixa ? '<br>' + nf(f.sem_baixa) + ' de comitente sem baixa de pagamento no sistema' : '') })), 'Nenhuma venda em aberto.');
-    $('#n-mc').textContent = nf(k.canceladas) + ' canceladas';
-    barras($('#l-mc'), R.motivos.map((m) => ({ nome: m.mc, n: m.n, sub: brl(m.valor), segs: [['p-can', m.n]],
-      dica: '<b>' + esc(m.mc) + '</b><br>' + nf(m.n) + ' vendas · ' + brl(m.valor) + ' · ' + pcDe(m.n, k.canceladas) + ' das canceladas' +
-        '<br>Mediana até cancelar: ' + tempoD(m.dias) +
-        (m.exemplos.length ? '<br>' + m.exemplos.map((e) => '“' + esc(e[0]) + '” ' + nf(e[1])).join('<br>') : '') })), 'Nenhuma venda cancelada.');
-    $('#n-cons').textContent = nf(k.aprovados) + ' vendas';
-    barras($('#l-cons'), R.porCons.map((x) => ({ nome: nomeCons(x.cn), n: x.vendas, sub: brl(x.valor),
-      segs: [['p-pag', x.pagos], ['p-agu', x.abertos], ['p-can', x.canceladas]],
-      dica: '<b>' + esc(nomeCons(x.cn)) + '</b><br>' + nf(x.vendas) + ' vendas · ' + brl(x.valor) + '<br>Pagas: ' + nf(x.pagos) +
-        ' · Em aberto: ' + nf(x.abertos) + ' · Canceladas: ' + nf(x.canceladas) })), 'Nenhuma venda neste recorte.');
-    tabela();
-  }
-  const ICO = {
-    claro: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-    escuro: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'
-  };
-  function tema(t) {
-    document.documentElement.dataset.tema = t;
-    const alvo = t === 'escuro' ? 'claro' : 'escuro'; const b = $('#b-tema');
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[alvo] + '</svg>';
-    b.setAttribute('aria-label', 'Mudar para o tema ' + alvo); b.setAttribute('title', 'Tema ' + alvo);
-  }
-  tema(document.documentElement.dataset.tema || 'escuro');
-  $('#b-tema').addEventListener('click', () => tema(document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro'));
-  const datas = D.eventos.map((e) => e.d).sort();
-  $('#sub').textContent = nf(unicos(D.eventos, (e) => e.cm).length) + ' comitentes · eventos encerrados de ' +
-    dataBr(datas[0]).slice(0, 5) + ' a ' + dataBr(datas[datas.length - 1]);
-  $('#gloss-lista').innerHTML = D.glossario.map((g) => '<dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + '</dd>').join('');
-  $('#gloss-n').textContent = D.glossario.length + ' termos';
-  $('#gerado').textContent = dataHoraBr(D.agora) +
-    (D.status_em && D.status_em.slice(0, 13) !== D.agora.slice(0, 13) ? ' · status manual de ' + dataHoraBr(D.status_em) : '');
-  $('#carteira').textContent = dataHoraBr(D.carteira_em);
-  $('#avisos').textContent = D.avisos.length ? ' · ' + D.avisos.join(' ') : '';
-  render();
-  if (D.status_url) { atual(); lerN8n(); }
-}
+const APP_TXT = $('Peças do Navegador').first().json.APP_TXT;
 DADOS.glossario = [
   ['Recorte', 'As negociações dos eventos encerrados nos últimos ' + DADOS.janela_dias + ' dias, de todos os comitentes (a loja que anuncia), ' +
     'sem lojas e eventos de teste. Tudo vem do banco da plataforma Cars2You.'],
@@ -538,11 +185,14 @@ DADOS.glossario = [
   ['Motivo do cancelamento', 'O motivo que a operação registra ao cancelar, agrupado por palavra: Falta de pagamento, Desistência do ' +
     'comprador, Pedido do comitente, Pedido do comercial, Veículo ou documentação, Outro. O texto original fica na tabela e no CSV.'],
   ['Consultor', 'Responsável pela loja compradora na carteira comercial (pelo CNPJ; sem CNPJ, pela razão social).'],
-  ['Exportar CSV', 'Baixa as linhas da tabela no recorte atual. Só funciona com o HTML salvo no computador e aberto no navegador.'],
-  ['Status manual', 'Status de pagamento lançado à mão pela placa (cartão Status de pagamento manual, ou clique na placa da tabela). Vale ' +
-    'por cima do banco na venda aprovada mais recente da placa e entra em todas as contas; placa sem lançamento segue o banco. ' +
-    'Voltar ao banco apaga o lançamento. Gravar pede o nome e a chave de edição. O painel lê os lançamentos no n8n ao abrir; sem ' +
-    'acesso ao n8n, valem os da hora em que o arquivo foi gerado. Como o CSV, só funciona com o HTML salvo e aberto no navegador.']
+  ['Exportar CSV', 'Baixa as linhas da tabela no recorte atual, com o status manual e o que o banco dizia.'],
+  ['Status manual', 'Pagamento e motivo do cancelamento lançados à mão na janela da negociação (clique na linha da tabela). Valem por ' +
+    'cima do banco só naquela negociação e entram em todas as contas; sem lançamento, vale o banco. O motivo só aparece com a venda ' +
+    'cancelada. Voltar ao banco desfaz o lançamento. Cada gravação fica no n8n com a data e o usuário que editou.'],
+  ['Banco e status manual', 'Os números do banco são da última rodada (de hora em hora, das 9h às 18h); o status manual é lido na hora ' +
+    'em que a página abre. Abrir, gravar e trocar a senha contam uma execução do n8n cada.'],
+  ['Trocar a senha e de usuário', 'O botão da chave, no topo. Pede a senha atual e a nova duas vezes; depois o navegador pede o login ' +
+    'de novo. Trocar de usuário, na mesma janela, faz o navegador esquecer o login e pedir outro.']
 ];
 const ICONE = {
   ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
@@ -554,7 +204,9 @@ const ICONE = {
   gente: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7"/><path d="M18 14a6 6 0 013.5 6"/>',
   tabela: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
   gloss: '<path d="M4 19V5a2 2 0 012-2h13v18H6a2 2 0 01-2-2z"/><path d="M4 19a2 2 0 012-2h13"/>',
-  baixar: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>'
+  baixar: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>',
+  lapis: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+  chave: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L20 3"/><path d="M16 7l3 3"/><path d="M18 5l2 2"/>'
 };
 const chip = (k) => '<span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONE[k] + '</svg></span>';
 const topoCartao = (ic, tit, idN) => '<div class="cartao-topo">' + chip(ic) + '<h2>' + tit + '</h2>' +
@@ -615,33 +267,88 @@ const CSS_PAINEL = [
   '.seta-ord{font-size:9px;min-width:8px}.dim{color:var(--texto-3)}.sub{display:block;font-size:11px;margin-top:2px}',
   '.tag[data-dica]{cursor:help}.mais{margin-top:12px}',
   '.tag.manual{margin-left:6px;background:transparent;border:1px dashed var(--borda-forte);color:var(--texto-2)}',
-  'td.pl-clic{cursor:pointer}td.pl-clic:hover .forte{text-decoration:underline;text-decoration-style:dotted}',
-  '.man-form{display:grid;gap:10px;grid-template-columns:140px 200px minmax(180px,1fr) 170px 170px auto;align-items:end}',
-  '.man-form label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--texto-2);font-weight:600}',
-  '.man-form .ctrl{width:100%}.man-form .botao{height:36px;justify-content:center}.man-form .botao:disabled{opacity:.55;cursor:wait}',
-  '@media (max-width:1100px){.man-form{grid-template-columns:1fr 1fr}}',
-  '.man-info{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}.man-info .sub{margin:0}',
-  '.man-msg.pos{color:var(--positivo)}.man-msg.neg,.man-info .neg{color:var(--negativo)}'
+  'tr.clic{cursor:pointer}tr.clic:hover td{background:var(--acento-veu)}tr.clic:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}',
+  '.botao.prim{background:var(--acento-cheio);border-color:var(--acento-cheio);color:#fff}.botao:disabled{opacity:.55;cursor:default}',
+  '.quem{white-space:nowrap}.topo-acoes{gap:8px}',
+  '.edicao,.senha{position:fixed;top:0;bottom:0;right:0;z-index:43;overflow:auto;padding:14px;background:var(--fundo);transition:transform .18s ease}',
+  '.edicao{width:min(620px,100vw);transform:translateX(102%)}.senha{width:min(420px,100vw);transform:translateX(102%)}',
+  '.edicao.aberta,.senha.aberta{transform:none}.veu{position:fixed;inset:0;z-index:42;background:rgba(4,6,12,.45)}',
+  '.fechar{margin-left:auto;background:none;border:0;padding:0 4px;font-size:22px;line-height:1;color:var(--texto-3);cursor:pointer}.fechar:hover{color:var(--texto)}',
+  '.ed-info{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 14px;margin:0 0 14px;font-size:12.5px}',
+  '.ed-info div{min-width:0}.ed-info dt{font-size:11px;color:var(--texto-3);font-weight:600}.ed-info dd{margin:2px 0 0;overflow-wrap:anywhere}',
+  '.ed-form{display:grid;gap:12px;grid-template-columns:1fr 1fr}.ed-form .largo{grid-column:1/-1}',
+  '.ed-form textarea{min-height:84px;resize:vertical;font:inherit}.ed-form .ctrl:disabled,.ed-form textarea:disabled{opacity:.7}',
+  '.fg{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--texto-2);font-weight:600}.fg .ctrl,.fg input,.fg select,.fg textarea{width:100%}',
+  '.fg input[readonly]{opacity:.8;cursor:default}',
+  '.ed-acoes{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}.msg{font-size:12.5px}.msg.pos{color:var(--positivo)}.msg.neg{color:var(--negativo)}',
+  '.ed-hist,.ed-aviso{font-size:11.5px;color:var(--texto-3);margin-top:8px}',
+  '.senha-form{display:grid;gap:12px}.s-mostrar{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--texto-2)}',
+  '.s-regras{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12px;color:var(--texto-3)}',
+  '.s-regras li::before{content:"○";display:inline-block;width:16px}.s-regras li.ok{color:var(--positivo)}.s-regras li.ok::before{content:"✓"}',
+  '.s-feito{display:grid;gap:10px;font-size:13px}.s-trocar{margin:-6px 0 0;font-size:12px}',
+  '.saida{max-width:560px;margin:18vh auto 0;padding:0 24px}.saida h1{font-size:20px;margin:0 0 12px}.saida p{margin:0 0 16px;line-height:1.5}',
+  '.link{background:none;border:0;padding:0;font:inherit;color:var(--acento);text-decoration:underline;cursor:pointer}.link:disabled{opacity:.6;cursor:wait}',
+  '@media (max-width:700px){.ed-form{grid-template-columns:1fr}.quem{display:none}}',
+  '@media (prefers-reduced-motion:reduce){.edicao,.senha{transition:none}}'
 ].join('');
 const legenda = (pares) => '<div class="legenda">' + pares.map((o) => '<span><span class="amostra ' + o[0] + '"></span>' + o[1] + '</span>').join('') + '</div>';
 const opcoes = (lista) => lista.map((o) => '<option value="' + o + '">' + o + '</option>').join('');
 const AP_LEG = [['a-apr', 'Aprovado'], ['a-con', 'Aprovado na contraproposta'], ['a-aut', 'Aprovação automática'], ['a-agu', 'Aguardando o comitente'],
   ['a-cco', 'Contraproposta com o comprador'], ['a-rec', 'Recusado pelo comitente'], ['a-crc', 'Contra recusada pelo comprador'], ['a-and', 'Em andamento']];
 const PG_LEG = [['p-pag', 'Pago'], ['p-con', 'Em confirmação'], ['p-agu', 'Aguardando pagamento'], ['p-can', 'Cancelada']];
+const fecharX = (id) => '<button class="fechar" id="' + id + '" type="button" aria-label="Fechar">×</button>';
+const JANELA = '<aside id="edicao" class="edicao" aria-label="Negociação"><div class="cartao">' +
+  '<div class="cartao-topo">' + chip('lapis') + '<h2 id="ed-tit">Negociação</h2>' + fecharX('fecha-edicao') + '</div>' +
+  '<dl class="ed-info" id="ed-info"></dl>' +
+  '<div class="ed-form" id="ed-form">' +
+  '<label class="fg">Pagamento<select class="ctrl" id="ed-pg"></select></label>' +
+  '<label class="fg" id="ed-mc-fg">Motivo do cancelamento<select class="ctrl" id="ed-mc"></select></label>' +
+  '<label class="fg largo">Observação<textarea class="ctrl" id="ed-obs" maxlength="200" placeholder="Opcional: comprovante, combinado, quem pediu…"></textarea></label>' +
+  '</div>' +
+  '<p class="ed-aviso" id="ed-sem-venda" hidden>Negociação sem venda aprovada: não há pagamento nem cancelamento a lançar.</p>' +
+  '<div class="ed-acoes"><button class="botao prim" id="ed-salvar" type="button">Salvar</button>' +
+  '<button class="botao" id="ed-voltar" type="button">Voltar ao banco</button>' +
+  '<button class="botao" id="ed-fechar" type="button">Fechar</button>' +
+  '<span class="msg dim" id="ed-ro" hidden>Sua conta só lê esta página.</span><span class="msg" id="ed-msg" role="status"></span></div>' +
+  '<p class="ed-hist" id="ed-hist"></p>' +
+  '</div></aside>';
+const SENHA = '<aside id="senha" class="senha" aria-label="Trocar a senha"><div class="cartao">' +
+  '<div class="cartao-topo">' + chip('chave') + '<h2>Trocar a senha</h2>' + fecharX('fecha-senha') + '</div>' +
+  '<form class="senha-form" id="senha-form" autocomplete="on" novalidate>' +
+  '<label class="fg">Usuário<input class="ctrl" id="s-usuario" type="text" name="username" autocomplete="username" readonly tabindex="-1"></label>' +
+  '<p class="s-trocar dim">Não é você? <button class="link" id="s-trocar" type="button">Trocar de usuário</button></p>' +
+  '<label class="fg">Senha atual<input class="ctrl" id="s-atual" type="password" autocomplete="current-password" maxlength="64" required></label>' +
+  '<label class="fg">Senha nova<input class="ctrl" id="s-nova" type="password" autocomplete="new-password" maxlength="64" required></label>' +
+  '<label class="fg">Repita a senha nova<input class="ctrl" id="s-confirma" type="password" autocomplete="new-password" maxlength="64" required></label>' +
+  '<label class="s-mostrar"><input type="checkbox" id="s-mostrar"> Mostrar as senhas</label>' +
+  '<ul class="s-regras" id="s-regras">' +
+  '<li data-r="tam">De 8 a 64 caracteres</li><li data-r="mix">Letras e números</li>' +
+  '<li data-r="usu">Sem o seu usuário</li><li data-r="dif">Diferente da atual</li><li data-r="igual">As duas senhas novas iguais</li></ul>' +
+  '<div class="ed-acoes"><button class="botao prim" id="s-salvar" type="submit">Trocar a senha</button>' +
+  '<button class="botao" id="s-cancelar" type="button">Fechar</button></div>' +
+  '<p class="msg" id="s-msg" role="status"></p>' +
+  '</form>' +
+  '<div class="s-feito" id="s-feito" hidden><p class="msg pos">Senha trocada.</p>' +
+  '<p class="dim">O navegador ainda guarda a senha antiga, por isso vai pedir o login de novo: entre com o seu usuário e a senha nova.</p>' +
+  '<div class="ed-acoes"><button class="botao prim" id="s-entrar" type="button">Entrar de novo</button></div></div>' +
+  '</div></aside>';
 const dadosJs = JSON.stringify(DADOS).split('<').join(String.fromCharCode(92) + 'u003c');
 const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width, initial-scale=1">' +
   '<title>Painel de Resultados · Comitentes</title><style>' + CSS_TEMA + CSS_PAINEL + '</style></head><body>' +
   '<header class="topo"><div class="topo-in">' +
   '<span class="marca">' + LOGO_EXTENSA + LOGO_CURTA + '</span>' +
-  '<div class="topo-tit"><h1>Painel de Resultados</h1><p class="sub" id="sub"></p></div>' +
+  '<div class="topo-tit"><h1>Painel de Resultados</h1><p class="sub"><span id="sub"></span> · <span class="quem" id="quem"></span></p></div>' +
   '<div class="topo-acoes">' +
   '<select class="ctrl" id="f-cm" aria-label="Comitente"></select>' +
   '<select class="ctrl" id="f-mes" aria-label="Mês do fim do evento"></select>' +
   '<select class="ctrl" id="f-ev" aria-label="Evento"></select>' +
   '<select class="ctrl" id="f-cn" aria-label="Consultor"></select>' +
+  '<button class="ctrl so-icone" id="b-senha" type="button" aria-label="Trocar a senha" title="Trocar a sua senha ou de usuário">' +
+  '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.chave + '</svg></button>' +
   '<button class="ctrl so-icone" id="b-tema" type="button" aria-label="Mudar o tema"></button>' +
-  '</div></div></header><div id="dica-g" hidden></div>' +
+  '</div></div></header><div id="dica-g" hidden></div><div class="veu" id="veu" hidden></div>' +
+  JANELA + SENHA +
   '<main class="area">' +
   '<section class="g4" aria-label="Indicadores">' +
   kpiCartao('martelo', 'Veículos com lance', 'lance') + kpiCartao('ok', 'Aprovação do comitente', 'aprov') +
@@ -661,18 +368,6 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   '<article class="cartao">' + topoCartao('gente', 'Vendas por consultor', 'n-cons') +
   legenda([['p-pag', 'Pagas'], ['p-agu', 'Em aberto'], ['p-can', 'Canceladas']]) + '<ol class="rank alto" id="l-cons"></ol></article>' +
   '</section>' +
-  '<section class="cartao" id="man" hidden>' + topoCartao('moeda', 'Status de pagamento manual', 'n-man') +
-  '<form class="man-form" id="m-form" autocomplete="off">' +
-  '<label>Placa<input class="ctrl" id="m-placa" maxlength="8" placeholder="ABC-1D23" spellcheck="false"></label>' +
-  '<label>Status<select class="ctrl" id="m-st">' + opcoes(['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada', 'Voltar ao banco']) + '</select></label>' +
-  '<label>Observação<input class="ctrl" id="m-obs" maxlength="200" placeholder="Opcional: comprovante, combinado…"></label>' +
-  '<label>Seu nome<input class="ctrl" id="m-quem" maxlength="60"></label>' +
-  '<label>Chave de edição<input class="ctrl" id="m-chave" type="password" autocomplete="off"></label>' +
-  '<button class="botao" id="m-salva" type="submit">Salvar</button></form>' +
-  '<div class="man-info"><span class="sub" id="m-atual"></span><span class="sub man-msg" id="m-msg" role="status"></span></div>' +
-  '<div class="man-info"><span class="sub dim" id="m-fonte"></span>' +
-  '<button class="botao mini-b" id="m-reler" type="button">Reler do n8n</button></div>' +
-  '</section>' +
   '<section class="cartao">' + topoCartao('tabela', 'Negociações', 'n-tab') +
   '<div class="barra-tab"><input class="ctrl" id="busca" type="search" placeholder="Buscar placa, veículo, comprador, CNPJ, evento, anúncio, motivo…" aria-label="Buscar">' +
   '<select class="ctrl" id="t-ap" aria-label="Aprovação"><option value="">Toda aprovação</option>' + opcoes(AP_LEG.map((x) => x[1])) + '</select>' +
@@ -681,8 +376,7 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   '<select class="ctrl" id="t-mc" aria-label="Motivo do cancelamento"><option value="">Todo motivo</option>' +
   opcoes(['Falta de pagamento', 'Desistência do comprador', 'Pedido do comitente', 'Pedido do comercial', 'Veículo ou documentação', 'Outro',
     'Sem motivo registrado']) + '</select>' +
-  '<button class="botao" id="exporta" type="button" data-dica="<b>Para baixar o CSV</b>, salve este HTML no computador ' +
-  '(no SharePoint, Baixar; ou Ctrl+S) e abra o arquivo salvo no navegador."><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.baixar + '</svg>Exportar CSV</button></div>' +
+  '<button class="botao" id="exporta" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.baixar + '</svg>Exportar CSV</button></div>' +
   '<div class="rolo alto"><table class="dens"><thead id="t-cab"></thead><tbody id="t-corpo"></tbody></table></div>' +
   '<button class="botao mais" id="mais" type="button" hidden></button>' +
   '</section>' +
@@ -691,14 +385,14 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   '</summary><dl id="gloss-lista"></dl></details>' +
   '<p class="rodape">Atualizado em <span id="gerado">—</span> · banco da plataforma Cars2You · ' +
   'carteira comercial de <span id="carteira">—</span><span id="avisos"></span></p>' +
-  '</main><script>' + aplicaManual.toString() + calcula.toString() + APP.toString() + 'APP(' + dadosJs + ');</script></body></html>';
+  '</main><script>' + aplicaManual.toString() + calcula.toString() + APP_TXT + 'APP(' + dadosJs + ');</script></body></html>';
 const todos = calcula(DADOS, { cm: '', mes: '', ev: '', cn: '' });
 delete DADOS.evMap;
 const resumo = { agora: DADOS.agora, origem: origemDados, status_em: DADOS.status_em, negociacoes: DADOS.linhas.length, kpi: todos.kpi, funil: todos.funil,
   por_comitente: todos.porCm, faixas: todos.faixas, motivos: todos.motivos.map((m) => [m.mc, m.n, m.valor]),
   sem_baixa: DADOS.sem_baixa, avisos: DADOS.avisos, bytes_html: html.length, bytes_sem_dados: html.length - dadosJs.length,
-  manual: { lancados: Object.keys(DADOS.manual).length, aplicados: DADOS.linhas.filter((l) => l.mn).length, fora: DADOS.manual_fora,
-    configurado: !!DADOS.status_url } };
+  manual: { lancados: Object.keys(DADOS.manual).length, aplicados: DADOS.linhas.filter((l) => l.mn).length, fora: DADOS.manual_fora },
+  eu: DADOS.eu };
 if (CSS_TEMA.length < 5000) throw new Error('CSS do tema nao injetado (rode _aplica-modelo.js)');
 if (LOGO_EXTENSA.indexOf('<svg') !== 0 || LOGO_CURTA.indexOf('<svg') !== 0) throw new Error('logos nao injetadas (rode _aplica-modelo.js)');
 return [{ json: { html: html, resumo: resumo } }];

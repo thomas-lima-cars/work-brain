@@ -5,7 +5,9 @@
      --como   injeta o login dessa conta de teste quando o navegador não manda nenhum (para a prévia no navegador)
      --zerar  refaz dados/teste-tabela.json a partir de dados/planilha.json (ou de lojas de exemplo)
 
-   Contas de teste (só aqui, sal de teste): admin, bianca, vitor, donizeti (troca consultor), leitor (só lê). Senha 1234. */
+   Contas de teste (só aqui, sal de teste): admin, bianca, vitor, donizeti (troca consultor), leitor (só lê). Senha 1234.
+   A troca de senha (POST carteira-senha) grava só na memória: reiniciar o servidor volta tudo para 1234. Com --como, a
+   conta injetada entra com 1234; depois de trocar a senha dela, o navegador passa a receber 401, como no n8n. */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -59,7 +61,8 @@ const PAGINA = html();
 const COD = {
   conf: (wh) => no('conferir-acesso', { __PAGINA__: 'carteira', __SAL__: SAL, __WEBHOOK__: wh }),
   dados: (s) => no('montar-dados', { __CONFERIR__: 'Conferir Acesso (' + s + ')', __USUARIOS__: 'Ler Usuarios (' + s + ')' }),
-  validar: no('validar-salvar')
+  validar: no('validar-salvar'),
+  senha: no('trocar-senha', { __SAL__: SAL, __CONFERIR__: 'Conferir Acesso (Senha)', __USUARIOS__: 'Ler Usuarios (Senha)', __WEBHOOK__: 'Webhook Senha' })
 };
 let execucoes = 0;
 
@@ -78,10 +81,10 @@ function conferir(req, wh) {
 
 const servidor = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
-  const rotas = { '/webhook/paineis/carteira': 'Página', '/webhook/paineis/carteira-dados': 'Dados', '/webhook/paineis/carteira-salvar': 'Salvar' };
+  const rotas = { '/webhook/paineis/carteira': 'Página', '/webhook/paineis/carteira-dados': 'Dados', '/webhook/paineis/carteira-salvar': 'Salvar', '/webhook/paineis/carteira-senha': 'Senha' };
   const s = rotas[url];
   if (!s) return responder(res, 404, 'text/plain; charset=utf-8', 'não encontrado');
-  if ((s === 'Salvar') !== (req.method === 'POST')) return responder(res, 405, 'text/plain; charset=utf-8', 'método');
+  if ((s === 'Salvar' || s === 'Senha') !== (req.method === 'POST')) return responder(res, 405, 'text/plain; charset=utf-8', 'método');
   execucoes++;
   let corpo = '';
   req.on('data', (c) => { corpo += c; });
@@ -90,9 +93,21 @@ const servidor = http.createServer((req, res) => {
     console.log(new Date().toISOString().slice(11, 19), req.method, url, eu.status, eu.usuario || '-', '(execução ' + execucoes + ')');
     if (!eu.liberado) {
       if (s === 'Página') return responder(res, eu.status, 'text/html; charset=utf-8', '<!DOCTYPE html><meta charset="utf-8"><p>' + eu.mensagem + '</p>', REALM);
-      return responder(res, eu.status, 'application/json; charset=utf-8', JSON.stringify({ ok: false, status: eu.status, mensagem: eu.mensagem }), REALM);
+      return responder(res, eu.status, 'application/json; charset=utf-8', JSON.stringify({ ok: false, status: eu.status, mensagem: eu.mensagem }));
     }
     const nos = {}; nos['Conferir Acesso (' + s + ')'] = [eu]; nos['Ler Usuarios (' + s + ')'] = usuarios;
+    if (s === 'Senha') {
+      let b = corpo;
+      try { b = JSON.parse(corpo); } catch (e) { /* fica texto, como no n8n */ }
+      nos['Webhook Senha'] = [{ body: b, headers: req.headers }];
+      const v = rodar(COD.senha, nos, [eu])[0].json;
+      if (v.acao !== 'gravar') return responder(res, v.status, 'application/json; charset=utf-8', JSON.stringify(v.resposta));
+      /* Gravar Senha: update na tabela de contas (aqui, na memória: volta a 1234 quando o servidor reinicia) */
+      const u = usuarios.find((x) => x.usuario === v.usuario);
+      if (!u) return responder(res, 500, 'application/json; charset=utf-8', JSON.stringify({ ok: false, mensagem: 'A senha não foi gravada.' }));
+      Object.assign(u, v.gravar);
+      return responder(res, 200, 'application/json; charset=utf-8', JSON.stringify(v.resposta));
+    }
     if (s !== 'Salvar') {
       const d = rodar(COD.dados(s), nos, lerTab())[0].json.corpo;
       if (s === 'Dados') return responder(res, 200, 'application/json; charset=utf-8', d);

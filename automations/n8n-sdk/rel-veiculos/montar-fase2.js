@@ -370,7 +370,18 @@ const ULTIMAS =
   " INNER JOIN advertisements a ON a.id = o.advertisement_id AND a.deleted_at IS NULL" +
   " WHERE" + JANELA +
   " GROUP BY o." + LADO + ", a.vehicle_id) u";
-const IDADE = "(YEAR(CURDATE()) - NULLIF(v.model_year, 0))";
+/* 🔴 18/12/2026: `vehicles.model_year` e UNSIGNED. Sem o CAST, a subtracao
+   e feita sem sinal e um carro ano/modelo acima do ano corrente (2027 em
+   dez/26) da -1, que o MySQL recusa com "Error 1690: BIGINT UNSIGNED value
+   is out of range" -- e derruba a PAGINA inteira da q_perfil. Nos runs
+   75226 e 75252 as 31 paginas cairam e o Radar saiu sem preco, idade e km
+   das lojas. Com sinal, o 2027 vale -1, a mesma conta do Montar HTML
+   (`ANO - model_year`) do lado do veiculo.
+   ⚠️ Os DOIS lados com CAST: so o model_year nao bastou (run 75269, 18/12,
+   o mesmo erro em "year(curdate()) - cast(... as signed)"). YEAR() tambem
+   devolve sem sinal no MySQL 8, e basta um operando sem sinal pra conta
+   inteira ser sem sinal. */
+const IDADE = "(CAST(YEAR(CURDATE()) AS SIGNED) - CAST(NULLIF(v.model_year, 0) AS SIGNED))";
 
 /* ── desagio contra a FIPE ────────
    A FIPE sai de `advertisements.fipe_price`, medida na sonda 50346 em 85,6%

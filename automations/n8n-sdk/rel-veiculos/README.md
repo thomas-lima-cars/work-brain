@@ -1368,3 +1368,31 @@ garante todos os pares ≥ 70, então um corte mais baixo mostraria lista incomp
   negativos (sem o corte no KPI ou na tabela, ele falha). O teste do farol mudou de "a tabela
   de lojas fica parada" para "o filtro nunca acrescenta loja".
 
+
+## 🔴 Perfil das lojas caindo inteiro: ano/modelo acima do ano corrente (18/12)
+
+Os runs 75226 (agendado, 7h) e 75252 (manual) de 18/12 saíram "com sucesso" no n8n, mas **as 31 páginas da
+`q_perfil` voltaram com erro do banco**: `Error 1690 (22003): BIGINT UNSIGNED value is out of range in
+'(year(curdate()) - nullif(v.model_year,0))'`. `vehicles.model_year` é **UNSIGNED**: um único carro ano/modelo
+2027 nas ofertas da janela de 6 meses faz 2026 − 2027 = −1, e o MySQL recusa a página inteira. Como o MCP segue com
+`onError: continueRegularOutput`, o Radar publicava **sem preço, idade e km de nenhuma das 1.523 lojas** (só o
+aviso `q_perfil: ERRO` na tela). Na 75226, 3 páginas da `q_lojas` também caíram por tempo (`context deadline
+exceeded`); na 75252 vieram inteiras.
+
+Correção em `montar-fase2.js` (`IDADE`): `CAST(NULLIF(v.model_year, 0) AS SIGNED)` antes de subtrair. O 2027 vale
+idade −1, a mesma conta do Montar HTML do lado do veículo. O nó no n8n (versão `a770eb84`) era idêntico ao local
+antes da correção; o novo tem 31.374 bytes, md5 `72b4edb05a81089d66f0c98731250e53` (texto com LF, sem espaços nas pontas).
+Desde quando falha não foi medido: a execução de 17/12 é grande demais para o MCP devolver; a 70911 (25/11) estava boa.
+
+**1ª tentativa não bastou (18/12):** a versão `2f49d277` (CAST só no `model_year`) foi publicada e o run manual
+**75269** caiu igual nas 31 páginas — `year(curdate()) - cast(... as signed)`: o `YEAR()` também volta sem sinal no
+MySQL 8. Corrigido com CAST **nos dois lados** (31.644 bytes, md5 `87ab6d850fa5d5dcbe5489a7d43f6d2d`), **testado no banco
+direto antes de enviar** (a expressão antiga reproduz o 1690; a nova dá −1; as 31 páginas da `q_perfil` voltam 1.525
+linhas sem erro, a mais lenta em 5,3 s) e **publicado como `c4648340`** (md5 conferido no n8n). Run manual **75275**
+terminou ✅ em 25 min, mas o MCP não devolve os dados dele (grande demais): a tela não foi vista daqui.
+
+**Quem disparou:** o único veículo ano/modelo acima de 2026 no banco é o 464283, BYD Dolphin Mini GS 2027
+(cadastrado 14/12), com a 1ª oferta em **17/12 15:24** (evento 24694, Feirão de Leves Banco VWFS). O Radar de 17/12
+7h rodou antes e saiu bom; só as rodadas de 18/12 caíram. Todo ano isto voltaria em dezembro, com os modelos do ano
+seguinte.
+Na 75269, 2 páginas caíram por tempo e vieram 1.424 lojas na `q_lojas` (de ~1.523).

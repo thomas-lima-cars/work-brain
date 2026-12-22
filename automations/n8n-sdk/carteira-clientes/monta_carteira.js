@@ -8,7 +8,10 @@
    GET  paineis/carteira         Ler Usuarios → Conferir Acesso → liberado? → Peças da Página → Ler Carteira →
                                  Montar Dados → Montar Página (troca __DADOS__) → HTML        (só se houver a página)
 
-   Abrir = 1 execução, Recarregar = 1, Salvar = 1 (D17). */
+   POST paineis/carteira-senha   Ler Usuarios → Conferir Acesso → liberado? → Validar Senha → trocar? → Só o Hash →
+                                 Gravar Senha (update na Acesso Paineis pelo usuário) → trocou? → JSON   (21/12)
+
+   Abrir = 1 execução, Recarregar = 1, Salvar = 1 (D17), Trocar senha = 1. */
 const fs = require('fs');
 const path = require('path');
 const { no } = require('./nos');
@@ -37,7 +40,10 @@ function paginaHtml() {
 function montar(trocas, h) {
   const { code, lerTabela, seCondicao, responder, webhook, tabela, IDS, J, REALM } = h;
   const JSON_CAB = [['Content-Type', 'application/json; charset=utf-8'], ['Cache-Control', 'no-store']];
-  const NEGADO_CAB = JSON_CAB.concat([['WWW-Authenticate', REALM]]);
+  /* Só a página (GET) responde 401 com WWW-Authenticate: é o que faz o navegador pedir o login. Gravar, dados e senha
+     são chamados pelo fetch da página; com o cabeçalho, o Chrome abriria a janela de login por cima dos dados. Sem
+     ele, a página recebe o 401 limpo e troca a tela pelo aviso de sessão terminada (sairDaTela, 22/12). */
+  const NEGADO_CAB = JSON_CAB;
   const conferir = (pagWebhook) => no('conferir-acesso', Object.assign({ __PAGINA__: 'carteira', __WEBHOOK__: pagWebhook }, trocas));
   const dados = (sufixo) => no('montar-dados', Object.assign({
     __CONFERIR__: 'Conferir Acesso (' + sufixo + ')', __USUARIOS__: 'Ler Usuarios (' + sufixo + ')'
@@ -121,13 +127,51 @@ function montar(trocas, h) {
   add(responder('respValidar', 'Responder Validação', [1568, Y], 'text', '={{ JSON.stringify($json.resposta) }}', '{{ $json.status }}', JSON_CAB));
   add(responder('negSalvar', 'Negado (Salvar)', [896, Y + 96], 'text', negadoJson, '{{ $json.status }}', NEGADO_CAB));
 
+  /* ── POST carteira-senha (troca da senha da própria conta, 21/12) ── */
+  const YS = 1440;
+  add(webhook('whSenha', 'Webhook Senha', [0, YS], 'POST', 'paineis/carteira-senha'));
+  add(lerTabela('usuSenha', 'Ler Usuarios (Senha)', [224, YS], IDS.usuarios, 'Acesso Paineis'));
+  add(code('confSenha', 'Conferir Acesso (Senha)', [448, YS], conferir('Webhook Senha')));
+  add(seCondicao('libSenha', 'Liberado? (Senha)', [672, YS], '{{ $json.liberado }}', 'true'));
+  add(code('validarSenha', 'Validar Senha', [896, YS - 96], no('trocar-senha', Object.assign({
+    __CONFERIR__: 'Conferir Acesso (Senha)', __USUARIOS__: 'Ler Usuarios (Senha)', __WEBHOOK__: 'Webhook Senha'
+  }, trocas))));
+  add(seCondicao('trocarSe', 'Trocar?', [1120, YS - 96], '{{ $json.acao }}', 'equals', 'gravar'));
+  add(code('soHash', 'Só o Hash', [1344, YS - 192], "return [{ json: $('Validar Senha').first().json.gravar }];\n"));
+  add(`const gravarSenha = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: 'Gravar Senha',
+    position: [1568, ${YS - 192}],
+    alwaysOutputData: true,
+    parameters: {
+      resource: 'row', operation: 'update', dataTableId: ${tabela(IDS.usuarios, 'Acesso Paineis')}, matchType: 'allConditions',
+      filters: { conditions: [{ keyName: 'usuario', condition: 'eq', keyValue: expr(${J("{{ $('Validar Senha').first().json.usuario }}")}) }] },
+      columns: { mappingMode: 'autoMapInputData', value: {}, matchingColumns: [], schema: [] }
+    }
+  }
+});
+`);
+  add(seCondicao('trocou', 'Trocou?', [1792, YS - 192], '{{ !!$json.id }}', 'true'));
+  add(responder('respSenha', 'Responder Senha', [2016, YS - 288], 'text', "={{ JSON.stringify($('Validar Senha').first().json.resposta) }}", 200, JSON_CAB));
+  add(responder('respSenhaErro', 'Responder Senha Não Gravada', [2016, YS - 96], 'text',
+    JSON.stringify({ ok: false, mensagem: 'A senha não foi gravada. Tente de novo; se repetir, avise o admin.' }), 500, JSON_CAB));
+  add(responder('respSenhaVal', 'Responder Validação (Senha)', [1344, YS], 'text', '={{ JSON.stringify($json.resposta) }}', '{{ $json.status }}', JSON_CAB));
+  add(responder('negSenha', 'Negado (Senha)', [896, YS + 96], 'text', negadoJson, '{{ $json.status }}', NEGADO_CAB));
+
   let liga = `export default workflow('carteira-clientes', 'Carteira Clientes')
   .add(whDados).to(usuDados).to(confDados).to(libDados.onTrue(cartDados.to(montDados.to(respDados))).onFalse(negDados))
   .add(whSalvar).to(usuSalvar).to(confSalvar).to(libSalvar
     .onTrue(linhaSalvar.to(validar.to(gravarSe
       .onTrue(soMud.to(gravar.to(gravou.onTrue(itensHist.to(insHist.to(respSalvo))).onFalse(respConflito))))
       .onFalse(respValidar))))
-    .onFalse(negSalvar))`;
+    .onFalse(negSalvar))
+  .add(whSenha).to(usuSenha).to(confSenha).to(libSenha
+    .onTrue(validarSenha.to(trocarSe
+      .onTrue(soHash.to(gravarSenha.to(trocou.onTrue(respSenha).onFalse(respSenhaErro))))
+      .onFalse(respSenhaVal)))
+    .onFalse(negSenha))`;
 
   /* ── GET carteira (a página) ── */
   const html = paginaHtml();
@@ -154,7 +198,7 @@ function montar(trocas, h) {
     const negHtml = '=<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Carteira de Clientes</title></head>' +
       '<body style="font-family:system-ui,sans-serif;background:#0f1115;color:#e8e8e8;padding:48px">' +
       '<h1 style="font-size:20px">Carteira de Clientes</h1><p>{{ $json.mensagem }}</p>' +
-      '<p style="color:#9aa">Feche o navegador e abra o endereço de novo para entrar com outro usuário.</p></body></html>';
+      '<p style="color:#9aa">Recarregue a página para entrar de novo, com o mesmo ou com outro usuário.</p></body></html>';
     add(responder('negPag', 'Negado (Página)', [896, YP + 96], 'text', negHtml, '{{ $json.status }}',
       [['Content-Type', 'text/html; charset=utf-8'], ['Cache-Control', 'no-store'], ['WWW-Authenticate', REALM]]));
     const cadeia = P.map((p, i) => 'peca' + i).concat(['cartPag', 'montDadosPag', 'montPag', 'respPag']);

@@ -2,12 +2,13 @@
    pelo servidor de teste: os três rodam o MESMO texto. */
 const path = require('path');
 const { montar, rodar } = require('../portal-paginas/no-code');
-const { CAMPOS, LISTAS, APELIDOS, SEM_CONSULTOR } = require('./campos');
+const { CAMPOS, LISTAS, APELIDOS, SEM_CONSULTOR, MARKETING } = require('./campos');
 
 const CAMPOS_TXT = 'const CAMPOS = ' + JSON.stringify(CAMPOS) + ';\n' +
   'const LISTAS = ' + JSON.stringify(LISTAS) + ';\n' +
   'const APELIDOS = ' + JSON.stringify(APELIDOS) + ';\n' +
-  'const SEM_CONSULTOR = ' + JSON.stringify(SEM_CONSULTOR) + ';';
+  'const SEM_CONSULTOR = ' + JSON.stringify(SEM_CONSULTOR) + ';\n' +
+  'const MARKETING = ' + JSON.stringify(MARKETING) + ';';
 
 /* o que os nós da página (dados e gravação) têm em comum: as colunas enviadas e a linha em array, na mesma ordem */
 const COMUM_TXT = [
@@ -19,14 +20,14 @@ const COMUM_TXT = [
   "  const s = {};",
   "  (linhas || []).forEach((r) => { const c = txt(r.consultor); if (c) s[c] = 1; });",
   "  (usuarios || []).forEach((u) => { const c = txt(u.consultor); if (c && txt(u.ativo).toLowerCase() === 'sim') s[c] = 1; });",
-  "  delete s[SEM_CONSULTOR];",
-  "  return Object.keys(s).sort((a, b) => a.localeCompare(b, 'pt-BR')).concat([SEM_CONSULTOR]);",
+  "  delete s[SEM_CONSULTOR]; delete s[MARKETING];",
+  "  return Object.keys(s).sort((a, b) => a.localeCompare(b, 'pt-BR')).concat([MARKETING, SEM_CONSULTOR]);",
   "}"
 ].join('\n');
 
 function no(nome, trocas) {
-  const arq = nome === 'conferir-acesso'
-    ? path.join(__dirname, '..', 'portal-paginas', 'conferir-acesso.js')
+  const arq = nome === 'conferir-acesso' || nome === 'trocar-senha'
+    ? path.join(__dirname, '..', 'portal-paginas', nome + '.js')
     : path.join(__dirname, nome + '.js');
   return montar(arq, Object.assign({ '/*__CAMPOS__*/': CAMPOS_TXT, '/*__COMUM__*/': COMUM_TXT }, trocas || {}));
 }

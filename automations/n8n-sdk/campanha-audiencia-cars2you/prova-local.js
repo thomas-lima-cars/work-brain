@@ -39,6 +39,20 @@ prova(Q.lances.sql.indexOf('o.price > 0') >= 0 && Q.lances.sql.indexOf('o.delete
 prova(Q.lances.sql.indexOf('ta.shop_id IN (SELECT st.id FROM shops st WHERE st.name LIKE') >= 0, 'negociação de anúncio de teste fora');
 prova(Q.lances.sql.indexOf("NOT LIKE '%treinamento%'") >= 0 && Q.lances.sql.indexOf("NOT LIKE '%demonstra%'") >= 0, 'evento de teste, treinamento e demonstração fora');
 prova(Q.lojas.sql.indexOf("u.email NOT LIKE '%@cars2you.com.br'") >= 0 && Q.lojas.sql.indexOf('internal_user') >= 0, 'contato: usuário interno fora');
+prova(Q.lojas.sql.indexOf("u.email NOT LIKE '%@lmseminovos.com.br'") >= 0, 'contato: @lmseminovos fora (21/12)');
+prova(Q.lojas.sql.indexOf('uv.nl <= 10') >= 0, 'contato: usuário em mais de 10 lojas fora (21/12)');
+prova(Q.lojas.sql.indexOf("IF(uv.nc <= 1, '1', '0')") >= 0, 'contato: o exclusivo do CNPJ vem primeiro (21/12)');
+prova(Q.lojas.sql.indexOf('cu.id = 9999999999 - CAST(SUBSTRING(ct.chave, 16) AS UNSIGNED)') >= 0 &&
+  Q.lojas.sql.indexOf('MIN(us.user_id)') < 0, 'contato: escolhido pela chave, não pelo menor id (21/12)');
+/* a chave: 1 (exclusivo) + 14 (acesso) + 10 (id invertido); o id volta inteiro e a ordem é a pedida */
+{
+  const chave = (exc, ult, id) => (exc ? '1' : '0') + (ult || '00000000000000') + String(9999999999 - id).padStart(10, '0');
+  const idDe = (k) => 9999999999 - Number(k.substring(15));
+  const ks = [chave(false, '20261220100000', 5), chave(true, null, 9), chave(true, '20261210080000', 7), chave(true, '20261210080000', 3)];
+  const max = ks.slice().sort().pop();
+  prova(idDe(chave(true, '20261210080000', 123456)) === 123456, 'chave do contato: o id volta inteiro');
+  prova(idDe(max) === 3, 'chave do contato: exclusivo > acesso mais recente > menor id');
+}
 prova(Q.lojas.sql.indexOf('s.id IN (SELECT al.shop_id FROM access_logs') >= 0 && Q.lojas.sql.indexOf('s.id IN (SELECT o.buyer_shop_id FROM offers') >= 0,
   'lojas: o universo é cadastro OU acesso OU lance');
 prova(Q.lojas.meta.dias === 25, 'a campanha tem 25 dias (07/12 a 31/12)');

@@ -1,7 +1,20 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-18 (tarde; salvo em 21/12): CSV da Campanha de Audiência no formato de importação.
+> **Última atualização:** 2026-12-22 (madrugada; sessão de 21 e 22/12): Carteira e Painel de Resultados servidos pelo n8n com login.
+> - **Painel de Resultados servido pelo n8n (22/12):** `https://cars2you.app.n8n.cloud/webhook/paineis/resultados`, workflow
+>   **`Om3430SInoPMtDAz`** (versão `e9d5b7d7`), mesmo login, trocar de usuário e senha da Carteira; **status manual de
+>   pagamento e de cancelamento** (Cancelada + motivo) numa janela lateral ao clicar na linha, gravado pela negociação nas
+>   Data Tables **Resultados Status Manual** `phFALmnseIBwQxXg` e **Resultados Historico** `7K3a7RalWfxA2vCP` com quem e
+>   quando. A rodada de hora em hora (9h–18h) só guarda o JSON dos dados (run 75968 ✅, 7.090 negociações); **o
+>   `BSoBFxGpwc35YF4N` foi despublicado** (o HTML do SharePoint parou). Página `resultados` liberada nas 8 contas. O teste
+>   antigo (`FF6gfDzfqaoBBCgk`, `FQcqwXuF1fsOA69J`) foi arquivado. **Falta o 1º teste com login de verdade.**
+> - **Sem sessão, sem dados (22/12, Carteira e Resultados):** Trocar de usuário, Entrar de novo e qualquer 401 trocam a tela
+>   por um aviso antes de recarregar (no Chrome/Edge a janela de login abria por cima dos dados); só a página pede login.
+>   Carteira na versão `73333e07`.
+> - **Carteira, 21/12:** filtro Consultor travado nas contas de consultor, troca de senha pela página (usuário à vista e
+>   Trocar de usuário) e a **distribuição automática** `FKW8vjUSekKTiSQ3` (ativa, 5h30: cadastro novo com o Marketing, na
+>   1ª oferta ao consultor do segmento com menos lojas, sem acesso em 6 meses volta ao Marketing).
 > - **Campanha de Audiência, CSV novo (18/12):** `Nome,E-mail,Telefone,Empresa,Cidade,Estado,Acessos,Ofertas,Compras,Tags`,
 >   vírgula, UTF-8 com BOM, uma tag por lojista (`score_comprador`, `score_oferta_sem_compra`, `score_so_acessa`,
 >   `score_inativo` = sem acesso há 6 meses, só entre os lojistas da tabela). Versão `b91fbe1e`, run 75316 ✅.
@@ -12,18 +25,8 @@
 >   13 campos de contato editáveis, troca de consultor só pelo Donizeti, 409 em conflito e histórico. Workflow
 >   **`WxstHxfcUJzJmp3Y`** publicado (versão `9a9be0ad`); execuções de produção não guardadas. Testado sem senha
 >   (401 e gravação com acesso fixado); **o login real fica para o Thomas**. Pasta `automations/n8n-sdk/carteira-clientes/`.
-> - **Status de pagamento manual (16–17/12, teste, não aplicado):** lançar o pagamento pela placa no Painel de Resultados,
->   gravado numa Data Table do n8n (`WpYmLg5WycbXx6Nk`) por um webhook (`FF6gfDzfqaoBBCgk`). Funciona do PC; **no SharePoint
->   os botões não funcionam** (o SharePoint não roda o JS do HTML). Cópia de teste do painel `FQcqwXuF1fsOA69J` (sem publicar)
->   com os pontos "Banco + status" e "Só status (sem banco)". **Decisão:** não aplicar a este painel; o próximo painel
->   interativo nasce **servido pelo n8n com login por conta e páginas por conta (opção B)** —
->   `memory/decisions/2026-12-17-acesso-paginas-n8n.md`. Peças de teste mantidas por ora (README de `status-manual/`).
-> - **Painel de Resultados no ar, só do banco (16/12):** refeito sem as planilhas dos e-mails — negociações dos eventos
->   encerrados nos últimos 90 dias, todo comitente, com **aprovação** (aprovado, contraproposta, automática, aguardando,
->   recusado), **pagamento** (pago, em confirmação, aguardando, cancelada; LM "sem baixa") e **cancelamento** (motivo),
->   consultor, funil e tabela com CSV. Workflow **`BSoBFxGpwc35YF4N`** atualizado (versão `376ae79d`, 10 nós), run
->   manual 74615 ✅ e **ativo de hora em hora das 9h às 18h** → `Painel de Resultados/painel-resultados.html` (site N8N).
->   Versão dos e-mails em `_versao-email-15-12/`. Números em `projetos/painel-resultados/indicadores.md`.
+> - **Status de pagamento manual pela placa (16–17/12):** substituído em 22/12 pelo status manual da página do n8n (acima);
+>   webhook e cópia de teste arquivados. Decisão da opção B em `memory/decisions/2026-12-17-acesso-paginas-n8n.md`.
 > - **Dashboard C6 Auto x Campanhas + Power BI do C6 (10 e 11/12):** HTML novo em `automations/dashboard-c6-eventos/`
 >   (7 abas, filtros de período/campanha/categoria; "evento especial" virou "campanha"). No Power BI BI0001 C6 Bank: 4 páginas
 >   novas, Capa refeita, tabelas de campanha/UF/acessos e **medidas só do C6** (Ticket Médio corrigido; decisão em
@@ -291,10 +294,11 @@
 - **bradesco** — _(estado a preencher)_
 
 ## ⚙️ Rodando em produção (sem demanda ativa minha)
-- **Carteira Clientes** (`WxstHxfcUJzJmp3Y`) — não roda sozinho: três webhooks com login (abrir, recarregar, salvar =
-  1 execução cada), desde 17/12. Sem alerta: erro aparece só para quem usa a página.
-- **Painel de Resultados** (`BSoBFxGpwc35YF4N`) — de hora em hora das 9h às 18h, só banco + carteira, desde 16/12.
-  Sem alerta de falha: erro só no histórico de execuções do n8n.
+- **Carteira Clientes** (`WxstHxfcUJzJmp3Y`) — não roda sozinho: quatro webhooks com login (abrir, recarregar, salvar,
+  senha = 1 execução cada), desde 17/12. Sem alerta: erro aparece só para quem usa a página.
+- **Distribuição da carteira** (`FKW8vjUSekKTiSQ3`) — todo dia 5h30, desde 21/12. Sem alerta.
+- **Painel de Resultados (página n8n)** (`Om3430SInoPMtDAz`) — de hora em hora das 9h às 18h guarda os dados; a página
+  monta na hora com o status manual, desde 22/12. Sem alerta de falha: erro só no histórico de execuções do n8n.
 - **Estoque e precificação** — tarefa do Windows no PC (7h e no logon, precisa de VPN) → Receber Estudos →
   `Estudos/estoque-precificacao.html`. **Sem alerta**: falha só no `desagio/dados/rodadas.log`. O 1º envio costuma
   voltar 500 (token do SharePoint vencido) e o 2º grava. Desde 04/12.
@@ -376,11 +380,11 @@
 - 🔴 **Carteira de Clientes (17/12):** entrar com uma conta real e testar · mandar o texto de boas-vindas aos
   consultores e ao Donizeti · trocar a senha provisória (fraca e igual para todos; `portal-paginas/gera-conta.js`) ·
   medir as execuções por dia depois de uma semana.
-- 🔴 **Painel de Resultados:** conferir a 1ª rodada agendada (16/12 9h) · responder as perguntas do README (janela de
-  90 dias e o Itaú dentro? prazo de pagamento para "em aberto" virar "atrasado"? a LM recebe fora da plataforma? quem
-  recebe o link?) · apagar as execuções 74342–74350 no n8n (anexos com dado de comprador, da versão dos e-mails).
-  · peças de teste do status manual (cópia `FQcqwXuF1fsOA69J`, HTML e JSON de teste no SharePoint, lançamento
-  RHB-7C28 na tabela): limpar quando decidir.
+- 🔴 **Painel de Resultados (22/12):** abrir `webhook/paineis/resultados` com login de verdade e testar a janela (lançar,
+  recarregar, voltar ao banco) e o Trocar de usuário no Chrome · avisar as contas do endereço · responder as perguntas do
+  README (prazo de pagamento, LM fora da plataforma) · apagar as execuções 74342–74350 (anexos da versão dos e-mails) ·
+  limpar no SharePoint `painel-resultados-teste-status.html` e `_dados/painel-resultados-teste-dados.json` e, se quiser,
+  apagar pela tela a Data Table `WpYmLg5WycbXx6Nk` do teste antigo.
 - 🔴 **Omie:** combinar com o Everton que ele para de rodar (sessão única) · trocar a senha do `powerbi@` (passou
   pelo chat em 09/12; trocar refaz o 1º login)
 - 🔵 **Omie:** confirmar com o financeiro o título de R$ 176.790 da carteira de 07/12 · a senha do `powerbi@` está

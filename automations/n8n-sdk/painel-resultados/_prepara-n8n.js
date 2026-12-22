@@ -32,7 +32,7 @@ const grava = (nome, texto) => {
   console.log('✓ n8n/%s · %d KB', nome, Math.round(bytes / 1024));
 };
 
-['montar-consultas.js', 'cruzar-resultados.js', 'virar-arquivo.js']
+['montar-consultas.js', 'cruzar-resultados.js', 'guardar-dados.js', 'validar-status.js']
   .forEach((f) => grava(f, enxuga(ler(f))));
 
 const fonte = ler('montar-painel.js');
@@ -47,7 +47,18 @@ const bloco = fonte.slice(i, j + B.length);
 });
 grava('pecas-tema.js', enxuga(bloco + NL +
   'return [{ json: { CSS_TEMA: CSS_TEMA, LOGO_EXTENSA: LOGO_EXTENSA, LOGO_CURTA: LOGO_CURTA } }];' + NL));
+/* o código do navegador (a função APP, que viaja pelo toString) vai num nó à parte: Peças do Navegador */
+const A2 = '/* APP:INICIO */';
+const B2 = '/* APP:FIM */';
+const i2 = fonte.indexOf(A2);
+const j2 = fonte.indexOf(B2);
+if (i2 < j || j2 < i2 || fonte.indexOf(A2, i2 + 1) >= 0) throw new Error('marcadores APP ausentes, repetidos ou antes do tema no montar-painel.js');
+const blocoApp = fonte.slice(i2, j2 + B2.length);
+if (blocoApp.indexOf('const APP_TXT = APP.toString();') < 0) throw new Error('faltou APP_TXT no bloco do navegador');
+grava('pecas-navegador.js', enxuga(blocoApp + NL + 'return [{ json: { APP_TXT: APP_TXT } }];' + NL));
 grava('montar-painel.js', enxuga(fonte.slice(0, i) +
   "const PECAS = $('Peças do Tema').first().json;" + NL +
   'const CSS_TEMA = PECAS.CSS_TEMA;' + NL + 'const LOGO_EXTENSA = PECAS.LOGO_EXTENSA;' + NL + 'const LOGO_CURTA = PECAS.LOGO_CURTA;' + NL +
-  fonte.slice(j + B.length)));
+  fonte.slice(j + B.length, i2) +
+  "const APP_TXT = $('Peças do Navegador').first().json.APP_TXT;" + NL +
+  fonte.slice(j2 + B2.length)));

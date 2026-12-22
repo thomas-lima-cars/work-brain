@@ -86,6 +86,14 @@ const CAMPOS = [
   { col: 'data_proxima_acao', rot: 'Data da próxima ação', planilha: ['Data da Proxima Acao'], edit: true, data: true },
   { col: 'situacao_cliente', rot: 'Situação do cliente', planilha: ['Situacao do Cliente'], edit: true, lista: 'situacao_cliente' },
   { col: 'cadastro_confere', rot: 'Cadastro confere', planilha: ['Cadastro Confere'], edit: true, lista: 'cadastro_confere' },
+  /* distribuição automática (21/12): preenchidos pelo workflow Distribuir Carteira (distribuir.js), nunca pela página */
+  { col: 'plataforma', rot: 'Plataforma', dist: true },
+  { col: 'shop_id', rot: 'Loja na plataforma (id)', dist: true },
+  { col: 'origem_consultor', rot: 'Origem do consultor', dist: true },
+  { col: 'marketing_desde', rot: 'No Marketing desde', data: true, dist: true },
+  { col: 'distribuido_em', rot: 'Distribuída em', data: true, dist: true },
+  { col: 'ultima_oferta', rot: 'Última oferta', data: true, dist: true },
+  { col: 'ultimo_acesso', rot: 'Último acesso', data: true, dist: true },
   /* controle */
   { col: 'versao', rot: 'Versão', controle: true },
   { col: 'alterado_em', rot: 'Alterado em', controle: true },
@@ -94,5 +102,7 @@ const CAMPOS = [
 ];
 
 const SEM_CONSULTOR = 'Sem consultor';
+/* consultor das lojas novas até a primeira oferta, e das que ficam 6 meses sem acesso (distribuição, 21/12) */
+const MARKETING = 'Marketing';
 
-if (typeof module !== 'undefined') module.exports = { CAMPOS, LISTAS, APELIDOS, SEM_CONSULTOR };
+if (typeof module !== 'undefined') module.exports = { CAMPOS, LISTAS, APELIDOS, SEM_CONSULTOR, MARKETING };
