@@ -102,7 +102,7 @@ const CAMPOS = [
 ];
 
 const SEM_CONSULTOR = 'Sem consultor';
-/* consultor das lojas novas até a primeira oferta, e das que ficam 6 meses sem acesso (distribuição, 21/12) */
+/* consultor das lojas sem oferta e sem contato nos últimos 6 meses (distribuição, 23/12) */
 const MARKETING = 'Marketing';
 
 if (typeof module !== 'undefined') module.exports = { CAMPOS, LISTAS, APELIDOS, SEM_CONSULTOR, MARKETING };

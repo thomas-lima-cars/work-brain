@@ -50,8 +50,17 @@
     { id: 'f-uf', col: 'uf', rot: 'UF' },
     { id: 'f-temperatura', col: 'temperatura', rot: 'Temperatura' },
     { id: 'f-prioridade', col: 'prioridade', rot: 'Prioridade' },
-    { id: 'f-situacao', col: 'situacao_cliente', rot: 'Situação do cliente' }
+    { id: 'f-situacao', col: 'situacao_cliente', rot: 'Situação do cliente' },
+    { id: 'f-origem', col: 'origem_consultor', rot: 'Distribuição' }
   ];
+  var ORIGEM_CONS = { '': 'Planilha', marketing: 'Marketing', distribuicao: 'Distribuição automática', manual: 'Troca à mão' };
+  function rotuloFiltro(col, x) { return col === 'origem_consultor' ? ORIGEM_CONS[x] || x : x === '' ? '(vazio)' : x; }
+  /* selo das lojas que a regra das 5h30 entregou ao consultor (23/12) */
+  function selo(l) {
+    if (v(l, 'origem_consultor') !== 'distribuicao') return '';
+    var d = dataBr(v(l, 'distribuido_em'));
+    return '<span class="tag selo" title="Distribuição automática' + (d ? ' em ' + esc(d) : '') + '">Distribuição automática</span>';
+  }
   /* Conta de consultor (consultor preenchido e sem troca de consultor): o filtro fica travado na carteira dela.
      Donizeti e admin (sem consultor na conta) veem todas. */
   function trava() { return D.eu.consultor && !D.eu.pode_trocar_consultor ? D.eu.consultor : ''; }
@@ -67,7 +76,7 @@
       var op = f.col === 'consultor' ? D.listas.consultores.slice() : distintos(f.col);
       distintos(f.col).forEach(function (x) { if (op.indexOf(x) < 0) op.push(x); });
       el.innerHTML = '<option value="' + LISTA_TODOS + '">Todos</option>' + op.map(function (x) {
-        return '<option value="' + esc(x) + '">' + esc(x === '' ? '(vazio)' : x) + '</option>';
+        return '<option value="' + esc(x) + '">' + esc(rotuloFiltro(f.col, x)) + '</option>';
       }).join('');
       if (antes !== null && (antes === LISTA_TODOS || op.indexOf(antes) >= 0)) el.value = antes;
     });
@@ -77,15 +86,18 @@
     if (t) fc.innerHTML = '<option value="' + esc(t) + '">' + esc(t) + '</option>';
     else if (!manter && D.eu.consultor && D.listas.consultores.indexOf(D.eu.consultor) >= 0) fc.value = D.eu.consultor;
   }
-  function filtradas() {
-    var sel = {};
-    FILTROS.forEach(function (f) { var x = $('#' + f.id).value; if (x !== LISTA_TODOS) sel[f.col] = x; });
+  /* `menos`: os filtros que o próprio gráfico controla ficam fora da conta dele, para as outras opções seguirem à vista */
+  function filtradas(menos) {
+    menos = menos || {};
+    var sel = {}, sem = menos.semana ? null : estado.semana;
+    FILTROS.forEach(function (f) { var x = $('#' + f.id).value; if (x !== LISTA_TODOS && !menos[f.col]) sel[f.col] = x; });
     if (trava()) sel.consultor = trava();
     var pa = $('#f-prox').value;
     var q = $('#f-busca').value.trim().toLowerCase();
     var qd = q.replace(/\D/g, '');
     return D.linhas.filter(function (l) {
       for (var c in sel) if (v(l, c) !== sel[c]) return false;
+      if (sem) { var dc = data(l, 'data_ultimo_contato'); if (!dc || dc < sem.de || dc > sem.ate) return false; }
       if (pa !== LISTA_TODOS) {
         var p = prox(l);
         if (pa === 'vencida' && p !== 'vencida') return false;
@@ -101,10 +113,61 @@
     });
   }
   function contaFiltros() {
-    var n = FILTROS.filter(function (f) { return !$('#' + f.id).disabled && $('#' + f.id).value !== LISTA_TODOS; }).length;
-    if ($('#f-prox').value !== LISTA_TODOS) n++;
-    if ($('#f-busca').value.trim()) n++;
+    var at = ativos(), n = at.length;
     var el = $('#aba-n'); el.textContent = n; el.hidden = !n;
+    $('#ativos').innerHTML = n ? at.map(function (a) {
+      return '<button type="button" class="ativo" data-tira="' + a[0] + '" title="Tirar este filtro">' + esc(a[1] + ': ' + a[2]) + ' <span aria-hidden="true">×</span></button>';
+    }).join('') + '<button type="button" class="link" data-tira="tudo">Limpar filtros</button>' : 'Clique nos gráficos para filtrar.';
+  }
+  function ativos() {
+    var r = [];
+    FILTROS.forEach(function (f) { var e = $('#' + f.id); if (!e.disabled && e.value !== LISTA_TODOS) r.push([f.id, f.rot, rotuloFiltro(f.col, e.value)]); });
+    if (estado.semana) r.push(['semana', 'Último contato', dataBr(estado.semana.de).slice(0, 5) + ' a ' + dataBr(estado.semana.ate)]);
+    var p = $('#f-prox');
+    if (p.value !== LISTA_TODOS) r.push(['f-prox', 'Próxima ação', p.options[p.selectedIndex].text]);
+    if ($('#f-busca').value.trim()) r.push(['f-busca', 'Busca', $('#f-busca').value.trim()]);
+    return r;
+  }
+  function tirar(id) {
+    if (id === 'tudo' || id === 'semana') estado.semana = null;
+    if (id === 'tudo' || id === 'f-busca') $('#f-busca').value = '';
+    FILTROS.map(function (f) { return f.id; }).concat('f-prox').forEach(function (f) {
+      if ((id === 'tudo' || id === f) && !$('#' + f).disabled) $('#' + f).value = LISTA_TODOS;
+    });
+    estado.pagina = 0; render();
+  }
+
+  /* ── filtros cruzados: clicar num gráfico filtra os outros, os indicadores e a tabela; clicar de novo solta ── */
+  function selDe(col) { return $('#' + FILTROS.filter(function (f) { return f.col === col; })[0].id); }
+  function escolhido(col) { var x = selDe(col); return x.disabled || x.value === LISTA_TODOS ? null : x.value; }
+  function apaga(col, x) { var e = escolhido(col); return e !== null && e !== x; }
+  function acende(col, x) { return escolhido(col) === x; }
+  function atrFiltro(col, x) {
+    if (selDe(col).disabled) return '';
+    return ' role="button" tabindex="0" aria-pressed="' + acende(col, x) + '" data-filtro="' + col + '" data-valor="' + esc(x) + '"';
+  }
+  function cruzar(e) {
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    var a = e.target.closest('[data-filtro],[data-calor],[data-semana]');
+    if (!a) return;
+    if (e.type === 'keydown') e.preventDefault();
+    var alterna = function (col, x) { var s = selDe(col); s.value = s.value === x ? LISTA_TODOS : x; };
+    var chave, d = a.dataset;
+    if (d.semana) {
+      chave = '[data-semana="' + d.semana + '"]';
+      var p = d.semana.split('|');
+      estado.semana = estado.semana && estado.semana.de === p[0] ? null : { de: p[0], ate: p[1] };
+    } else if (d.calor !== undefined) {
+      chave = '[data-calor="' + CSS.escape(d.calor) + '"]';
+      var c = d.calor.split('|'), P = selDe('prioridade'), T = selDe('temperatura');
+      var ja = P.value === c[0] && T.value === c[1];
+      P.value = ja ? LISTA_TODOS : c[0]; T.value = ja ? LISTA_TODOS : c[1];
+    } else {
+      chave = '[data-filtro="' + d.filtro + '"][data-valor="' + CSS.escape(d.valor) + '"]';
+      alterna(d.filtro, d.valor);
+    }
+    estado.pagina = 0; render();
+    var volta = $(chave); if (volta) volta.focus({ preventScroll: true });
   }
 
   /* ── KPIs ── */
@@ -133,7 +196,7 @@
   function porConsultor(L) {
     var g = {};
     L.forEach(function (l) {
-      var c = v(l, 'consultor') || '(vazio)';
+      var c = v(l, 'consultor');
       g[c] = g[c] || { t: 0, c: 0 };
       g[c].t++; if (contatada30(l)) g[c].c++;
     });
@@ -141,8 +204,9 @@
     var topo = arr.length ? arr[0].t : 1;
     $('#n-cons').textContent = arr.length + ' consultor(es)';
     $('#r-cons').innerHTML = arr.map(function (r, i) {
-      return '<li tabindex="0" title="' + esc(r.nome + ': ' + fmt(r.t) + ' lojas, ' + fmt(r.c) + ' contatadas em 30 dias (' + pct(r.c, r.t) + ')') + '">' +
-        '<span class="pos num">' + (i + 1) + '</span><span><span class="nome">' + esc(r.nome) + '</span>' +
+      var nome = r.nome || '(vazio)';
+      return '<li' + (apaga('consultor', r.nome) ? ' class="apagado"' : '') + atrFiltro('consultor', r.nome) + ' title="' + esc(nome + ': ' + fmt(r.t) + ' lojas, ' + fmt(r.c) + ' contatadas em 30 dias (' + pct(r.c, r.t) + ')') + '">' +
+        '<span class="pos num">' + (i + 1) + '</span><span><span class="nome">' + esc(nome) + '</span>' +
         '<span class="barra"><i class="c30" style="width:' + (100 * r.c / topo).toFixed(1) + '%"></i>' +
         '<i class="resto" style="width:' + (100 * (r.t - r.c) / topo).toFixed(1) + '%"></i></span></span>' +
         '<span class="val num">' + fmt(r.t) + ' <span class="dim">· ' + pct(r.c, r.t) + '</span></span></li>';
@@ -151,14 +215,15 @@
   function porSituacao(L) {
     var ordem = (D.listas.situacao_cliente || []).slice();
     var g = {};
-    L.forEach(function (l) { var s = v(l, 'situacao_cliente') || '(sem situação)'; g[s] = (g[s] || 0) + 1; });
+    L.forEach(function (l) { var s = v(l, 'situacao_cliente'); g[s] = (g[s] || 0) + 1; });
     Object.keys(g).forEach(function (k) { if (ordem.indexOf(k) < 0) ordem.push(k); });
     var arr = ordem.filter(function (k) { return g[k]; }).map(function (k) { return { nome: k, n: g[k] }; });
     var topo = Math.max.apply(null, arr.map(function (r) { return r.n; }).concat([1]));
     $('#r-sit').innerHTML = arr.map(function (r, i) {
-      var fora = (D.listas.situacao_cliente || []).indexOf(r.nome) < 0 && r.nome !== '(sem situação)';
-      return '<li tabindex="0" title="' + esc(r.nome + ': ' + fmt(r.n) + ' lojas (' + pct(r.n, L.length) + ')') + '">' +
-        '<span class="pos num">' + (i + 1) + '</span><span><span class="nome">' + esc(r.nome) + (fora ? ' <span class="fora">(fora da lista)</span>' : '') +
+      var fora = (D.listas.situacao_cliente || []).indexOf(r.nome) < 0 && r.nome !== '';
+      var nome = r.nome || '(sem situação)';
+      return '<li' + (apaga('situacao_cliente', r.nome) ? ' class="apagado"' : '') + atrFiltro('situacao_cliente', r.nome) + ' title="' + esc(nome + ': ' + fmt(r.n) + ' lojas (' + pct(r.n, L.length) + ')') + '">' +
+        '<span class="pos num">' + (i + 1) + '</span><span><span class="nome">' + esc(nome) + (fora ? ' <span class="fora">(fora da lista)</span>' : '') +
         '</span><span class="barra"><i style="width:' + (100 * r.n / topo).toFixed(1) + '%"></i></span></span>' +
         '<span class="val num">' + fmt(r.n) + ' <span class="dim">· ' + pct(r.n, L.length) + '</span></span></li>';
     }).join('') || '<li class="dim">Nenhuma loja no filtro.</li>';
@@ -193,11 +258,20 @@
     p.push('<path class="area-serie" d="' + linha + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + (T + ih) + ' L' + pts[0][0].toFixed(1) + ' ' + (T + ih) + ' Z"/>');
     p.push('<path class="serie" d="' + linha + '"/>');
     serie.forEach(function (d, i) {
-      p.push('<circle class="ponto" cx="' + pts[i][0].toFixed(1) + '" cy="' + pts[i][1].toFixed(1) + '" r="3"><title>' +
-        esc('Semana de ' + dataBr(d.de) + ' a ' + dataBr(d.ate) + ': ' + fmt(d.v) + ' lojas') + '</title></circle>');
+      p.push('<circle class="ponto" cx="' + pts[i][0].toFixed(1) + '" cy="' + pts[i][1].toFixed(1) + '" r="3"/>');
       p.push('<text class="rotulo" x="' + pts[i][0].toFixed(1) + '" y="' + (pts[i][1] - 11).toFixed(1) + '" text-anchor="middle">' + fmt(d.v) + '</text>');
       p.push('<text class="eixo" x="' + pts[i][0].toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(d.rot) + '</text>');
     });
+    /* a faixa clicável de cada semana, por cima de tudo */
+    var passo = iw / Math.max(1, serie.length - 1);
+    serie.forEach(function (d, i) {
+      var a = Math.max(0, pts[i][0] - passo / 2), b = Math.min(W, pts[i][0] + passo / 2);
+      var on = !!estado.semana && estado.semana.de === d.de;
+      var t = esc('Semana de ' + dataBr(d.de) + ' a ' + dataBr(d.ate) + ': ' + fmt(d.v) + ' lojas');
+      p.push('<rect class="alvo' + (on ? ' sel' : '') + '" x="' + a.toFixed(1) + '" y="1" width="' + (b - a).toFixed(1) + '" height="' + (H - 2) +
+        '" rx="4" role="button" tabindex="0" aria-pressed="' + on + '" aria-label="' + t + '" data-semana="' + d.de + '|' + d.ate + '"><title>' + t + '</title></rect>');
+    });
+    svg.setAttribute('role', 'group');
     svg.innerHTML = p.join('');
   }
   function calor(L) {
@@ -208,12 +282,14 @@
       var k = v(l, 'prioridade') + '|' + v(l, 'temperatura');
       g[k] = (g[k] || 0) + 1; if (g[k] > max) max = g[k];
     });
-    var h = '<thead><tr><th></th>' + temps.map(function (t) { return '<th>' + esc(t) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var h = '<thead><tr><th></th>' + temps.map(function (t) { return '<th' + (acende('temperatura', t) ? ' class="sel"' : '') + atrFiltro('temperatura', t) + '>' + esc(t) + '</th>'; }).join('') + '</tr></thead><tbody>';
     prios.forEach(function (p) {
-      h += '<tr><th>' + esc(p) + '</th>' + temps.map(function (t) {
+      h += '<tr><th' + (acende('prioridade', p) ? ' class="sel"' : '') + atrFiltro('prioridade', p) + '>' + esc(p) + '</th>' + temps.map(function (t) {
         var n = g[p + '|' + t] || 0;
         var a = n ? (8 + 52 * n / max).toFixed(0) : 0;
-        return '<td class="num' + (n ? '' : ' vz') + '" style="' + (n ? 'background:color-mix(in srgb,var(--acento-cheio) ' + a + '%,transparent)' : '') +
+        var dois = acende('prioridade', p) && acende('temperatura', t);
+        return '<td class="num' + (n ? '' : ' vz') + (dois ? ' sel' : apaga('prioridade', p) || apaga('temperatura', t) ? ' apagado' : '') + '"' +
+          (n || dois ? ' role="button" tabindex="0" aria-pressed="' + dois + '" data-calor="' + esc(p + '|' + t) + '"' : '') + ' style="' + (n ? 'background:color-mix(in srgb,var(--acento-cheio) ' + a + '%,transparent)' : '') +
           '" title="' + esc(p + ' · ' + t + ': ' + fmt(n) + ' lojas') + '">' + (n ? fmt(n) : '·') + '</td>';
       }).join('') + '</tr>';
     });
@@ -231,6 +307,7 @@
     { col: 'situacao_cliente', rot: 'Situação' },
     { col: 'data_proxima_acao', rot: 'Próxima ação' }
   ];
+  var ICO_HIST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>';
   function tabela(L) {
     var o = estado.ordem, dir = estado.dir;
     var arr = L.slice().sort(function (a, b) {
@@ -249,7 +326,7 @@
       var at = c.col === o;
       return '<th><button type="button" class="ord' + (at ? ' at' : '') + '" data-col="' + c.col + '">' + c.rot +
         '<span class="seta-ord">' + (at ? (dir > 0 ? '▲' : '▼') : '') + '</span></button></th>';
-    }).join('') + '</tr>';
+    }).join('') + '<th>Histórico</th></tr>';
     var IDX_CNPJ = I.cnpj;
     $('#tab-corpo').innerHTML = vis.map(function (l) {
       var p = prox(l);
@@ -260,12 +337,13 @@
         '<td><button type="button" class="loja" data-cnpj="' + esc(l[IDX_CNPJ]) + '">' + esc(v(l, 'razao_social') || '(sem nome)') + '</button>' +
         '<span class="sub2">' + esc(cnpjFmt(l[IDX_CNPJ])) + '</span></td>' +
         '<td>' + esc(v(l, 'cidade')) + (v(l, 'uf') ? '/' + esc(v(l, 'uf')) : '') + '</td>' +
-        '<td>' + esc(v(l, 'consultor')) + '</td>' +
+        '<td>' + esc(v(l, 'consultor')) + selo(l) + '</td>' +
         '<td>' + esc(v(l, 'temperatura')) + '</td>' +
         '<td class="num">' + esc(dataBr(v(l, 'data_ultimo_contato'))) + '</td>' +
         '<td>' + esc(v(l, 'situacao_cliente')) + '</td>' +
-        '<td>' + (acao ? esc(acao) : '<span class="dim">—</span>') + '<span class="sub2">' + esc(dataBr(v(l, 'data_proxima_acao'))) + tagP + '</span></td></tr>';
-    }).join('') || '<tr><td colspan="' + COLS.length + '" class="dim">Nenhuma loja no filtro.</td></tr>';
+        '<td>' + (acao ? esc(acao) : '<span class="dim">—</span>') + '<span class="sub2">' + esc(dataBr(v(l, 'data_proxima_acao'))) + tagP + '</span></td>' +
+        '<td><button type="button" class="hist" data-cnpj="' + esc(l[IDX_CNPJ]) + '" title="Ver o histórico" aria-label="Ver o histórico de ' + esc(v(l, 'razao_social')) + '">' + ICO_HIST + '</button></td></tr>';
+    }).join('') || '<tr><td colspan="' + (COLS.length + 1) + '" class="dim">Nenhuma loja no filtro.</td></tr>';
     $('#pg-info').textContent = arr.length ? 'Página ' + (estado.pagina + 1) + ' de ' + paginas + ' · ' + (ini + 1) + '–' + (ini + vis.length) + ' de ' + fmt(arr.length) : '';
     $('#pg-ant').disabled = estado.pagina === 0;
     $('#pg-prox').disabled = estado.pagina >= paginas - 1;
@@ -277,6 +355,7 @@
 
   /* ── CSV da tabela filtrada, todas as colunas ── */
   function csv() {
+    if (trava()) return;
     var L = filtradas();
     var cel = function (x) { x = String(x === null || x === undefined ? '' : x); return /[";\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
     var linhas = [D.campos.map(function (c) { return cel(c.rot); }).join(';')].concat(L.map(function (l) {
@@ -294,7 +373,9 @@
   function render() {
     var L = filtradas();
     contaFiltros();
-    kpis(L); porConsultor(L); porSituacao(L); semanas(L); calor(L); tabela(L);
+    kpis(L); tabela(L);
+    porConsultor(filtradas({ consultor: 1 })); porSituacao(filtradas({ situacao_cliente: 1 }));
+    semanas(filtradas({ semana: 1 })); calor(filtradas({ prioridade: 1, temperatura: 1 }));
     $('#lido').textContent = D.lido_em ? D.lido_em.slice(11, 16) : '—';
     $('#quem').textContent = D.eu.nome + (D.eu.pode_gravar ? '' : ' · só leitura');
     $('#rod-lido').textContent = dataBr(String(D.lido_em || '').slice(0, 10)) + ' ' + String(D.lido_em || '').slice(11, 16);
@@ -313,11 +394,48 @@
     $('#veu').hidden = !abre && $('#gaveta').className.indexOf('aberta') < 0;
   }
 
+  /* ── histórico da loja (timeline, 23/12): POST ./carteira-historico, só quando alguém abre ── */
+  function painelTempo(abre) {
+    $('#tempo').className = abre ? 'tempo aberta' : 'tempo';
+    if (!abre) estado.tempo = null;
+    $('#veu').hidden = !abre && !estado.aberta && $('#gaveta').className.indexOf('aberta') < 0;
+  }
+  function historico(cnpj) {
+    var l = linhaDe(cnpj);
+    if (!l) return;
+    var pedido = estado.tempo = { cnpj: cnpj };
+    var aviso = function (t, cls) { $('#tp-msg').textContent = t; $('#tp-msg').className = 'msg ' + (cls || ''); };
+    $('#tp-tit').textContent = 'Histórico · ' + (v(l, 'razao_social') || '(sem nome)');
+    $('#tp-sub').textContent = cnpjFmt(cnpj);
+    $('#tp-tab').hidden = true; aviso('Buscando o histórico…', 'dim');
+    gaveta(false); painelTempo(true); $('#fecha-tempo').focus({ preventScroll: true });
+    fetch('./carteira-historico', {
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: window.__AUTH__ || '' }, body: JSON.stringify({ cnpj: cnpj })
+    }).then(function (res) {
+      if (res.status === 401) { sairDaTela('Sua sessão terminou. Entre de novo com o seu usuário e a sua senha.', false); return null; }
+      if (!res.ok) throw new Error('erro ' + res.status);
+      return res.json();
+    }).then(function (j) {
+      if (!j || estado.tempo !== pedido) return; /* fechou ou abriu outra loja enquanto buscava */
+      var n = j.itens.length;
+      $('#tp-sub').textContent = cnpjFmt(cnpj) + ' · ' + fmt(n) + (n === 1 ? ' alteração' : ' alterações');
+      $('#tp-corpo').innerHTML = j.itens.map(function (h) {
+        var c = D.campos[I[h.campo]];
+        return '<tr><td class="num">' + esc(dataBr(h.em.slice(0, 10)) + ' ' + h.em.slice(11)) + '</td><td>' + esc(h.quem) + '</td><td>' + esc(c ? c.rot : h.campo) +
+          '</td><td class="dim">' + esc(valorInfo(h.campo, h.antes)) + '</td><td>' + esc(valorInfo(h.campo, h.depois)) + '</td></tr>';
+      }).join('');
+      $('#tp-tab').hidden = !n;
+      aviso(n ? '' : 'Nenhuma alteração registrada desde 17/12/2026.', 'dim');
+    }).catch(function (e) {
+      if (estado.tempo === pedido) aviso('Não foi possível buscar o histórico (' + e.message + '). Tente de novo.', 'neg');
+    });
+  }
+
   /* ── painel de edição ── */
   var INFO = ['cnpj', 'telefone', 'contato', 'cidade', 'uf', 'segmento', 'carteira', 'prioridade', 'temperatura', 'potencial', 'score',
     'ultima_compra', 'meses_sem_comprar', 'veiculos', 'volume_total', 'ticket_medio', 'perfil_predominante', 'primeira_compra',
     'origem_carteira', 'observacao', 'plataforma', 'origem_consultor', 'marketing_desde', 'distribuido_em', 'ultima_oferta', 'ultimo_acesso'];
-  var ORIGEM_CONS = { marketing: 'Marketing (aguarda a 1ª oferta)', distribuicao: 'Distribuição automática', manual: 'Troca à mão' };
   var MOEDA = { volume_total: 1, ticket_medio: 1, volume_medio_mensal: 1 };
   function valorInfo(col, x) {
     if (x === '' || x === undefined) return '—';
@@ -337,7 +455,7 @@
     var l = linhaDe(cnpj);
     if (!l) return;
     estado.aberta = cnpj;
-    $('#ed-tit').textContent = v(l, 'razao_social') || '(sem nome)';
+    $('#ed-tit').innerHTML = esc(v(l, 'razao_social') || '(sem nome)') + selo(l);
     $('#ed-info').innerHTML = INFO.filter(function (c) { return I[c] !== undefined && !(D.campos[I[c]].dist && v(l, c) === ''); }).map(function (c) {
       return '<div><dt>' + esc(D.campos[I[c]].rot) + '</dt><dd>' + esc(valorInfo(c, v(l, c))) + '</dd></div>';
     }).join('');
@@ -557,23 +675,28 @@
   var GLOSS = [
     ['Carteira de Clientes', 'As lojas da carteira comercial, uma por CNPJ, com o consultor responsável. A tabela mora no n8n (Data Table "Carteira Clientes") e foi copiada uma vez da planilha de carteiras; depois disso, quem atualiza é este painel.'],
     ['Consultor', 'Quem responde pela loja. Só algumas contas podem trocar; a troca fica no histórico. Na conta de um consultor, o filtro Consultor fica travado na carteira dele; o Donizeti e o admin veem todas.'],
+    ['Filtrar pelos gráficos', 'Clicar num consultor, numa situação, numa semana ou numa célula de prioridade × temperatura filtra os indicadores, os outros gráficos e a tabela. O gráfico clicado continua mostrando as outras opções, apagadas. Clicar de novo solta.'],
+    ['Histórico', 'As alterações da loja, da mais nova para a mais antiga: o que foi salvo na página, com o nome da conta, e as trocas de consultor da distribuição automática. Guardado desde 17/12/2026. Temperatura, potencial e prioridade são refeitos todo dia e não entram.'],
+    ['Exportar CSV', 'Só nas contas que veem todas as carteiras. A conta travada na própria carteira não tem o botão.'],
     ['Trocar a senha', 'O botão da chave, no topo. Pede a senha atual e a nova duas vezes (de 8 a 64 caracteres, com letras e números, sem o seu usuário). Depois de trocar, o navegador pede o login de novo: entre com a senha nova.'],
     ['Trocar de usuário', 'Na janela da chave, abaixo do usuário. A página esquece o login guardado pelo navegador e recarrega; o navegador pede usuário e senha de novo. Conta uma execução do n8n.'],
-    ['Distribuição automática', 'Todo dia às 5h30 o n8n traz as lojas novas da Cars2You (Leves) e da Trucks2you (Pesados) com o consultor Marketing. Na primeira oferta, a loja vai para o consultor do segmento com menos lojas; no empate, o que tem menos lojas com acesso nos últimos 6 meses. Loja distribuída que fica 6 meses sem acesso volta ao Marketing. As lojas da planilha e as trocadas à mão não mudam.'],
-    ['Marketing', 'Consultor das lojas novas até a primeira oferta e das distribuídas que ficaram 6 meses sem acesso. Trocar uma loja para Marketing à mão a coloca na fila da distribuição.'],
+    ['Distribuição automática', 'Todo dia às 5h30 o n8n traz as lojas que acessaram a Cars2You (Leves) ou a Trucks2you (Pesados) nos últimos 6 meses. Loja com oferta nos últimos 6 meses fica com um consultor: a que não tem vai para o do segmento com menos lojas; no empate, o que tem menos lojas com acesso em 6 meses. O selo "Distribuição automática" marca as que foram entregues assim. Loja trocada à mão fica com quem foi escolhido.'],
+    ['Marketing', 'Consultor das lojas sem oferta e sem contato registrado nos últimos 6 meses. Sem oferta, mas com "Data do último contato" nesse prazo, a loja segue com o consultor. Quando a loja faz uma oferta, vai para um consultor na rodada seguinte. Trocar uma loja para Marketing à mão a deixa lá até a próxima oferta.'],
     ['Carteira (leves / pesados)', 'De qual aba da planilha a loja veio: as abas de leves ou as de pesados (que têm as colunas de caminhão, implemento e ônibus).'],
     ['Contatadas em 30 dias', 'Lojas com "Data do último contato" entre hoje e 30 dias atrás, sobre as lojas do filtro.'],
     ['Próximas ações vencidas', 'Lojas com "Data da próxima ação" anterior a hoje. "Para hoje" e "Próximos 7 dias" contam as que vencem hoje e até daqui a 7 dias.'],
     ['Em negociação', 'Lojas com "Situação do cliente" = Em negociação. Pendência financeira conta as que começam com "Sim"; cadastro a corrigir, as com "Cadastro confere" preenchido e diferente de "Sim".'],
     ['Lojas por consultor', 'Total de lojas de cada consultor no filtro; a parte cheia da barra são as contatadas em 30 dias.'],
     ['Último contato por semana', 'Quantas lojas têm o último contato registrado em cada semana (segunda a domingo), nas 12 últimas. Conta só a data mais recente de cada loja, não todos os contatos.'],
-    ['Prioridade e temperatura', 'Vêm da planilha de carteiras (classificação da área comercial) e não são editáveis aqui.'],
+    ['Prioridade e temperatura', 'Refeitas todo dia às 5h30. Temperatura, pela última compra: QUENTE até 3 meses, MORNO de 3 a 12, FRIO mais de 12, SEM HISTÓRICO nunca comprou. Potencial: a faixa do Score; sem Score, A+ com 20 compras ou R$ 1 milhão, A com 10 compras ou R$ 500 mil, C abaixo disso. Prioridade: o cruzamento dos dois. Acesso não conta.'],
     ['(fora da lista)', 'Valor antigo da planilha que não está nas opções do campo. Ele fica como está até alguém escolher um valor da lista.'],
+    ['0 - Onboarding', 'Loja que nunca comprou, distribuída a um consultor há até 60 dias e com o cadastro mais antigo do CNPJ há até 2 meses. Sai na primeira compra ou depois dos 60 dias.'],
     ['Salvar', 'Grava só os campos mudados, com o seu nome e a hora. Se outra pessoa salvou a mesma loja depois que você abriu, o painel avisa e mostra o que está gravado, sem apagar a alteração dela.'],
     ['Recarregar', 'Busca a carteira de novo no n8n. A página não se atualiza sozinha; cada abertura, recarga e gravação conta uma execução do n8n.']
   ];
 
   /* ── início ── */
+  $('.area').insertAdjacentHTML('afterbegin', '<div class="ativos" id="ativos" aria-label="Filtros ativos"></div>');
   indexar();
   aplicaTema(document.documentElement.dataset.tema || 'escuro');
   $('#b-tema').addEventListener('click', function () { aplicaTema(document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro'); });
@@ -584,16 +707,17 @@
   $('#f-prox').addEventListener('change', function () { estado.pagina = 0; render(); });
   var tBusca = null;
   $('#f-busca').addEventListener('input', function () { clearTimeout(tBusca); tBusca = setTimeout(function () { estado.pagina = 0; render(); }, 180); });
-  $('#f-limpar').addEventListener('click', function () {
-    FILTROS.forEach(function (f) { if (!$('#' + f.id).disabled) $('#' + f.id).value = LISTA_TODOS; });
-    $('#f-prox').value = LISTA_TODOS; $('#f-busca').value = ''; estado.pagina = 0; render();
-  });
+  $('#f-limpar').addEventListener('click', function () { tirar('tudo'); });
+  $('#ativos').addEventListener('click', function (e) { var b = e.target.closest('[data-tira]'); if (b) tirar(b.getAttribute('data-tira')); });
+  ['#r-cons', '#r-sit', '#g-sem', '#t-calor'].forEach(function (s) { $(s).addEventListener('click', cruzar); $(s).addEventListener('keydown', cruzar); });
+  $('#fecha-tempo').addEventListener('click', function () { painelTempo(false); });
+  $('#ed-tempo').addEventListener('click', function () { historico(estado.aberta); });
   $('#aba').addEventListener('click', function () { gaveta($('#gaveta').className.indexOf('aberta') < 0); });
   $('#fecha-filtros').addEventListener('click', function () { gaveta(false); });
   $('#fecha-edicao').addEventListener('click', function () { edicao(false); });
   $('#ed-cancelar').addEventListener('click', function () { edicao(false); });
-  $('#veu').addEventListener('click', function () { gaveta(false); edicao(false); painelSenha(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { gaveta(false); edicao(false); painelSenha(false); } });
+  $('#veu').addEventListener('click', function () { if (estado.tempo) return painelTempo(false); gaveta(false); edicao(false); painelSenha(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (estado.tempo) return painelTempo(false); gaveta(false); edicao(false); painelSenha(false); } });
   $('#b-senha').addEventListener('click', function () { painelSenha(true); });
   $('#fecha-senha').addEventListener('click', function () { painelSenha(false); });
   $('#s-cancelar').addEventListener('click', function () { painelSenha(false); });
@@ -611,11 +735,13 @@
     tabela(filtradas());
   });
   $('#tab-corpo').addEventListener('click', function (e) {
+    var h = e.target.closest('button.hist'); if (h) return historico(h.getAttribute('data-cnpj'));
     var tr = e.target.closest('tr[data-cnpj]'); if (tr) abrir(tr.getAttribute('data-cnpj'));
   });
   $('#pg-ant').addEventListener('click', function () { estado.pagina--; tabela(filtradas()); });
   $('#pg-prox').addEventListener('click', function () { estado.pagina++; tabela(filtradas()); });
-  $('#b-csv').addEventListener('click', csv);
+  /* conta travada na própria carteira não exporta (Thomas, 23/12) */
+  if (trava()) $('#b-csv').remove(); else $('#b-csv').addEventListener('click', csv);
   $('#ed-salvar').addEventListener('click', salvar);
   $('#b-recarregar').addEventListener('click', recarregar);
   gaveta(false); edicao(false);

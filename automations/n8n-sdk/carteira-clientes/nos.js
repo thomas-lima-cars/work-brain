@@ -1,5 +1,6 @@
 /* O texto de cada nó Code da carteira, com os campos e o SHA-256 injetados. Usado pelo monta_wf.js, pelas provas e
    pelo servidor de teste: os três rodam o MESMO texto. */
+const fs = require('fs');
 const path = require('path');
 const { montar, rodar } = require('../portal-paginas/no-code');
 const { CAMPOS, LISTAS, APELIDOS, SEM_CONSULTOR, MARKETING } = require('./campos');
@@ -25,11 +26,19 @@ const COMUM_TXT = [
   "}"
 ].join('\n');
 
+/* temperatura, potencial e prioridade (classificar.js), sem a linha do module.exports */
+const CLASSIF_TXT = fs.readFileSync(path.join(__dirname, 'classificar.js'), 'utf8').split('\r\n').join('\n').split('\nif (typeof module')[0];
+/* a parte de datas do classificar.js, para o nó que só monta as consultas */
+const DATAS_TXT = CLASSIF_TXT.slice(CLASSIF_TXT.indexOf('/* n meses antes'), CLASSIF_TXT.indexOf('/* meses corridos'));
+/* a distribuição só usa o nome das colunas */
+const COLUNAS_TXT = 'const COLUNAS = ' + JSON.stringify(CAMPOS.map((c) => c.col)) + ';\nconst SEM_CONSULTOR = ' + JSON.stringify(SEM_CONSULTOR) + ', MARKETING = ' + JSON.stringify(MARKETING) + ';';
+const BASICO_TXT = [COMUM_TXT.split('\n')[1], COMUM_TXT.split('\n')[3]].join('\n');
+
 function no(nome, trocas) {
   const arq = nome === 'conferir-acesso' || nome === 'trocar-senha'
     ? path.join(__dirname, '..', 'portal-paginas', nome + '.js')
     : path.join(__dirname, nome + '.js');
-  return montar(arq, Object.assign({ '/*__CAMPOS__*/': CAMPOS_TXT, '/*__COMUM__*/': COMUM_TXT }, trocas || {}));
+  return montar(arq, Object.assign({ '/*__CAMPOS__*/': CAMPOS_TXT, '/*__COMUM__*/': COMUM_TXT, '/*__CLASSIFICAR__*/': CLASSIF_TXT, '/*__DATAS__*/': DATAS_TXT, '/*__COLUNAS__*/': COLUNAS_TXT, '/*__BASICO__*/': BASICO_TXT }, trocas || {}));
 }
 
 module.exports = { no, rodar, CAMPOS_TXT, COMUM_TXT };

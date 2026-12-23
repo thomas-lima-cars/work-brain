@@ -1,7 +1,12 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-22 (manhã): tela de login própria na Carteira e no Painel de Resultados, e três contas novas.
+> **Última atualização:** 2026-12-23 (manhã): regras novas da carteira gravadas, histórico da loja e filtros nos gráficos no ar.
+> - **Carteira de Clientes (23/12):** regras novas no ar. Entra toda loja da Cars2You e da Trucks2you com acesso em 6 meses;
+>   sem oferta e sem contato em 6 meses fica com o Marketing; temperatura e prioridade refeitas todo dia; selo
+>   "Distribuição automática". Carga 76311 e 1ª rodada agendada (76315, 5h30) sem erro, `FKW8vjUSekKTiSQ3` em `bc237130`.
+>   Página em `e1e3e101`: **histórico da loja**, **gráficos como filtros cruzados**, **CSV só nas contas livres**.
+>   Números em `projetos/carteira-clientes/indicadores.md`. Falta ver no ar com conta real.
 > - **Painel de Resultados servido pelo n8n (22/12):** `https://cars2you.app.n8n.cloud/webhook/paineis/resultados`, workflow
 >   **`Om3430SInoPMtDAz`** (versão `622bddf9`), mesmo login, trocar de usuário e senha da Carteira; **status manual de
 >   pagamento e de cancelamento** (Cancelada + motivo) numa janela lateral ao clicar na linha, gravado pela negociação nas
@@ -13,9 +18,8 @@
 >   a senha, que voltavam 401 no ar. Falta testar com conta real.
 > - **Sem sessão, sem dados (22/12, Carteira e Resultados):** Trocar de usuário, Entrar de novo e qualquer 401 trocam a tela
 >   por um aviso e voltam à tela de login; a sessão vive só na memória da página. Carteira na versão `4df3d9a3`.
-> - **Carteira, 21/12:** filtro Consultor travado nas contas de consultor, troca de senha pela página (usuário à vista e
->   Trocar de usuário) e a **distribuição automática** `FKW8vjUSekKTiSQ3` (ativa, 5h30: cadastro novo com o Marketing, na
->   1ª oferta ao consultor do segmento com menos lojas, sem acesso em 6 meses volta ao Marketing).
+> - **Carteira, 21/12:** filtro Consultor travado nas contas de consultor e troca de senha pela página (usuário à vista e
+>   Trocar de usuário). A distribuição automática começou nesse dia; as regras são as de 23/12.
 > - **Campanha de Audiência, CSV novo (18/12):** `Nome,E-mail,Telefone,Empresa,Cidade,Estado,Acessos,Ofertas,Compras,Tags`,
 >   vírgula, UTF-8 com BOM, uma tag por lojista (`score_comprador`, `score_oferta_sem_compra`, `score_so_acessa`,
 >   `score_inativo` = sem acesso há 6 meses, só entre os lojistas da tabela). Versão `b91fbe1e`, run 75316 ✅.
@@ -24,7 +28,7 @@
 >   login por conta (Data Table **Acesso Paineis** `yYnCUsiEcGeQf8lX`: 7 consultores, Donizeti e admin, **senha
 >   provisória igual para todos**), as 2.307 lojas copiadas para a Data Table **Carteira Clientes** (importação única),
 >   13 campos de contato editáveis, troca de consultor só pelo Donizeti, 409 em conflito e histórico. Workflow
->   **`WxstHxfcUJzJmp3Y`** publicado (versão `9a9be0ad`); execuções de produção não guardadas. Testado sem senha
+>   **`WxstHxfcUJzJmp3Y`** publicado (versão atual no alto); execuções de produção não guardadas. Testado sem senha
 >   (401 e gravação com acesso fixado); **o login real fica para o Thomas**. Pasta `automations/n8n-sdk/carteira-clientes/`.
 > - **Status de pagamento manual pela placa (16–17/12):** substituído em 22/12 pelo status manual da página do n8n (acima);
 >   webhook e cópia de teste arquivados. Decisão da opção B em `memory/decisions/2026-12-17-acesso-paginas-n8n.md`.
@@ -295,9 +299,10 @@
 - **bradesco** — _(estado a preencher)_
 
 ## ⚙️ Rodando em produção (sem demanda ativa minha)
-- **Carteira Clientes** (`WxstHxfcUJzJmp3Y`) — não roda sozinho: quatro webhooks com login (abrir, recarregar, salvar,
-  senha = 1 execução cada), desde 17/12. Sem alerta: erro aparece só para quem usa a página.
-- **Distribuição da carteira** (`FKW8vjUSekKTiSQ3`) — todo dia 5h30, desde 21/12. Sem alerta.
+- **Carteira Clientes** (`WxstHxfcUJzJmp3Y`) — não roda sozinho: webhooks com login (abrir = 2 execuções; recarregar, salvar,
+  senha e histórico = 1 cada), desde 17/12. Sem alerta: erro aparece só para quem usa a página.
+- **Distribuição da carteira** (`FKW8vjUSekKTiSQ3`) — todo dia 5h30, desde 21/12, regras de 23/12. Para sem gravar se mais
+  de 100 lojas fossem ao Marketing numa rodada. Sem alerta.
 - **Painel de Resultados (página n8n)** (`Om3430SInoPMtDAz`) — de hora em hora das 9h às 18h guarda os dados; a página
   monta na hora com o status manual, desde 22/12. Sem alerta de falha: erro só no histórico de execuções do n8n.
 - **Estoque e precificação** — tarefa do Windows no PC (7h e no logon, precisa de VPN) → Receber Estudos →
@@ -322,6 +327,8 @@
 - **outros** — coringa, sem movimento
 
 ## 🔥 Decisões em aberto
+- **Carteira de Clientes, dados por conta (23/12):** o n8n passa a mandar a cada consultor só a carteira dele? Hoje a página
+  leva todas as lojas a toda conta; a trava do consultor e a falta do CSV valem só na tela.
 - 🔴 **Carteira de Clientes, D1 (17/12):** o comercial parou de editar a planilha das carteiras? Só com esse ok o
   Carteira Comercial (`ksZI8cqSbexqLOre`) passa a ler a Data Table Carteira Clientes; até lá, o que se edita na página
   não chega ao Radar, ao Painel de Eventos nem ao Omie. O Importar Carteira (`sdjnLRvfqoBjchxg`) não deve rodar de novo.
@@ -378,7 +385,8 @@
   **Canal único de alerta de falha dos crons.**
 
 ## 📌 Cobranças minhas (preciso agir)
-- 🔴 **Carteira de Clientes (17/12):** entrar com uma conta real e testar · mandar o texto de boas-vindas aos
+- 🔴 **Carteira de Clientes (17/12):** entrar com uma conta livre e uma de consultor e testar (selo, filtros, histórico, CSV) · decidir se avisa os
+  consultores das lojas que foram ao Marketing em 23/12 · mandar o texto de boas-vindas aos
   consultores e ao Donizeti · trocar a senha provisória (fraca e igual para todos; `portal-paginas/gera-conta.js`) ·
   medir as execuções por dia depois de uma semana.
 - 🔴 **Painel de Resultados (22/12):** testar no ar com conta real, desde a **tela de login

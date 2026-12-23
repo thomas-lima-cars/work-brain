@@ -73,10 +73,13 @@ function validar() {
       (txt(atual.alterado_em) ? ' em ' + txt(atual.alterado_em) : '') + '. Confira e salve de novo.', linhaDe(atual));
   }
   if (!historico.length) return responder(200, 'Nada mudou.', linhaDe(atual));
-  /* troca de consultor à mão (21/12): a distribuição automática deixa a loja em paz; para Marketing, a loja entra na fila */
+  /* troca de consultor à mão (21/12): a distribuição automática deixa a loja em paz; para Marketing, a loja entra na fila.
+     A origem e a data da troca (23/12) valem para a faixa 0 - Onboarding, refeita na rodada das 5h30 */
   if ('consultor' in gravar) {
     gravar.origem_consultor = gravar.consultor === MARKETING ? 'marketing' : 'manual';
     if (gravar.consultor === MARKETING) gravar.marketing_desde = em.slice(0, 10);
+    gravar.distribuido_em = gravar.consultor === MARKETING || gravar.consultor === SEM_CONSULTOR ? '' : em.slice(0, 10);
+    gravar.origem_carteira = 'Transferida de ' + (txt(atual.consultor) || SEM_CONSULTOR) + ' em ' + em.slice(8, 10) + '/' + em.slice(5, 7);
   }
 
   gravar.versao = versaoAtual + 1;

@@ -15,9 +15,9 @@ Pedido do Thomas em 17/12/2026: uma cópia da carteira comercial no n8n, um pain
 | Data Table **Carteira Clientes** | `4BhRj8bWFZyaPG9N` | 53 colunas, uma linha por CNPJ, mais `versao`, `alterado_em`, `alterado_por` e `importado_em` |
 | Data Table **Carteira Historico** | `xRliizI7yGUqb7N0` | Uma linha por campo mudado: cnpj, razão social, campo, antes, depois, quem e quando |
 | Workflow **Importar Carteira** | `sdjnLRvfqoBjchxg` | Manual, inativo. Lê a planilha das carteiras no SharePoint e faz o upsert por CNPJ. Rodou uma vez (74923) e não deve rodar de novo, senão desfaz o que foi editado (D1) |
-| Workflow **Carteira Clientes** | `WxstHxfcUJzJmp3Y` | Publicado (versão `4f0b3e03` desde 21/12; antes `9a9be0ad`), 53 nós, quatro webhooks. Não guarda as execuções de produção |
+| Workflow **Carteira Clientes** | `WxstHxfcUJzJmp3Y` | Publicado (versão `e1e3e101` desde 23/12), 63 nós, seis webhooks. Não guarda as execuções de produção |
 
-### Os três webhooks
+### Os webhooks
 
 | endereço | método | faz | execuções |
 |---|---|---|---|
@@ -25,6 +25,7 @@ Pedido do Thomas em 17/12/2026: uma cópia da carteira comercial no n8n, um pain
 | `/webhook/paineis/carteira-dados` | GET | Conferir Acesso → só o JSON (botão Recarregar) | 1 |
 | `/webhook/paineis/carteira-salvar` | POST `{cnpj, versao, mudancas}` | Conferir Acesso → Validar Salvar → grava só os campos mudados + histórico | 1 por loja salva |
 | `/webhook/paineis/carteira-senha` | POST `{atual, nova, confirma}` | Conferir Acesso → Validar Senha (`../portal-paginas/trocar-senha.js`) → troca o `senha_hash` da própria conta na Acesso Paineis (no ar desde 21/12) | 1 por troca |
+| `/webhook/paineis/carteira-historico` | POST `{cnpj}` | Conferir Acesso → lê a Carteira Historico da loja → `montar-historico.js` (mais nova primeiro; no ar desde 23/12) | 1 por abertura |
 
 **Trocar a senha (pedido de 21/12/2026):** botão da chave no topo. Pede a senha atual e a nova duas vezes; a nova tem
 de 8 a 64 caracteres, letras e números, sem o usuário e diferente da atual (a página marca as regras enquanto se
@@ -74,6 +75,20 @@ em Todos e troca à vontade. A trava é só da página: o JSON ainda traz todas 
   atual, e a página mostra o que está gravado sem apagar a alteração da outra pessoa.
 - Cada gravação soma 1 na `versao` e grava `alterado_por` (nome da conta) e `alterado_em` (hora de Brasília, UTC−3).
 
+## Histórico da loja, filtros cruzados e CSV (pedido de 23/12/2026) — no ar
+
+- **Histórico (timeline):** botão no painel da loja e em cada linha da tabela; tabela Quando, Quem, Campo, Antes, Depois, da mais nova para a
+  mais antiga. Endereço novo, POST `/webhook/paineis/carteira-historico` `{cnpj}` (`montar-historico.js`), com o mesmo login; lê só o CNPJ
+  pedido da Carteira Historico, 1 execução por abertura. A gravação do histórico já existia desde 17/12 (Salvar) e 21/12 (distribuição). As
+  mudanças diárias de temperatura, potencial e prioridade não entram.
+- **Filtros cruzados:** clicar em consultor, situação, semana ou prioridade × temperatura filtra o resto da página; o gráfico clicado ignora
+  o próprio filtro e apaga as outras opções; clicar de novo solta. Etiquetas dos filtros ativos no topo, que também soltam. Usam os mesmos
+  selects da gaveta; a semana só existe no gráfico.
+- **CSV:** o botão sai das contas travadas na própria carteira (`trava()`: conta com `consultor` e sem `pode_trocar_consultor`). É uma trava da
+  página: o HTML ainda traz todas as lojas para toda conta.
+- No ar na versão `e1e3e101` (63 nós, md5 conferido; testes 76365, histórico real em ordem decrescente, e 76366, sem senha → 401).
+- Provas: 152 em `prova-local.js` e 18 em `prova-filtros.py` (Edge de verdade, com o isolamento do n8n).
+
 ## Formato do JSON (`montar-dados.js`)
 
 ```
@@ -97,8 +112,9 @@ As linhas vão como listas, sem repetir o nome da coluna. Com as 2.307 lojas, o 
 | `pagina.css`, `pagina.js`, `montar-pagina.js` | A página: tema escuro de saída, filtros na gaveta, quatro KPIs, lojas por consultor, situação, último contato por semana, prioridade × temperatura, tabela com edição, CSV e glossário. `montar-pagina.js` junta tudo com o `design/tokens/tema.css`, sem nenhum pedido de rede |
 | `monta_carteira.js` | Divide a página em peças de até 11 KB (cada nó Code fica abaixo do limite da API) |
 | `monta_wf.js` | Gera `importar.wf.ts` e `carteira.wf.ts`. Com `--envio`, gera `*.envio.wf.ts` com o SAL (no `.gitignore`; apagar depois de enviar) |
-| `servidor-teste.js` | Imita os três webhooks no PC com o mesmo texto dos nós e uma tabela em `dados/` (`.claude/launch.json`, "teste-carteira"); contas de teste com sal de teste |
-| `prova-local.js` | 109 provas (21/12): campos, importação, acesso, dados, gravação (400, 403, 409, histórico), troca de senha, distribuição, página e peças |
+| `servidor-teste.js` | Imita os webhooks no PC com o mesmo texto dos nós e uma tabela em `dados/` (`.claude/launch.json`, "teste-carteira"); contas de teste com sal de teste |
+| `prova-local.js` | 152 provas (23/12): campos, importação, acesso, dados, gravação (400, 403, 409, histórico), troca de senha, distribuição, página e peças |
+| `prova-filtros.py` | 18 provas no Edge: filtros cruzados, histórico e CSV por conta |
 | `xlsx_para_json.py` | Lê a planilha de carteiras baixada como o n8n lê, para `dados/planilha.json` (só para provar a importação no PC) |
 
 `dados/` fica fora do git: tem telefone e contato das lojas.
@@ -130,9 +146,9 @@ As linhas vão como listas, sem repetir o nome da coluna. Com as 2.307 lojas, o 
 
 ## Distribuição automática (pedido de 21/12/2026) — no ar desde 21/12
 
-Workflow **Distribuir Carteira** `FKW8vjUSekKTiSQ3` (projeto Cars2You, **ativo**, versão `067d39a1`; `distribuir.wf.ts`, gerado por `monta_distribuir.js` pelo `monta_wf.js`), todo
+Workflow **Distribuir Carteira** `FKW8vjUSekKTiSQ3` (projeto Cars2You, **ativo**, versão `bc237130` desde 23/12; `distribuir.wf.ts`, gerado por `monta_distribuir.js` pelo `monta_wf.js`), todo
 dia **5h30** (antes da Carteira Comercial das 6h), 13 nós, esqueleto validado pelo n8n em 21/12:
-Ler Carteira → Ler Contas → Montar Consultas (`montar-consultas-dist.js`) → MCP Distribuição (2 consultas) →
+Ler Carteira → Ler Contas → Montar Consultas (`montar-consultas-dist.js`) → MCP Distribuição (4 consultas desde 23/12) →
 Distribuir (`distribuir.js`) → Inserir / Atualizar (pelo CNPJ) / Inserir Histórico.
 
 Regras (decididas com o Thomas em 21/12):
@@ -163,3 +179,23 @@ e o código aplicado do arquivo (md5 conferido), fuso America/Sao_Paulo, `INICIO
 mão 75751 (1 cadastro de hoje entrou com o Marketing) e 75752 (nada duplicado); publicado em `067d39a1`.
 **Limite (D1):** até a Carteira Comercial ler a Data Table, o Radar,
 o Painel de Eventos e o Omie não veem a distribuição.
+
+## Regras de 23/12/2026 — no ar
+
+Pedido do Thomas em 23/12. **Substituem as regras de 21/12** (seção acima). Decidido em
+23/12: mantém o consultor atual (opção A), só WL 7 e 4. Publicado em 23/12, com o ok dele: Distribuir Carteira `bc237130` (4 consultas)
+e Carteira Clientes `f2bbbbe6`, nós conferidos por md5. Carga à mão 76311, igual à simulação; conferência 76312, tabela sem divergência.
+Backup de antes: `dados/copia-carteira-2026-12-23.json` (fora do git). Números em `context/banco-de-dados/projetos/carteira-clientes/indicadores.md`.
+
+| regra | como (`distribuir.js`, `classificar.js`) |
+|---|---|
+| Base | entra toda loja da plataforma (`WLS` no `monta_distribuir.js`: 7 e 4) com acesso em 6 meses, e o cadastro dos últimos 30 dias; uma linha por CNPJ; teste, "Cars2you Automatizado", apagada e comitente não entram |
+| Com oferta em 6 meses | fica com um consultor: quem tem segue com o seu; Marketing e sem consultor vão para o do segmento com menos lojas |
+| Sem oferta e sem contato em 6 meses | Marketing (decisão do Thomas em 23/12). Contato = Data do último contato, lida também como "23/09" ou "27/10/26"; texto, data impossível ou canal/resultado/falei com sem data seguram a loja com o consultor. Exceção: a trocada à mão na página (`origem_consultor = manual`) |
+| Selo | "Distribuição automática" na tabela e no painel da loja quando `origem_consultor = distribuicao`; filtro Distribuição na gaveta |
+| Temperatura, potencial, prioridade | todas as lojas, a cada rodada, pelo documento de 22/12 (`classificar.js`). Compra: última negociação do veículo em 2, 3 ou 7; CNPJ que o banco conhece usa só o banco (a planilha guardou vendas depois canceladas) |
+| Origem da carteira | quem troca de consultor recebe "Transferida de <Nome> em DD/MM" (na regra e na troca à mão) |
+| Trava | rodada agendada com mais de 100 lojas indo ao Marketing para sem gravar; a feita à mão passa (primeira carga) |
+
+`simula.js` roda os mesmos nós no PC, só leitura (`--coleta` pede a VPN), e grava `dados/simulacao-tabela.json`, que o
+`servidor-teste.js --tabela` abre. Cópia da carteira antes da carga: `dados/copia-carteira-2026-12-23.json` (fora do git).

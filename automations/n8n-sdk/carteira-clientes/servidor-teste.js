@@ -4,6 +4,7 @@
    node servidor-teste.js [--porta 5681] [--como <usuario>] [--zerar]
      --como   abre a página direto com essa conta de teste, sem a tela de login e sem o CSP sandbox do n8n (só prévia)
      --zerar  refaz dados/teste-tabela.json a partir de dados/planilha.json (ou de lojas de exemplo)
+     --tabela <arquivo>  parte de outra tabela (ex.: dados/simulacao-tabela.json, do simula.js); grava só na cópia de teste
 
    Contas de teste (só aqui, sal de teste): admin, bianca, vitor, donizeti (troca consultor), leitor (só lê). Senha 1234.
    A troca de senha (POST carteira-senha) grava só na memória: reiniciar o servidor volta tudo para 1234. Com --como, a
@@ -49,12 +50,14 @@ function tabelaInicial() {
     cidade: 'Cidade ' + (i % 9), consultor: cons[i % 7], carteira: i % 7 >= 4 ? 'pesados' : 'leves', temperatura: ['QUENTE', 'MORNO', 'FRIO'][i % 3],
     prioridade: (i % 5) + ' - Faixa', situacao_cliente: ['A trabalhar', 'Em contato', 'Em negociação', ''][i % 4],
     canal: i % 6 === 0 ? 'mensagem' : 'WhatsApp', data_ultimo_contato: i % 4 ? '2026-12-' + ('0' + ((i % 16) + 1)).slice(-2) : '',
-    data_proxima_acao: i % 3 ? '2026-12-' + ('0' + ((i % 28) + 1)).slice(-2) : ''
+    data_proxima_acao: i % 3 ? '2026-12-' + ('0' + ((i % 28) + 1)).slice(-2) : '',
+    origem_consultor: i % 5 === 0 ? 'distribuicao' : '', distribuido_em: i % 5 === 0 ? '2026-12-23' : ''
   }));
 }
 if (!fs.existsSync(PASTA)) fs.mkdirSync(PASTA);
-if (process.argv.indexOf('--zerar') >= 0 || !fs.existsSync(TAB)) {
-  fs.writeFileSync(TAB, JSON.stringify(tabelaInicial()));
+const DE = arg('--tabela', '');
+if (process.argv.indexOf('--zerar') >= 0 || DE || !fs.existsSync(TAB)) {
+  fs.writeFileSync(TAB, DE ? fs.readFileSync(path.resolve(DE), 'utf8') : JSON.stringify(tabelaInicial()));
   fs.writeFileSync(HIST, '[]');
 }
 const lerTab = () => JSON.parse(fs.readFileSync(TAB, 'utf8'));
@@ -63,6 +66,7 @@ const COD = {
   conf: (wh) => no('conferir-acesso', { __PAGINA__: 'carteira', __SAL__: SAL, __WEBHOOK__: wh }),
   dados: (s) => no('montar-dados', { __CONFERIR__: 'Conferir Acesso (' + s + ')', __USUARIOS__: 'Ler Usuarios (' + s + ')' }),
   validar: no('validar-salvar'),
+  hist: no('montar-historico', { __WEBHOOK__: 'Webhook Histórico' }),
   senha: no('trocar-senha', { __SAL__: SAL, __CONFERIR__: 'Conferir Acesso (Senha)', __USUARIOS__: 'Ler Usuarios (Senha)', __WEBHOOK__: 'Webhook Senha' })
 };
 const TELA = telaLogin({ titulo: 'Carteira de Clientes', abrir: './carteira-abrir' });
@@ -87,7 +91,7 @@ function conferir(req, wh) {
 
 const servidor = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
-  const rotas = { '/webhook/paineis/carteira': 'Login', '/webhook/paineis/carteira-abrir': 'Página', '/webhook/paineis/carteira-dados': 'Dados', '/webhook/paineis/carteira-salvar': 'Salvar', '/webhook/paineis/carteira-senha': 'Senha' };
+  const rotas = { '/webhook/paineis/carteira': 'Login', '/webhook/paineis/carteira-abrir': 'Página', '/webhook/paineis/carteira-dados': 'Dados', '/webhook/paineis/carteira-salvar': 'Salvar', '/webhook/paineis/carteira-senha': 'Senha', '/webhook/paineis/carteira-historico': 'Histórico' };
   /* com --como, a página abre direto, sem a tela de login (prévia) */
   const s = rotas[url] === 'Login' && COMO ? 'Página' : rotas[url];
   if (!s) return responder(res, 404, 'text/plain; charset=utf-8', 'não encontrado');
@@ -96,7 +100,7 @@ const servidor = http.createServer((req, res) => {
       'Access-Control-Allow-Headers': req.headers['access-control-request-headers'] || '', 'Access-Control-Max-Age': '300' });
     return res.end();
   }
-  if ((s === 'Salvar' || s === 'Senha' || rotas[url] === 'Página') !== (req.method === 'POST')) return responder(res, 405, 'text/plain; charset=utf-8', 'método');
+  if ((s === 'Salvar' || s === 'Senha' || s === 'Histórico' || rotas[url] === 'Página') !== (req.method === 'POST')) return responder(res, 405, 'text/plain; charset=utf-8', 'método');
   execucoes++;
   if (s === 'Login') {
     console.log(new Date().toISOString().slice(11, 19), req.method, url, 'tela de login', '(execução ' + execucoes + ')');
@@ -122,6 +126,12 @@ const servidor = http.createServer((req, res) => {
       if (!u) return responder(res, 500, 'application/json; charset=utf-8', JSON.stringify({ ok: false, mensagem: 'A senha não foi gravada.' }));
       Object.assign(u, v.gravar);
       return responder(res, 200, 'application/json; charset=utf-8', JSON.stringify(v.resposta));
+    }
+    if (s === 'Histórico') {
+      let b = {};
+      try { b = JSON.parse(corpo); } catch (e) { /* sem cnpj: lista vazia */ }
+      const linhas = JSON.parse(fs.readFileSync(HIST, 'utf8')).map((h, i) => Object.assign({ id: i + 1 }, h)).filter((h) => h.cnpj === String(b.cnpj || '-'));
+      return responder(res, 200, 'application/json; charset=utf-8', rodar(COD.hist, { 'Webhook Histórico': [{ body: b }] }, linhas.length ? linhas : [{}])[0].json.corpo);
     }
     if (s !== 'Salvar') {
       const d = rodar(COD.dados(s), nos, lerTab())[0].json.corpo;

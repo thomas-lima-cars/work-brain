@@ -1,4 +1,4 @@
-/* O workflow "Carteira Clientes" (Partes 4 e 5 do PLANO), chamado pelo monta_wf.js. Cinco webhooks de endereço fixo,
+/* O workflow "Carteira Clientes" (Partes 4 e 5 do PLANO), chamado pelo monta_wf.js. Seis webhooks de endereço fixo,
    cada um com a sua cadeia (o Conferir Acesso lê o cabeçalho pelo nome do webhook, por isso uma cópia por cadeia):
 
    GET  paineis/carteira-dados   Ler Usuarios → Conferir Acesso → liberado? → Ler Carteira → Montar Dados → JSON
@@ -12,19 +12,27 @@
    POST paineis/carteira-senha   Ler Usuarios → Conferir Acesso → liberado? → Validar Senha → trocar? → Só o Hash →
                                  Gravar Senha (update na Acesso Paineis pelo usuário) → trocou? → JSON   (21/12)
 
-   Abrir = 2 execuções (a tela de login e a página), Recarregar = 1, Salvar = 1 (D17), Trocar senha = 1. */
+   POST paineis/carteira-historico  Ler Usuarios → Conferir Acesso → liberado? → Ler Histórico (só o CNPJ pedido) →
+                                 Montar Histórico → JSON da timeline da loja   (23/12)
+
+   Abrir = 2 execuções (a tela de login e a página), Recarregar = 1, Salvar = 1 (D17), Trocar senha = 1, Histórico = 1. */
 const fs = require('fs');
 const path = require('path');
 const { no } = require('./nos');
 const { telaLogin } = require('../portal-paginas/tela-login');
 
-const PECA_MAX = 11000; /* caracteres de HTML por nó de peça: cabe com folga nos 56 KB da API e na leitura em partes */
+const PECA_MAX = 14000; /* caracteres de HTML por nó de peça: cabe com folga nos 56 KB da API e na leitura em partes */
+/* começo das peças 2 a 5 no n8n (desde 22/12): ver pecas(). As peças 3 e 4 levam as logos */
+const MARCAS = ["important}\n.area{padding-left:52px}\n.topo-acoes{", "d></label><label class=\"s-mostrar\"><input type=\"", "OCAzMDguNzE2IDE3MS4zNDEgMjk3LjU1MyAxODYuODg1IDI4", "lse if (!manter && D.eu.consultor && D.listas.co"];
 
 function pecas(html) {
   const r = [];
   let i = 0;
   while (i < html.length) {
     let fim = Math.min(i + PECA_MAX, html.length);
+    /* corta na marca da próxima peça, quando ela está por perto: a peça que não mudou fica igual à que está no n8n */
+    const m = MARCAS[r.length] ? html.indexOf(MARCAS[r.length], i + 1) : -1;
+    if (m > 0 && m <= i + PECA_MAX + 2000) fim = m;
     /* não cortar um par substituto (emoji) ao meio */
     if (fim < html.length && /[\ud800-\udbff]/.test(html.charAt(fim - 1))) fim--;
     r.push(html.slice(i, fim));
@@ -161,6 +169,32 @@ function montar(trocas, h) {
   add(responder('respSenhaVal', 'Responder Validação (Senha)', [1344, YS], 'text', '={{ JSON.stringify($json.resposta) }}', '{{ $json.status }}', JSON_CAB));
   add(responder('negSenha', 'Negado (Senha)', [896, YS + 96], 'text', negadoJson, '{{ $json.status }}', NEGADO_CAB));
 
+  /* ── POST carteira-historico (a timeline de uma loja, 23/12) ── */
+  const YH = 1920;
+  add(webhook('whHist', 'Webhook Histórico', [0, YH], 'POST', 'paineis/carteira-historico'));
+  add(lerTabela('usuHist', 'Ler Usuarios (Histórico)', [224, YH], IDS.usuarios, 'Acesso Paineis'));
+  add(code('confHist', 'Conferir Acesso (Histórico)', [448, YH], conferir('Webhook Histórico')));
+  add(seCondicao('libHist', 'Liberado? (Histórico)', [672, YH], '{{ $json.liberado }}', 'true'));
+  add(`const lerHist = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: 'Ler Histórico',
+    position: [896, ${YH - 96}],
+    executeOnce: true,
+    alwaysOutputData: true,
+    parameters: {
+      resource: 'row', operation: 'get', dataTableId: ${tabela(IDS.historico, 'Carteira Historico')}, matchType: 'allConditions',
+      filters: { conditions: [{ keyName: 'cnpj', condition: 'eq', keyValue: expr(${J("{{ String((($('Webhook Histórico').first().json.body || {}).cnpj) || '-') }}")}) }] },
+      returnAll: true
+    }
+  }
+});
+`);
+  add(code('montHist', 'Montar Histórico', [1120, YH - 96], no('montar-historico', Object.assign({ __WEBHOOK__: 'Webhook Histórico' }, trocas))));
+  add(responder('respHist', 'Responder Histórico', [1344, YH - 96], 'text', '={{ $json.corpo }}', 200, JSON_CAB));
+  add(responder('negHist', 'Negado (Histórico)', [896, YH + 96], 'text', negadoJson, '{{ $json.status }}', NEGADO_CAB));
+
   let liga = `export default workflow('carteira-clientes', 'Carteira Clientes')
   .add(whDados).to(usuDados).to(confDados).to(libDados.onTrue(cartDados.to(montDados.to(respDados))).onFalse(negDados))
   .add(whSalvar).to(usuSalvar).to(confSalvar).to(libSalvar
@@ -172,7 +206,8 @@ function montar(trocas, h) {
     .onTrue(validarSenha.to(trocarSe
       .onTrue(soHash.to(gravarSenha.to(trocou.onTrue(respSenha).onFalse(respSenhaErro))))
       .onFalse(respSenhaVal)))
-    .onFalse(negSenha))`;
+    .onFalse(negSenha))
+  .add(whHist).to(usuHist).to(confHist).to(libHist.onTrue(lerHist.to(montHist.to(respHist))).onFalse(negHist))`;
 
   /* ── GET carteira: a tela de login, sem dado · POST carteira-abrir: a página ── */
   const html = paginaHtml();

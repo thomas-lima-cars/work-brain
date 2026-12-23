@@ -1,13 +1,13 @@
 /* O workflow "Distribuir Carteira" (distribuição automática, pedido de 21/12/2026), chamado pelo monta_wf.js.
 
-   Todo dia 5h30 (e Rodar, à mão): Ler Carteira → Ler Contas → Montar Consultas → MCP Distribuição (2 consultas) →
+   Todo dia 5h30 (e Rodar, à mão): Ler Carteira → Ler Contas → Montar Consultas → MCP Distribuição (4 consultas) →
    Distribuir → três ramos: Itens Inserir → Inserir (lojas novas, com o Marketing) · Itens Atualizar → Atualizar
    (consultor, origem e rastreio, pelo CNPJ) · Itens Histórico → Inserir Histórico (cada troca de consultor).
    Uma execução por dia. As regras estão no distribuir.js. */
 const { no } = require('./nos');
 
-/* dia em que a distribuição liga: só cadastro a partir dele (Thomas, 21/12: "só daqui pra frente"); ligada em 21/12. */
-const INICIO_DISTRIBUICAO = '2026-12-21';
+/* os canais que contam como "a plataforma": Cars2You (7) e Trucks2you (4) */
+const WLS = [7, 4];
 const CRON = '30 5 * * *';
 
 function montar(trocas, h) {
@@ -24,7 +24,7 @@ function montar(trocas, h) {
 `);
   add(lerTabela('lerCart', 'Ler Carteira', [224, 96], IDS.carteira, 'Carteira Clientes'));
   add(lerTabela('lerContas', 'Ler Contas', [448, 96], IDS.usuarios, 'Acesso Paineis'));
-  add(code('consultas', 'Montar Consultas', [672, 96], no('montar-consultas-dist', Object.assign({ __INICIO__: INICIO_DISTRIBUICAO }, trocas)), '\n    executeOnce: true,'));
+  add(code('consultas', 'Montar Consultas', [672, 96], no('montar-consultas-dist', Object.assign({ __WLS__: JSON.stringify(WLS), __HOJE__: '' }, trocas)), '\n    executeOnce: true,'));
   add(`const mcp = node({
   type: '@n8n/n8n-nodes-langchain.mcpClient',
   version: 1.1,
@@ -44,7 +44,7 @@ function montar(trocas, h) {
   }
 });
 `);
-  add(code('dist', 'Distribuir', [1120, 96], no('distribuir', trocas)));
+  add(code('dist', 'Distribuir', [1120, 96], no('distribuir', Object.assign({ __WLS__: JSON.stringify(WLS) }, trocas))));
   const itens = (campo) => 'return ($input.first().json.' + campo + ' || []).map((r) => ({ json: r }));\n';
   add(code('itIns', 'Itens Inserir', [1344, -96], itens('inserir')));
   add(code('itAtu', 'Itens Atualizar', [1344, 96], itens('atualizar')));
@@ -86,9 +86,9 @@ function montar(trocas, h) {
 `);
   return `import { workflow, node, trigger, expr, newCredential } from '@n8n/workflow-sdk';
 
-/* Distribuir Carteira (pedido de 21/12/2026): todo dia 5h30, as lojas novas da Cars2You e da Trucks2you entram na
-   Carteira Clientes com o consultor Marketing; com oferta, vão para o consultor do segmento com menos lojas; as
-   distribuídas sem acesso em 6 meses voltam ao Marketing. Cada troca vai para a Carteira Historico.
+/* Distribuir Carteira (21/12/2026, regras de 23/12): todo dia 5h30, as lojas com acesso em 6 meses entram na Carteira
+   Clientes; com oferta em 6 meses têm consultor (a sem dono vai para o do segmento com menos lojas); sem oferta e sem
+   contato em 6 meses ficam com o Marketing; temperatura e prioridade são refeitas. Cada troca vai para a Carteira Historico.
    Gerado por carteira-clientes/monta_wf.js (monta_distribuir.js). Não editar à mão. */
 
 ${out.join('\n')}
@@ -102,4 +102,4 @@ export default workflow('distribuir-carteira', 'Distribuir Carteira')
 `;
 }
 
-module.exports = { montar, INICIO_DISTRIBUICAO, CRON };
+module.exports = { montar, WLS, CRON };

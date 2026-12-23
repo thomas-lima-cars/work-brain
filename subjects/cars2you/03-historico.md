@@ -436,3 +436,7 @@ precificar.
 
 ## 2026-12-18
 - **Campanha de Audiência, CSV no formato de importação** (pedido do Thomas): `Nome,E-mail,Telefone,Empresa,Cidade,Estado,Acessos,Ofertas,Compras,Tags`, vírgula, uma tag por lojista (`score_comprador` → `score_oferta_sem_compra` → `score_so_acessa` → `score_inativo`). Inativo = sem acesso nos últimos 6 meses, só entre os lojistas da tabela (a base inativa de fora da campanha não entra, Thomas). Publicado sem BOM (`fb1d7284`, run 75309); os acentos abriram trocados e o BOM voltou no mesmo dia (`b91fbe1e`, run 75316).
+
+## 2026-12-23
+- **Carteira de Clientes, regras novas** (pedido do Thomas): entra toda loja da Cars2You e da Trucks2you com acesso em 6 meses; sem oferta e sem contato em 6 meses vai ao Marketing; com oferta fica com o consultor que tem ou, sem ele, com o do segmento com menos lojas; temperatura, potencial e prioridade refeitos todo dia. Substitui a regra de 21/12 (volta ao Marketing por falta de acesso). Números em `context/banco-de-dados/projetos/carteira-clientes/indicadores.md`.
+- **Página:** histórico da loja, gráficos como filtros cruzados e CSV fora das contas de consultor (versão `e1e3e101`). A planilha antiga segue alimentando Radar, Painel de Eventos e Omie (D1 aberto).

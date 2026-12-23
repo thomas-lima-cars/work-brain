@@ -1,53 +1,60 @@
-/* Nó Code "Montar Consultas" do workflow Distribuir Carteira (distribuição automática, pedido de 21/12/2026).
+/* Nó Code "Montar Consultas" do workflow Distribuir Carteira (21/12/2026; regras de 23/12/2026).
 
-   Entra: as linhas da Data Table "Carteira Clientes" ($('Ler Carteira')). Sai: dois itens para o MCP do banco, cada
+   Entra: as linhas da Data Table "Carteira Clientes" ($('Ler Carteira')). Sai: quatro itens para o MCP do banco, cada
    um numa linha só (COUNT(*) + JSON_ARRAYAGG, o teto de 50 linhas do MCP):
-     lojas   as lojas acompanhadas pela distribuição: Cars2You (WL 7) e Trucks2you (WL 4) cadastradas desde INICIO,
-             mais os CNPJ que estão com o Marketing ou foram distribuídos (origem_consultor marketing/distribuicao),
-             com a última oferta e o último acesso de cada loja
-     ativos  os CNPJ da carteira com acesso nos últimos 6 meses (desempate da distribuição)
-   Lojas fora: apagadas, com "teste" no nome e as de comitente (event_shops), como nos painéis.
-   Medido em 21/12 pela conexão direta: lojas de um ano de cadastros (2.815) 7,6 s; ativos com 2.303 CNPJ 3,6 s
-   (com o piso de id no EXISTS; sem ele, 11,6 s). O MCP corta em ~16 s. */
-const INICIO = '__INICIO__';          /* dia em que a distribuição ligou: só cadastro daqui pra frente (Thomas, 21/12) */
-const PISO_ACESSO = 2397202;          /* id do access_logs em 21/06/2026: só estreita a busca; a data é que vale */
+     lojas    as lojas da plataforma (WLS) com acesso nos últimos 6 meses ou cadastro nos últimos 30 dias, mais TODAS as
+              lojas dos CNPJ da carteira (qualquer canal, apagada também: o histórico de compra conta)
+     acessos  o último acesso de cada loja
+     ofertas  a última oferta de cada loja, nos últimos 6 meses e no histórico
+     compras  por loja: veículos comprados, volume, primeira e última compra (última negociação do veículo em 2, 3 ou 7,
+              valor da oferta vencedora — projetos/precificacao/definicoes.md)
+   ok = 0 marca a loja que não pode ENTRAR na carteira: apagada, com "teste" ou "Cars2you Automatizado" (robô de teste) no nome, ou comitente (event_shops). */
+const WLS = __WLS__;                  /* os canais que contam como "a plataforma" */
 const DB = 'cars2you_production';
-const txt = (x) => String(x === null || x === undefined ? '' : x).trim();
+/*__DATAS__*/
+/*__BASICO__*/
 const so14 = (x) => { if (/[A-Za-z]/.test(txt(x))) return ''; const d = txt(x).replace(/\D/g, ''); return d && d.length <= 14 ? d.padStart(14, '0') : ''; };
-const linhas = $('Ler Carteira').all().map((i) => i.json).filter((r) => r && r.cnpj);
+const hoje = '__HOJE__'.length === 10 ? '__HOJE__' : agoraBr().slice(0, 10);
+const corte = mesesAntes(hoje, 6), corteCad = diasAntes(hoje, 30);
 
-const acompanhados = {};
 const daCarteira = {};
-linhas.forEach((r) => {
-  const c = so14(r.cnpj);
-  if (!c) return;
-  const o = txt(r.origem_consultor);
-  if (o === 'marketing' || o === 'distribuicao') acompanhados[c] = 1;
-  else daCarteira[c] = 1;
-});
-const lista = (o) => Object.keys(o).map((c) => "'" + c + "'").join(',');
-const LOJA_OK = "s.deleted_at IS NULL AND s.whitelabel_id IN (4, 7) AND s.name NOT LIKE '%teste%'" +
-  " AND s.id NOT IN (SELECT es.shop_id FROM event_shops es WHERE es.shop_id IS NOT NULL)";
+$('Ler Carteira').all().map((i) => i.json).forEach((r) => { const c = r && so14(r.cnpj); if (c) daCarteira[c] = 1; });
+const lista = Object.keys(daCarteira).map((c) => "'" + c + "'").join(',');
+const LOJA_OK = "s.deleted_at IS NULL AND CONCAT(s.name, ' ', IFNULL(s.corporate_name, '')) NOT LIKE '%teste%' AND CONCAT(s.name, ' ', IFNULL(s.corporate_name, '')) NOT LIKE '%cars2you automatizado%'" +
+  " AND NOT EXISTS (SELECT 1 FROM event_shops es WHERE es.shop_id = s.id)";
 const UF = "(SELECT MIN(CASE WHEN CHAR_LENGTH(TRIM(sa.state)) = 2 THEN UPPER(TRIM(sa.state)) END)" +
   " FROM shop_addresses sa WHERE sa.shop_id = s.id AND sa.deleted_at IS NULL)";
 const CIDADE = "(SELECT MIN(TRIM(sa.city)) FROM shop_addresses sa WHERE sa.shop_id = s.id AND sa.deleted_at IS NULL)";
-const ULT_OFERTA = "(SELECT DATE_FORMAT(MAX(o.created_at), '%Y-%m-%d') FROM offers o" +
-  " WHERE o.buyer_shop_id = s.id AND o.deleted_at IS NULL AND o.price > 0)";
-const ULT_ACESSO = "(SELECT DATE_FORMAT(MAX(al.created_at), '%Y-%m-%d') FROM access_logs al WHERE al.shop_id = s.id)";
-/* cadastros dos últimos 30 dias (nunca antes do início): os mais antigos já estão na tabela e voltam pelo CNPJ */
-const quem = "s.created_at >= GREATEST('" + INICIO + "', DATE_SUB(CURDATE(), INTERVAL 30 DAY))" + (Object.keys(acompanhados).length ? ' OR s.cnpj IN (' + lista(acompanhados) + ')' : '');
+const DIA = (c) => "DATE_FORMAT(" + c + ", '%Y-%m-%d')";
+/* último acesso pelo MAIOR id de cada loja: o índice (shop_id) resolve sem ler a tabela inteira. Nunca em LEFT JOIN a
+   partir de shops: sem índice na tabela derivada, a consulta passa de minutos (medido em 23/12) */
+const ACESSO = "(SELECT shop_id, MAX(id) AS mid FROM access_logs WHERE shop_id IS NOT NULL GROUP BY shop_id) m INNER JOIN access_logs al ON al.id = m.mid";
+const NA_PLATAFORMA = "s1.whitelabel_id IN (" + WLS.join(', ') + ") AND s1.deleted_at IS NULL";
+const QUEM = "SELECT s1.id FROM " + ACESSO + " INNER JOIN shops s1 ON s1.id = m.shop_id WHERE " + NA_PLATAFORMA + " AND al.created_at >= '" + corte + "'" +
+  " UNION SELECT s1.id FROM shops s1 WHERE " + NA_PLATAFORMA + " AND s1.created_at >= '" + corteCad + "'" +
+  (lista ? ' UNION SELECT s1.id FROM shops s1 WHERE s1.cnpj IN (' + lista + ')' : '');
 
-const sqlLojas = 'SELECT COUNT(*) AS total, JSON_ARRAYAGG(JSON_ARRAY(x.id, x.cnpj, x.nome, x.wl, x.cad, x.uf, x.cidade, x.tel, x.uo, x.ua)) AS linhas FROM (' +
-  "SELECT s.id, s.cnpj, COALESCE(NULLIF(TRIM(s.corporate_name), ''), s.name) AS nome, s.whitelabel_id AS wl," +
-  " DATE_FORMAT(s.created_at, '%Y-%m-%d') AS cad, " + UF + ' AS uf, ' + CIDADE + ' AS cidade, s.whatsapp_number AS tel, ' +
-  ULT_OFERTA + ' AS uo, ' + ULT_ACESSO + ' AS ua FROM shops s WHERE ' + LOJA_OK + ' AND (' + quem + ')) x';
-const sqlAtivos = Object.keys(daCarteira).length
-  ? 'SELECT COUNT(*) AS total, JSON_ARRAYAGG(x.c) AS linhas FROM (SELECT DISTINCT s.cnpj AS c FROM shops s' +
-    ' WHERE s.deleted_at IS NULL AND s.cnpj IN (' + lista(daCarteira) + ') AND EXISTS (SELECT 1 FROM access_logs al' +
-    ' WHERE al.shop_id = s.id AND al.id > ' + PISO_ACESSO + ' AND al.created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH))) x'
-  : 'SELECT 0 AS total, JSON_ARRAY() AS linhas';
-
-return [
-  { json: { queryName: 'lojas', database: DB, sql: sqlLojas, cols: ['id', 'cnpj', 'nome', 'wl', 'cad', 'uf', 'cidade', 'tel', 'uo', 'ua'], inicio: INICIO } },
-  { json: { queryName: 'ativos', database: DB, sql: sqlAtivos, cols: null } }
-];
+const pacote = (cols, sub) => 'SELECT /*+ MAX_EXECUTION_TIME(45000) */ COUNT(*) AS total, JSON_ARRAYAGG(JSON_ARRAY(' + cols.map((c) => 'x.' + c).join(', ') + ')) AS linhas FROM (' + sub + ') x';
+const COLS = {
+  lojas: ['id', 'cnpj', 'nome', 'wl', 'cad', 'uf', 'cidade', 'tel', 'ok'],
+  acessos: ['id', 'ua'],
+  ofertas: ['id', 'uo'],
+  compras: ['id', 'n', 'vol', 'pc', 'uc']
+};
+const SQL = {
+  lojas: "SELECT s.id, s.cnpj, COALESCE(NULLIF(TRIM(s.corporate_name), ''), s.name) AS nome, s.whitelabel_id AS wl, " + DIA('s.created_at') + ' AS cad, ' +
+    UF + ' AS uf, ' + CIDADE + ' AS cidade, s.whatsapp_number AS tel, IF(' + LOJA_OK + ', 1, 0) AS ok' +
+    ' FROM (' + QUEM + ') q STRAIGHT_JOIN shops s ON s.id = q.id',
+  acessos: 'SELECT m.shop_id AS id, ' + DIA('al.created_at') + ' AS ua FROM ' + ACESSO,
+  /* a última oferta pelo MAIOR id (índice buyer_shop_id); se ela foi apagada ou veio sem valor, procura a última válida */
+  ofertas: 'SELECT m.id, ' + DIA('IF(o.deleted_at IS NULL AND o.price > 0, o.created_at, (SELECT MAX(o3.created_at) FROM offers o3' +
+    ' WHERE o3.buyer_shop_id = m.id AND o3.deleted_at IS NULL AND o3.price > 0))') + ' AS uo' +
+    ' FROM (SELECT buyer_shop_id AS id, MAX(id) AS mid FROM offers WHERE buyer_shop_id IS NOT NULL GROUP BY buyer_shop_id) m INNER JOIN offers o ON o.id = m.mid',
+  compras: 'SELECT o.buyer_shop_id AS id, COUNT(*) AS n, ROUND(SUM(o.price)) AS vol, ' + DIA('MIN(o.created_at)') + ' AS pc, ' + DIA('MAX(o.created_at)') + ' AS uc' +
+    ' FROM advertisement_negotiations an INNER JOIN advertisements ad ON ad.id = an.advertisement_id' +
+    ' INNER JOIN offers o ON o.id = an.offer_actual_id AND o.deleted_at IS NULL' +
+    ' WHERE an.status IN (2, 3, 7) AND an.deleted_at IS NULL AND o.buyer_shop_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM advertisements a2' +
+    ' INNER JOIN advertisement_negotiations n2 ON n2.advertisement_id = a2.id WHERE a2.vehicle_id = ad.vehicle_id AND n2.deleted_at IS NULL AND n2.id > an.id)' +
+    ' GROUP BY o.buyer_shop_id'
+};
+return Object.keys(SQL).map((k) => ({ json: { queryName: k, database: DB, sql: pacote(COLS[k], SQL[k]), cols: COLS[k], hoje: hoje } }));

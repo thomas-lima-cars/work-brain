@@ -12,6 +12,7 @@ const svgUri = (p) => 'data:image/svg+xml;base64,' + Buffer.from(ler(p), 'utf8')
 const MARCADOR = '__DADOS__';
 
 const ICONE = {
+  hist: '<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
   loja: '<path d="M3 21V10l9-7 9 7v11"/><path d="M9 21v-6h6v6"/>',
   fone: '<path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8 9.8a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.5c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z"/>',
   relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -70,7 +71,7 @@ function html() {
     '<div class="filtros">' +
     '<label class="fg">Busca<input class="ctrl" id="f-busca" type="search" placeholder="Nome, cidade, contato ou CNPJ" autocomplete="off"></label>' +
     sel('f-consultor', 'Consultor') + sel('f-carteira', 'Carteira') + sel('f-uf', 'UF') + sel('f-temperatura', 'Temperatura') +
-    sel('f-prioridade', 'Prioridade') + sel('f-situacao', 'Situação do cliente') +
+    sel('f-prioridade', 'Prioridade') + sel('f-situacao', 'Situação do cliente') + sel('f-origem', 'Distribuição') +
     '<label class="fg">Próxima ação<select class="ctrl" id="f-prox"><option value="__todos__">Todas</option>' +
     '<option value="vencida">Vencida</option><option value="hoje">Para hoje</option><option value="7d">Até 7 dias</option>' +
     '<option value="sem">Sem data</option></select></label>' +
@@ -83,8 +84,16 @@ function html() {
     '<div class="ed-form" id="ed-form"></div>' +
     '<div class="ed-acoes"><button class="botao prim" id="ed-salvar" type="button" disabled>Salvar</button>' +
     '<button class="botao" id="ed-cancelar" type="button">Fechar</button>' +
+    '<button class="botao" id="ed-tempo" type="button">' + ico('hist') + 'Histórico</button>' +
     '<span class="msg dim" id="ed-ro" hidden>Sua conta só lê esta página.</span><span class="msg" id="ed-msg" role="status"></span></div>' +
     '<p class="ed-hist" id="ed-hist"></p>' +
+    '</div></aside>\n' +
+
+    '<aside id="tempo" class="tempo" role="dialog" aria-label="Histórico da loja"><div class="cartao">' +
+    '<div class="cartao-topo">' + chip('hist') + '<h2 id="tp-tit">Histórico</h2><button class="fechar" id="fecha-tempo" type="button" aria-label="Fechar o histórico">×</button></div>' +
+    '<p class="sub2 tp-sub" id="tp-sub"></p>' +
+    '<div class="rolo"><table class="dens tp-tab" id="tp-tab" hidden><thead><tr><th>Quando</th><th>Quem</th><th>Campo</th><th>Antes</th><th>Depois</th></tr></thead>' +
+    '<tbody id="tp-corpo"></tbody></table></div><p class="msg" id="tp-msg" role="status"></p>' +
     '</div></aside>\n' +
 
     '<aside id="senha" class="senha" aria-label="Trocar a senha"><div class="cartao">' +

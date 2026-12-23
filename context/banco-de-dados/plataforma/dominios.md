@@ -670,6 +670,10 @@ pelo número de páginas. Com 27 páginas são ~6 minutos só para a data do úl
 acesso. Para comparação, o mesmo agregado sobre `offers` (740 mil linhas, todo
 o histórico) leva ~5s.
 
+✅ **O atalho (23/12/2026):** o último acesso sai do MAIOR `id` por loja, que o índice `(shop_id)` resolve sozinho:
+`(SELECT shop_id, MAX(id) mid FROM access_logs GROUP BY shop_id) m INNER JOIN access_logs al ON al.id = m.mid`, ~3 s para
+as 6.691 lojas. Partir dele (`INNER JOIN shops`); em `LEFT JOIN` a partir de `shops` a consulta passa de 7 minutos.
+
 ## `access_logs.route` — o que cada acesso é
 
 Medido em **2026-09-28** por conexão direta, nos acessos do WL 43 desde
