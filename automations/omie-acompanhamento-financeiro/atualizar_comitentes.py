@@ -25,7 +25,7 @@ EXCLUIR_SHOPS = {3192, 620, 111269}
 
 
 def main():
-    xlsx = max(glob.glob(str(gd.DOWNLOAD_DIR / "contas_a_receber_todas_*.xlsx")), key=os.path.getmtime)
+    xlsx = sys.argv[1] if len(sys.argv) > 1 else max(glob.glob(str(gd.DOWNLOAD_DIR / "contas_a_receber_todas_*.xlsx")), key=os.path.getmtime)
     ws = openpyxl.load_workbook(xlsx, read_only=True).active
     placas = set()
     for row in ws.iter_rows(min_row=4, values_only=True):

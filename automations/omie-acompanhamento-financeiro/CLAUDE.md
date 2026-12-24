@@ -5,6 +5,12 @@
 > `.claude/skills/omie-contas-receber/SKILL.md` (skill `/omie-contas-receber`).
 > **No work-brain (desde 09/12/2026):** estado, pendências e como rodar nesta máquina em `README.md`.
 
+> **Desde 24/12/2026 quem atualiza o painel é o n8n, todo dia às 7h** (`n8n/README.md`); rodar no PC é reserva.
+>
+> **Fonte oficial desde 24/12/2026: a API do Omie** (`roda.ps1` → `extrair_api.py`). O que este arquivo diz sobre
+> navegador, login e 2FA vale só para a raspagem, que ficou de reserva (`roda.ps1 -Raspagem`). A chave da API fica em
+> `~/.omie-api.env`, dá acesso total ao financeiro e só pode ser usada com métodos de leitura.
+
 ## O que é
 
 Processo local que atualiza o painel HTML **"Acompanhamento Financeiro"** da Cars2You a partir do

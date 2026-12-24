@@ -14,14 +14,16 @@ Cockpit **pessoal** do dia. Foco: **o que VOCÊ vai executar hoje**.
 ## O que esta skill faz
 
 ### 0. Ritual fixo da manhã (pedido do Thomas, 09/12/2026)
-**Todo dia útil, o primeiro item do cockpit é atualizar o Acompanhamento Financeiro (Omie).** Antes de montar o
-top, veja a data do Excel mais recente em `automations/omie-acompanhamento-financeiro/downloads/contas_a_receber_todas_*.xlsx`:
+**Todo dia útil, o primeiro item do cockpit é o Acompanhamento Financeiro (Omie).** Desde 24/12/2026 o n8n atualiza
+sozinho às 7h (workflow `XnmifTKgSSgCplLf`). Antes de montar o top, veja o `gerado_em` (JSON dentro da página) de
+`C:\Users\thoma\AUTOMAKERS INTERMEDIACOES E NEGOCIOS LTDA\N8N - Acompanhamento financeiro\Acompanhamento Financeiro.html`:
 - **já é de hoje** → mostre `✅ Omie atualizado hoje às HH:MM` e siga;
-- **não é de hoje** → abra o cockpit com o bloco "🌅 Comece por aqui" (abaixo), com o comando pronto.
+- **não é de hoje** (e já passou das 7h15) → a execução falhou ou o OneDrive não sincronizou: abra o cockpit com o bloco
+  "🌅 Comece por aqui" (abaixo), com o comando de reserva pronto.
 
-O Claude não roda a raspagem: ela faz login no Omie com a senha. Quem roda é o Thomas, no terminal dele, com a VPN
-ligada. Depois, se ele pedir, o Claude confere os números contra a rodada anterior em
-`context/banco-de-dados/projetos/acompanhamento-financeiro/indicadores.md`.
+O comando de reserva usa a API do Omie (sem login) e precisa da VPN; quem roda é o Thomas, no terminal dele. A raspagem
+(`-Raspagem`) faz login com a senha: o Claude não a dispara sem pedido. Se ele pedir, o Claude confere os números contra
+a rodada anterior em `context/banco-de-dados/projetos/acompanhamento-financeiro/indicadores.md`.
 
 ### 1. Lê o estado atual do brain
 - `memory/sessions/` últimas 3 sessões — extrai pendências em aberto
@@ -55,11 +57,11 @@ Resultado: **top 4-5 do dia** + pool secundário organizado por frente.
 # ☀️ Rotina — YYYY-MM-DD (HH:MM)
 
 ## 🌅 Comece por aqui: atualizar o Acompanhamento Financeiro (Omie)
-Último Excel: [data e hora]. Com a VPN ligada, no seu terminal:
+O painel no ar é de [data e hora]: a atualização das 7h no n8n não saiu. Com a VPN ligada, no seu terminal:
     cd C:\Users\thoma\Documents\work-brain
     powershell -ExecutionPolicy Bypass -File .\automations\omie-acompanhamento-financeiro\roda.ps1
-(~5 min: raspagem → comitentes → painel publicado no SharePoint. Se o Omie pedir código, digitar na janela.)
-[ou, se já rodou hoje: ✅ Omie atualizado hoje às HH:MM]
+(~1 min: API do Omie → comitentes → painel publicado no SharePoint. Precisa de VPN.)
+[ou, se o painel já é de hoje: ✅ Omie atualizado hoje às HH:MM]
 
 ## 🎯 Top 4-5 do dia
 1. **[Ação concreta]** — [Frente] — [Por quê HOJE]

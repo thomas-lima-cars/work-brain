@@ -444,3 +444,9 @@ precificar.
 
 ## 2026-12-24
 - **Painel de Resultados, pagamento e cancelamento separados** (pedido do Thomas): um botão para cada por venda, Data Table própria para o cancelamento, sete motivos e anexos. Também no dia: gráficos como filtros cruzados e histórico de edições manuais. No ar na versão `b9de68cc`, testado por ele com conta real.
+
+## 2026-12-24 (tarde) — Acompanhamento Financeiro (Omie) automático
+
+- A fonte passou da raspagem para a **API do Omie**, com o mesmo painel, e a atualização foi para o **n8n, todo dia às 7h**
+  (`XnmifTKgSSgCplLf`). Contradiz a premissa de 07/12 de que o processo tinha de ser local. O PC ficou de reserva.
+  Ver `automations/omie-acompanhamento-financeiro/n8n/README.md`.

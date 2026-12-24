@@ -16,11 +16,12 @@
 | [`PASSO-A-PASSO.md`](PASSO-A-PASSO.md) | O mesmo processo para pessoas, com o log esperado de cada etapa |
 | [`.claude/skills/omie-contas-receber/SKILL.md`](.claude/skills/omie-contas-receber/SKILL.md) | Seletores do Omie, colunas do Excel, troubleshooting (skill `/omie-contas-receber`) |
 | [`docs/decisoes-de-negocio.md`](docs/decisoes-de-negocio.md) | Regras do painel. **Mudar uma pede ok do Everton ou do Caio Ledesma** |
-| [`roda.ps1`](roda.ps1) | **Nosso**: as 3 etapas de uma vez, com o banco do brain e a checagem da VPN |
+| [`roda.ps1`](roda.ps1) | **Nosso**: as 3 etapas de uma vez (API desde 24/12), com o banco do brain e a checagem da VPN |
 
 ## Como funciona (resumo)
 
-1. **Raspagem** (`extrair_contas_receber.py`, ~3 min): Chromium do Playwright com perfil persistente (`.perfil/`)
+1. **Extração:** desde 24/12 pela API (`extrair_api.py`, ~45 s; seção "Versão pela API"). De reserva, a
+   **raspagem** (`extrair_contas_receber.py`, ~3 min): Chromium do Playwright com perfil persistente (`.perfil/`)
    entra no Omie com o `powerbi@cars2you.com.br`, abre "Exibir todas" do Contas a Receber e exporta o Excel
    (36 colunas, cabeçalho na linha 3) para `downloads/`. É local porque a API do Omie é paga, o n8n não roda
    navegador e o login tem reCAPTCHA e 2FA.
@@ -35,6 +36,34 @@ Recortes principais (detalhe em `docs/decisoes-de-negocio.md`): só 2026 em dian
 carteira = "Clientes - Serviços Prestados" a vencer ou atrasado, com placa válida; funil = recebidos por **dias
 úteis de atraso** (no prazo, D3, D4–D7, D8+; feriados nacionais 2025–2027 no código); taxa de cancelamento =
 categoria própria do Omie, com o comitente em texto do Omie.
+
+## No n8n, todo dia às 7h (desde 24/12/2026)
+
+Quem atualiza o painel agora é o workflow `XnmifTKgSSgCplLf` ([`n8n/README.md`](n8n/README.md)), sem PC e sem VPN.
+O `roda.ps1` fica de reserva e grava no mesmo arquivo. **Regra ou visual novo tem de mudar nos dois lugares.**
+
+## Versão pela API (24/12/2026)
+
+Mesmo painel e mesmas regras, com a API do Omie no lugar da raspagem: sem navegador, sem login do `powerbi@`,
+sem código por e-mail. **É a fonte oficial desde 24/12/2026** (ok do Thomas): o `roda.ps1` usa a API, e a raspagem
+ficou de reserva em `roda.ps1 -Raspagem`. O HTML e o endereço do painel não mudaram.
+
+| Arquivo | Papel |
+|---|---|
+| `omie_api.py` | Cliente da API: só métodos de leitura, em sequência, trava de contagem, uma única espera quando o Omie manda |
+| `extrair_api.py` | Títulos, baixas e cadastros → `downloads/api_contas_a_receber_*.xlsx`, no formato do Excel da tela |
+| `compara_api.py` | Confere a API contra a raspagem, título a título, só com agregados |
+| `roda.ps1` | As três etapas pela API e a publicação; `-SoPainel`, `-SemPublicar` e `-Raspagem` (reserva) |
+
+- **Chave** em `~/.omie-api.env` (`OMIE_APP_KEY`, `OMIE_APP_SECRET`), fora do repo. Ela dá acesso total ao financeiro:
+  nunca chamar método que inclui, altera ou exclui.
+- **Conta corrente:** o Excel da tela só traz a conta **Omie.CASH**; a API traz todas. O extrator filtra essa conta
+  para manter o recorte do painel. Os títulos das outras contas estão medidos no `indicadores.md`.
+- **Baixa em outra conta ou anterior a 2026:** o título é consultado um a um no `ListarMovimentos`, cujo `nValPago` vem
+  bruto (descontar desconto, somar juros e multa).
+- **Valor a receber** desconta o imposto retido (`valor_ir` e afins com `retem_* = S`).
+- **Vencido** já é calculado pelo vencimento no painel, como o guia da API pede; a situação do Omie só dá o rótulo.
+- Projeto e operação não vêm iguais aos do Excel (o painel não os mostra).
 
 ## O que mudou ao trazer para o brain (09/12)
 

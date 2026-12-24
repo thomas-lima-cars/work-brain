@@ -754,7 +754,8 @@ def montar_html(registros: list[dict], totais: dict, fonte: str, funil: dict,
         "hoje": hoje,
         "fonte": fonte,
         "escopo": "A vencer + Atrasados · Clientes - Serviços Prestados",
-        "fonte_omie": "Omie → Finanças → Contas a Receber",
+        "fonte_omie": "Omie → Finanças → Contas a Receber" + (
+            " (API)" if fonte.startswith("api_") else ""),
         "gerado_em": datetime.now().strftime("%d/%m/%Y %H:%M"),
     }
     dados_json = json.dumps(payload, ensure_ascii=False)

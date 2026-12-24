@@ -62,3 +62,29 @@ cache): `N8N - Acompanhamento financeiro\Acompanhamento Financeiro.html` (462.62
 **Republicado em 11/12, 14:27** (`roda.ps1 -SoPainel`, mesmo Excel): consultor agora do `carteira-comercial.json` do n8n (gerado 14:26, 2.045 CNPJ, 7 consultores): **134 de 140** com consultor (75 com a planilha de setembro). Os outros números iguais aos de 14:17.
 
 **Atualização de 17/12, 16:35** (`roda.ps1`, VPN, sessão do `.perfil/` reaproveitada sem 2FA; o aviso "rodapé 'registros' não apareceu" saiu de novo e a exportação veio inteira): 8.973 placas no Excel (no banco 8.086 · fora 261 · sem cadastro 887), cache de comitentes 7.710 → 7.903 (0 alterados); carteira **140 títulos · R$ 547.033**, dos quais **R$ 401.700 num título só** (placa FCK6E87, vendedor Scania, emitido 14/12, vencimento 15/12, "Vence hoje (boleto gerado)"); sem ele, ~R$ 145 mil, no nível de 11/12. Mesmo caso do título de R$ 176.790 de 07/12: confirmar com o financeiro. Categoria 136 de 140, comitente 134 de 140, consultor **135 de 140** (`carteira-comercial.json` de 17/12 06:00, 2.307 CNPJ); funil 1.291 registros (no prazo 838 · D3 236 · D4–D7 81 · D8+ 90 · cancelados 46); cancelamento **66 taxas** (7 recebidas, 59 atrasadas) · gerado R$ 78.548 · aberto R$ 68.598. Publicado no SharePoint (489.307 bytes).
+
+### 2026-12-24 — raspagem (14:20) × API (14:34 e 14:54); raspagem publicada às 14:53 e **API publicada às 15:08, fonte oficial desde então**
+
+Títulos incluídos em 2026, conta Omie.CASH: **4.595 nos dois**, todos casados. Situação, valores, datas, cliente, CNPJ,
+categoria e vendedor iguais em 100%; só 4 números de boleto diferem (o painel não usa). Extração pela API: ~45 s,
+contra ~5 min da raspagem.
+
+| | 24/12, igual nas duas fontes |
+|---:|---|
+| carteira em aberto | **160 títulos · R$ 187.263**, maior título R$ 2.500 |
+| ↳ vencidos | 119 títulos · R$ 127.043 |
+| funil | 1.333 registros: no prazo 875 · D3 238 · D4–D7 84 · D8+ 90 · cancelados 46 |
+| taxa de cancelamento | 68: 7 recebidas, 61 atrasadas · gerado R$ 80.528 · aberto R$ 70.578 |
+| consultor | 155 de 160 |
+| comitente | 154 de 160 (cache 7.903 → 8.171 placas, 0 alterados) |
+| categoria (Leve/Pesado) | 156 de 160 |
+
+**n8n, 1ª publicação às 17:40** (run 76820, 3 min 14 s): os mesmos números da tabela acima, conferidos linha a linha nas três abas
+contra o painel do PC das 15:15.
+
+**Fora do painel** (API, `filtrar_por_status = EMABERTO`, incluídos em 2026, vencimento antes de hoje, valor do documento):
+"Clientes - Serviços Prestados" na conta **Repasse**, 31 vencidos · R$ 13.919 (o relatório da tela só traz a Omie.CASH).
+"Adiantamento de Clientes", 61 vencidos · R$ 7,28 mi (Omie.CASH 60 · R$ 4,48 mi; C6 Bank 1 · R$ 2,79 mi), categoria que
+o painel exclui por regra.
+
+Referência do guia da API (pagos em nov/2026): 7.948 em 14/12, **8.004 em 24/12**; causa dos 56 a mais não verificada.

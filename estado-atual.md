@@ -1,7 +1,10 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-24 (tarde, 14h): sessões do app renomeadas pelo assunto e `/salve` com o passo de renomear.
+> **Última atualização:** 2026-12-24 (tarde, 17h45): Acompanhamento Financeiro (Omie) pela API e automático no n8n.
+> - **Omie automático (24/12):** a fonte passou da raspagem para a API do Omie, e o painel atualiza sozinho todo dia às 7h no
+>   n8n (`XnmifTKgSSgCplLf`, projeto Cars2You), mesmo arquivo e mesmo link. Conferido linha a linha com o painel do PC.
+>   Detalhe em `automations/omie-acompanhamento-financeiro/n8n/README.md`.
 > - **Sessões do app (24/12):** as não arquivadas têm nome `<assunto> - DD/MM` (última atividade). O `/salve` renomeia a sessão no
 >   fim (passo 13 da skill); sem `/salve`, ela continua "Cerebro".
 > - **Carteira de Clientes (23/12):** regras novas no ar. Entra toda loja da Cars2You e da Trucks2you com acesso em 6 meses;
@@ -154,13 +157,6 @@
 > Antes: em 16/11 a Fenauto foi congelada em 09 a 13/11 e a Rotina Fenauto desligada; o Painel de Eventos Cars2You ganhou 16 px de respiro. Em 13/11 a volta dos reativados passou a olhar só as lojas do grupo (prazo do MCP). Em 12/11 entraram os novos pelo grupo, novos e reativados separados, vendidos com a vencedora sem loja e um veículo só. Em 06/11 o Painel de Eventos Cars2You foi ao ar. Em 29–30/10 a Projeção 2027 ficou pronta, e ainda falta mandar. No Radar, três mudanças de 22–23/10 continuam **sem run**. ⚠️ Vários blocos abaixo são de 30/09.
 
 ## 🔹 Frentes quentes agora
-- **Acompanhamento Financeiro (Omie)** — 🔥 assumido em 09/12 (passado pelo Everton em 07/12), pasta
-  `automations/omie-acompanhamento-financeiro/`, frente `cars2you`. Três abas (Carteira em aberto, Funil de
-  recebimento, Taxa de Cancelamento), montado no PC: raspagem Playwright com `.perfil/` → comitente por placa no
-  banco (VPN) → HTML na pasta "Acompanhamento financeiro" do SharePoint. Manual. **Publicado por nós em 09/12 16:04**
-  (rodar no terminal do Thomas; o `roda.ps1` pede `-ExecutionPolicy Bypass`). Regras do Everton não mudam sem ok
-  dele ou do Caio. O banco do brain dá as mesmas contagens da réplica do Everton. Desde 11/12 o consultor vem do
-  `carteira-comercial.json` do n8n (a planilha `.xlsx` ficou de reserva).
 - **Projeção de vendas 2027** — 🔥 nasceu em 29/10, pedido do **Tuunelis** (ata
   `memory/inputs/meetings/2026-10-29-projecao-2027.md`), pasta `automations/projecao-vendas-2027/`.
   Excel por fórmulas a partir dos 9 fechamentos (jan–set/26, aba geral + caixa): Base consolidada e
@@ -307,6 +303,10 @@
 - **bradesco** — _(estado a preencher)_
 
 ## ⚙️ Rodando em produção (sem demanda ativa minha)
+- **Acompanhamento Financeiro (Omie)** (`XnmifTKgSSgCplLf`) — todo dia às 7h, ~3 min, desde 24/12: API do Omie (só leitura) →
+  placas no banco → carteira comercial → `Acompanhamento financeiro/Acompanhamento Financeiro.html`. Sem alerta: em falha o
+  painel anterior fica, e a `/rotina` confere a data. Reserva: `roda.ps1` no PC, com VPN. Regra ou visual novo muda nos
+  dois lugares; regra pede ok do Everton ou do Caio.
 - **Carteira Clientes** (`WxstHxfcUJzJmp3Y`) — não roda sozinho: webhooks com login (abrir = 2 execuções; recarregar, salvar,
   senha e histórico = 1 cada), desde 17/12. Sem alerta: erro aparece só para quem usa a página.
 - **Distribuição da carteira** (`FKW8vjUSekKTiSQ3`) — todo dia 5h30, desde 21/12, regras de 23/12. Para sem gravar se mais
@@ -406,10 +406,9 @@
   apagar pela tela a Data Table `WpYmLg5WycbXx6Nk` do teste antigo.
 - 🔵 **SAL dos painéis:** 7 cópias antigas de workflow no histórico local do Claude Code (`~/.claude/projects/…/tool-results/`,
   fora do git) podem conter o SAL; decidir se apaga.
-- 🔴 **Omie:** combinar com o Everton que ele para de rodar (sessão única) · trocar a senha do `powerbi@` (passou
-  pelo chat em 09/12; trocar refaz o 1º login)
-- 🔵 **Omie:** confirmar com o financeiro o título de R$ 176.790 da carteira de 07/12 · a senha do `powerbi@` está
-  "a trocar" (trocar refaz o 1º login) · quem usa o painel e com que frequência
+- 🔴 **Omie:** avisar o Everton que o painel agora sai do n8n e que ele não deve mais rodar o dele (grava por cima do
+  mesmo arquivo) · trocar a senha do `powerbi@` (passou pelo chat em 09/12; hoje só a raspagem de reserva a usa)
+- 🔵 **Omie:** confirmar com o financeiro o título de R$ 176.790 da carteira de 07/12 · quem usa o painel e com que frequência
 - 🔴 **08/12: conferir a rodada do Estoque e precificação** (laudos novos lidos, "sem laudo lido" de volta a ~200).
 - 🔵 **Relatório Estoque e precificação:** responder se as tabelas dos 26 sinais / 26 itens entram no relatório.
 - 🔵 **Cluster do Itaú:** confirmar com o Itaú o que separa G9/G10/G11, G6/G7/G8 e G13/G17; e o viés do modelo nos
@@ -573,7 +572,5 @@
   `GgjVZlU04wvJzLbK` (`MODO='producao'`, gatilho 08h).
 
 ## 📅 Compromissos próximos
-- 🌅 **Todo dia útil, ao começar: atualizar o Acompanhamento Financeiro (Omie)** — no seu terminal, com VPN:
-  `powershell -ExecutionPolicy Bypass -File .\automations\omie-acompanhamento-financeiro\roda.ps1` (~5 min). A `/rotina`
-  abre com esse item enquanto o Excel do dia não existir (pedido de 09/12).
+- **25/12 7h** — primeiro disparo automático do Acompanhamento Financeiro (Omie) no n8n: conferir a data do painel
 - **07/12 16:00** — fim do 24594 (campanha fechada); status dos veículos segue até **15/12 18:00**; **16/12** despublicar o workflow
