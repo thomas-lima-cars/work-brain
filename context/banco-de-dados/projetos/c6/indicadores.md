@@ -334,3 +334,79 @@ Anúncios pela data de fim das ofertas (`Total Anuncios`), vendas pela data da v
 As 109 vendas a compradores fora da base do C6 vão para 72 compradores e 75 lojas (o maior tem 7). Não é uma
 conta interna concentrada. Com o numerador só C6, o Êxito era 34,0% (2026: 29,1%). Regra em
 `memory/decisions/2026-12-11-medidas-bi0001-so-c6.md`.
+
+## Venda por ordem de evento (2026-12-22, ~13h)
+
+Pedido do Thomas de 22/12. Conexão direta, conferido por dois caminhos (Python sobre as negociações e a SQL abaixo,
+iguais em todas as linhas). **Carro = placa** (o `vehicles.id` muda quando o carro é recadastrado: 475 de 5.650 placas).
+Eventos do WL 43, comitentes C6 Bank (9034) e C6 Bank Lojista (104754), já encerrados, sem teste nem treinamento;
+negociação suspensa ou cancelada (8, 10) não conta como passagem. Vendido = status 2, 3 e 7, então a venda desfeita (18)
+não conta. A ordem olha a vida inteira do carro, e a linha para na primeira venda. Coorte: **1º evento encerrado em 2026**.
+
+| evento | carros | vendidos | % dos que passaram | % da coorte, acumulado | sem oferta | % sem oferta |
+|---|---:|---:|---:|---:|---:|---:|
+| 1º | 2.655 | 1.160 | 43,7% | 43,7% | 1.068 | 40,2% |
+| 2º | 1.449 | 427 | 29,5% | 59,8% | 815 | 56,2% |
+| 3º | 965 | 200 | 20,7% | 67,3% | 618 | 64,0% |
+| 4º | 473 | 92 | 19,5% | 70,8% | 318 | 67,2% |
+| 5º em diante | 213 | 59 | — | 73,0% | — | — |
+
+- Não vendidos no C6: 717 (27,0%); 56 estavam em evento aberto, 18 em análise do vendedor e 93 venderam fora do WL 43.
+- Nunca receberam oferta em evento do C6: 405 (15,3%).
+- Resto do 1º evento: 213 vendas canceladas, 207 com oferta recusada, 7 em análise.
+- Sem oferta no 1º (1.068): 240 venderam no 2º, 136 no 3º, 106 do 4º em diante, 569 voltaram e não venderam, 17 não voltaram.
+- Venda cancelada no 1º (213): 131 venderam no 2º. Oferta recusada no 1º (207): 56 no 2º.
+- Do 1º ao 2º evento: mediana de 3 dias.
+- Só quem estreou até 30/09 (1.860 carros): 45,6% no 1º, 61,7% até o 2º, 69,7% até o 3º, 75,9% até hoje; 12,1% nunca tiveram oferta.
+- Estreia de ago a dez/25 (1.001 carros): 49,6%, 63,0%, 70,7% e 83,3%; sem oferta no 1º, 31,1%.
+- Venda no 1º evento por mês de estreia, jan a dez/26: 48, 50, 74, 42, 36, 42, 49, 39, 50, 41, 32, 43%
+  (dezembro parcial; março com 77 carros). Nov/26: 132 de 208 sem oferta no 1º (63%).
+
+```sql
+SELECT ordem, COUNT(*) carros, SUM(vend) vendidos, SUM(so11) sem_oferta FROM (
+SELECT v, e, vend, so11, ROW_NUMBER() OVER (PARTITION BY v ORDER BY fim, ini) ordem, MIN(fim) OVER (PARTITION BY v) prim, SUM(vend) OVER (PARTITION BY v ORDER BY fim, ini ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) antes FROM (
+SELECT ve.plate v, e.id e, MAX(e.finish_date_event) fim, MAX(e.start_date_offer) ini, MAX(an.status IN (2,3,7)) vend, MIN(an.status=11) so11
+FROM advertisements a JOIN vehicles ve ON ve.id=a.vehicle_id JOIN advertisement_negotiations an ON an.advertisement_id=a.id AND an.deleted_at IS NULL AND an.status NOT IN (1,8,10) JOIN events e ON e.id=an.event_id AND e.deleted_at IS NULL
+WHERE a.shop_id IN (9034,104754) AND e.finish_date_event<='2026-12-22 13:00' AND e.name NOT LIKE '%treinamento%' AND e.name NOT LIKE '%teste%' AND EXISTS(SELECT 1 FROM event_whitelabels ew WHERE ew.event_id=e.id AND ew.whitelabel_id=43)
+GROUP BY v,e.id) x) y WHERE prim>='2026-01-01' AND IFNULL(antes,0)=0 GROUP BY ordem ORDER BY ordem
+```
+
+### Por mês (2026-12-22, tarde)
+
+Mesma regra e mesma SQL de cima, agrupada por mês; as somas batem com o total. Cada carro conta uma vez, no evento em
+que vendeu. **Por mês de estreia** (fim do 1º evento), % sobre os carros do mês:
+
+| estreia | carros | 1º | 2º | 3º | 4º | 5º+ | não vendidos | sem oferta no 1º |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-01 | 253 | 122 (48,2%) | 45 (17,8%) | 24 (9,5%) | 16 (6,3%) | 21 (8,3%) | 25 (9,9%) | 68 (26,9%) |
+| 2026-02 | 147 | 73 (49,7%) | 25 (17,0%) | 6 (4,1%) | 3 (2,0%) | 9 (6,1%) | 31 (21,1%) | 49 (33,3%) |
+| 2026-03 | 77 | 57 (74,0%) | 6 (7,8%) | 3 (3,9%) | 1 (1,3%) | 1 (1,3%) | 9 (11,7%) | 8 (10,4%) |
+| 2026-04 | 257 | 108 (42,0%) | 37 (14,4%) | 17 (6,6%) | 7 (2,7%) | 3 (1,2%) | 85 (33,1%) | 103 (40,1%) |
+| 2026-05 | 267 | 95 (35,6%) | 46 (17,2%) | 33 (12,4%) | 6 (2,2%) | 0 (0,0%) | 87 (32,6%) | 108 (40,4%) |
+| 2026-06 | 282 | 119 (42,2%) | 42 (14,9%) | 17 (6,0%) | 8 (2,8%) | 6 (2,1%) | 90 (31,9%) | 118 (41,8%) |
+| 2026-07 | 222 | 109 (49,1%) | 29 (13,1%) | 18 (8,1%) | 12 (5,4%) | 2 (0,9%) | 52 (23,4%) | 78 (35,1%) |
+| 2026-08 | 121 | 47 (38,8%) | 31 (25,6%) | 14 (11,6%) | 6 (5,0%) | 1 (0,8%) | 22 (18,2%) | 58 (47,9%) |
+| 2026-09 | 234 | 118 (50,4%) | 39 (16,7%) | 16 (6,8%) | 11 (4,7%) | 3 (1,3%) | 47 (20,1%) | 78 (33,3%) |
+| 2026-10 | 382 | 157 (41,1%) | 60 (15,7%) | 18 (4,7%) | 13 (3,4%) | 7 (1,8%) | 127 (33,2%) | 169 (44,2%) |
+| 2026-11 | 208 | 67 (32,2%) | 52 (25,0%) | 28 (13,5%) | 7 (3,4%) | 6 (2,9%) | 48 (23,1%) | 132 (63,5%) |
+| 2026-12 | 205 | 88 (42,9%) | 15 (7,3%) | 6 (2,9%) | 2 (1,0%) | 0 (0,0%) | 94 (45,9%) | 99 (48,3%) |
+| tot | 2655 | 1160 (43,7%) | 427 (16,1%) | 200 (7,5%) | 92 (3,5%) | 59 (2,2%) | 717 (27,0%) | 1068 (40,2%) |
+
+**Por mês da venda** (fim do evento em que vendeu), % sobre as vendas do mês. São 1.966 vendas, 28 de carros que
+estrearam antes de 2026:
+
+| venda | vendidos | 1º | 2º | 3º | 4º | 5º+ |
+|---|---:|---:|---:|---:|---:|---:|
+| 2026-01 | 179 | 122 (68,2%) | 21 (11,7%) | 13 (7,3%) | 10 (5,6%) | 13 (7,3%) |
+| 2026-02 | 161 | 73 (45,3%) | 47 (29,2%) | 14 (8,7%) | 10 (6,2%) | 17 (10,6%) |
+| 2026-03 | 97 | 57 (58,8%) | 11 (11,3%) | 8 (8,2%) | 4 (4,1%) | 17 (17,5%) |
+| 2026-04 | 149 | 108 (72,5%) | 25 (16,8%) | 9 (6,0%) | 5 (3,4%) | 2 (1,3%) |
+| 2026-05 | 186 | 95 (51,1%) | 50 (26,9%) | 36 (19,4%) | 5 (2,7%) | 0 (0,0%) |
+| 2026-06 | 181 | 119 (65,7%) | 38 (21,0%) | 19 (10,5%) | 5 (2,8%) | 0 (0,0%) |
+| 2026-07 | 174 | 109 (62,6%) | 35 (20,1%) | 18 (10,3%) | 7 (4,0%) | 5 (2,9%) |
+| 2026-08 | 120 | 47 (39,2%) | 35 (29,2%) | 16 (13,3%) | 17 (14,2%) | 5 (4,2%) |
+| 2026-09 | 168 | 118 (70,2%) | 29 (17,3%) | 15 (8,9%) | 6 (3,6%) | 0 (0,0%) |
+| 2026-10 | 235 | 157 (66,8%) | 55 (23,4%) | 14 (6,0%) | 6 (2,6%) | 3 (1,3%) |
+| 2026-11 | 179 | 67 (37,4%) | 62 (34,6%) | 23 (12,8%) | 15 (8,4%) | 12 (6,7%) |
+| 2026-12 | 137 | 88 (64,2%) | 23 (16,8%) | 19 (13,9%) | 6 (4,4%) | 1 (0,7%) |
+| tot | 1966 | 1160 (59,0%) | 431 (21,9%) | 204 (10,4%) | 96 (4,9%) | 75 (3,8%) |

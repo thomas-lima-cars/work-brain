@@ -393,8 +393,6 @@
   **Canal único de alerta de falha dos crons.**
 
 ## 📌 Cobranças minhas (preciso agir)
-- 🔴 **Commitar `projetos/c6/indicadores.md`:** a análise de 22/12 (venda por ordem de evento do C6, no total e por mês) está
-  pronta e só existe neste PC; ficou fora dos commits de 23 e 24/12 por ser de outra sessão.
 - 🔴 **Carteira de Clientes (17/12):** entrar com uma conta livre e uma de consultor e testar (selo, filtros, histórico, CSV) · revisar e enviar o
   e-mail com o manual (`manual/email-carteira.eml`: pôr destinatários, trocar "hoje, 23/12", decidir se a linha das
   lojas que foram ao Marketing fica) · mandar o texto de boas-vindas aos
