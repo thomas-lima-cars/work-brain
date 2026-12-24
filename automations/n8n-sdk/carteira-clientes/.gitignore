@@ -1,2 +1,6 @@
 dados/
 *.envio.wf.ts
+# Manual: saida regeravel (telas.py, gera_pdf.py, gera_email.py), passa de 1 MB
+manual/telas/
+manual/*.pdf
+manual/*.eml

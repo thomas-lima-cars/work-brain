@@ -115,6 +115,7 @@ As linhas vão como listas, sem repetir o nome da coluna. Com as 2.307 lojas, o 
 | `servidor-teste.js` | Imita os webhooks no PC com o mesmo texto dos nós e uma tabela em `dados/` (`.claude/launch.json`, "teste-carteira"); contas de teste com sal de teste |
 | `prova-local.js` | 152 provas (23/12): campos, importação, acesso, dados, gravação (400, 403, 409, histórico), troca de senha, distribuição, página e peças |
 | `prova-filtros.py` | 18 provas no Edge: filtros cruzados, histórico e CSV por conta |
+| `manual/` | Manual de uso em PDF e rascunho do e-mail (23/12): `telas.py` (telas com dados fictícios) → `gera_pdf.py` → `gera_email.py` |
 | `xlsx_para_json.py` | Lê a planilha de carteiras baixada como o n8n lê, para `dados/planilha.json` (só para provar a importação no PC) |
 
 `dados/` fica fora do git: tem telefone e contato das lojas.

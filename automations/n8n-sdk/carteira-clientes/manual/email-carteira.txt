@@ -1,0 +1,30 @@
+Assunto: Carteira de Clientes: o que mudou e manual de uso
+
+Olá, pessoal!
+
+A Carteira de Clientes foi atualizada hoje, 23/12. O manual de uso está anexo, e a página continua no mesmo endereço:
+https://cars2you.app.n8n.cloud/webhook/paineis/carteira
+
+O mais importante: registrem todo contato na página, sempre com a Data do último contato. A partir de agora, a loja sem oferta e sem contato registrado nos últimos 6 meses passa para o Marketing.
+
+O que mudou na distribuição das lojas
+- A carteira agora inclui todas as lojas que acessaram a Cars2You ou a Trucks2you nos últimos 6 meses.
+- Quem já tem consultor continua com ele, desde que tenha oferta ou contato registrado nesse período.
+- Com essa regra, 419 lojas saíram dos consultores e foram para o Marketing. Quando uma delas faz uma nova oferta, vai no dia seguinte para o consultor do segmento com menos lojas, que pode não ser o anterior.
+- As lojas entregues pelo sistema aparecem com o selo "Distribuição automática".
+- Temperatura e prioridade passam a ser recalculadas todo dia, a partir das compras de cada loja.
+
+O que mudou na página
+- Histórico da loja: um botão mostra quem alterou, quando e o que mudou, da alteração mais nova para a mais antiga.
+- Gráficos que filtram: clique em um gráfico para ver só aquelas lojas. Clique de novo para soltar.
+- Exportar CSV: o botão agora aparece só para a coordenação.
+
+O que peço a vocês
+- Entrem na página e confiram a sua carteira.
+- Troquem a senha provisória, pelo botão da chave no topo.
+- Me avisem se alguma loja que vocês atendem foi para o Marketing, para a coordenação avaliar a volta.
+
+Quem ainda não recebeu usuário e senha, ou tiver qualquer dúvida, pode falar comigo.
+
+Abraço,
+Thomas Lima

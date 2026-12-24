@@ -1,12 +1,13 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-23 (manhã): regras novas da carteira gravadas, histórico da loja e filtros nos gráficos no ar.
+> **Última atualização:** 2026-12-24 (manhã): manual em PDF e rascunho do e-mail da Carteira de Clientes prontos; e-mail não enviado.
 > - **Carteira de Clientes (23/12):** regras novas no ar. Entra toda loja da Cars2You e da Trucks2you com acesso em 6 meses;
 >   sem oferta e sem contato em 6 meses fica com o Marketing; temperatura e prioridade refeitas todo dia; selo
 >   "Distribuição automática". Carga 76311 e 1ª rodada agendada (76315, 5h30) sem erro, `FKW8vjUSekKTiSQ3` em `bc237130`.
 >   Página em `e1e3e101`: **histórico da loja**, **gráficos como filtros cruzados**, **CSV só nas contas livres**.
 >   Números em `projetos/carteira-clientes/indicadores.md`. Falta ver no ar com conta real.
+>   **Manual (PDF) e rascunho do e-mail** em `automations/n8n-sdk/carteira-clientes/manual/`; os dois só no PC (fora do git).
 > - **Painel de Resultados servido pelo n8n (22/12):** `https://cars2you.app.n8n.cloud/webhook/paineis/resultados`, workflow
 >   **`Om3430SInoPMtDAz`** (versão `622bddf9`), mesmo login, trocar de usuário e senha da Carteira; **status manual de
 >   pagamento e de cancelamento** (Cancelada + motivo) numa janela lateral ao clicar na linha, gravado pela negociação nas
@@ -385,8 +386,9 @@
   **Canal único de alerta de falha dos crons.**
 
 ## 📌 Cobranças minhas (preciso agir)
-- 🔴 **Carteira de Clientes (17/12):** entrar com uma conta livre e uma de consultor e testar (selo, filtros, histórico, CSV) · decidir se avisa os
-  consultores das lojas que foram ao Marketing em 23/12 · mandar o texto de boas-vindas aos
+- 🔴 **Carteira de Clientes (17/12):** entrar com uma conta livre e uma de consultor e testar (selo, filtros, histórico, CSV) · revisar e enviar o
+  e-mail com o manual (`manual/email-carteira.eml`: pôr destinatários, trocar "hoje, 23/12", decidir se a linha das
+  lojas que foram ao Marketing fica) · mandar o texto de boas-vindas aos
   consultores e ao Donizeti · trocar a senha provisória (fraca e igual para todos; `portal-paginas/gera-conta.js`) ·
   medir as execuções por dia depois de uma semana.
 - 🔴 **Painel de Resultados (22/12):** testar no ar com conta real, desde a **tela de login
