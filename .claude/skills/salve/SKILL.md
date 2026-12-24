@@ -99,6 +99,24 @@ Fecha a sessão de trabalho persistindo memória de longo prazo. Faz commit + pu
     `automations/` ou `subjects/` e não registrar deixa o mapa mentindo —
     aconteceu com três pastas entre 17 e 18/09.
 
+13. **🏷️ Renomeia a sessão no app com o assunto e a data** (último passo, sem
+    perguntar). Toda sessão aberta com `/cerebro` nasce com o título "Cerebro",
+    e a barra lateral vira uma lista de nomes iguais.
+
+    - **Como:** ferramenta `mcp__ccd_session_mgmt__set_session_title`, com
+      `session_id: "self"` (se estiver adiada, carregar antes pelo `ToolSearch`).
+    - **Formato:** `<Projeto>: <o que foi feito> - DD/MM`, com a data de hoje no
+      horário de Brasília. Ex.: `Painel de Eventos Cars2You: aba Clientes - 01/12`.
+    - **Texto:** em português, curto (até ~60 caracteres antes da data), pelo
+      conteúdo da sessão inteira, não só do último pedido. Com mais de um
+      assunto, os dois principais.
+    - **`/salve` repetido na mesma sessão:** atualiza o assunto, se mudou, e
+      troca a data. Nunca acumula duas datas.
+    - **Título dado pelo Thomas:** mantém o texto e só acrescenta ou troca a data.
+    - **Sem a ferramenta** (terminal, fora do app) ou renomeação recusada:
+      segue sem renomear e avisa em uma linha. Não é motivo para o `/salve` falhar.
+    - Vale também quando não há nada para commitar.
+
 ## Formato do arquivo `memory/sessions/<YYYY-MM-DD>.md`
 
 ```markdown

@@ -83,7 +83,7 @@ abrir Claude Code dentro do work-brain
 
 - `/cerebro` — boot enxuto: pull + context + `estado-atual.md` + git log dos últimos 3 dias. Frentes lidas sob demanda.
 - `/rotina` — cockpit pessoal: top do dia, aging, cobranças, pré-filtro silencioso.
-- `/salve` — fim de sessão: checa gaps, **regenera `estado-atual.md`**, commit + push.
+- `/salve` — fim de sessão: checa gaps, **regenera `estado-atual.md`**, commit + push, renomeia a sessão no app (assunto + data).
 - `/criar-novo-subject` — cria uma frente de trabalho nova a partir do template.
 
 ## Convenções

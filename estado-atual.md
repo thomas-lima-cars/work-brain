@@ -1,7 +1,9 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-24 (tarde): Painel de Resultados com pagamento e cancelamento separados no ar (`b9de68cc`), testado pelo Thomas.
+> **Última atualização:** 2026-12-24 (tarde, 14h): sessões do app renomeadas pelo assunto e `/salve` com o passo de renomear.
+> - **Sessões do app (24/12):** as não arquivadas têm nome `<assunto> - DD/MM` (última atividade). O `/salve` renomeia a sessão no
+>   fim (passo 13 da skill); sem `/salve`, ela continua "Cerebro".
 > - **Carteira de Clientes (23/12):** regras novas no ar. Entra toda loja da Cars2You e da Trucks2you com acesso em 6 meses;
 >   sem oferta e sem contato em 6 meses fica com o Marketing; temperatura e prioridade refeitas todo dia; selo
 >   "Distribuição automática". Carga 76311 e 1ª rodada agendada (76315, 5h30) sem erro, `FKW8vjUSekKTiSQ3` em `bc237130`.
@@ -391,6 +393,8 @@
   **Canal único de alerta de falha dos crons.**
 
 ## 📌 Cobranças minhas (preciso agir)
+- 🔴 **Commitar `projetos/c6/indicadores.md`:** a análise de 22/12 (venda por ordem de evento do C6, no total e por mês) está
+  pronta e só existe neste PC; ficou fora dos commits de 23 e 24/12 por ser de outra sessão.
 - 🔴 **Carteira de Clientes (17/12):** entrar com uma conta livre e uma de consultor e testar (selo, filtros, histórico, CSV) · revisar e enviar o
   e-mail com o manual (`manual/email-carteira.eml`: pôr destinatários, trocar "hoje, 23/12", decidir se a linha das
   lojas que foram ao Marketing fica) · mandar o texto de boas-vindas aos
