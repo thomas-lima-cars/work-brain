@@ -140,3 +140,10 @@ conferir com a operação se é atraso de verdade.
 Run manual 75968 do workflow `Om3430SInoPMtDAz` (mesmas consultas e regras de 16/12, pelo MCP): 22 s do
 início ao fim, **7.090 negociações com lance** nos eventos encerrados nos últimos 90 dias (eram 6.771 em
 16/12), guardadas em `Painel de Resultados/_dados/painel-resultados-dados.json` com 2,0 MB (2.023.637 bytes).
+
+## Taxa da transação nas vendas (medido em 24/12/2026, banco, eventos dos últimos 90 dias)
+
+Em 4.037 vendas: 976 com taxa do comprador, 2.294 só com a do comitente, 767 sem nenhuma (756 são do C6, que
+não tem taxa no banco). A do comprador (`buyer_applicability_price`) é fixa, R$ 990 ou R$ 2.500, e quase só da
+LM; a do comitente (`seller_applicability_price`) é 1% da venda na regra mais comum. Adicional e desconto da taxa: zero em todas.
+Segmento pela categoria do veículo: 2 vendas sem categoria (Itaú).

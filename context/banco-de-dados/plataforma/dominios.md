@@ -347,6 +347,11 @@ não dizem o resultado. Qualquer "% por status de laudo" que trate
 Uma linha por veículo: `n` e `COUNT(DISTINCT vehicle_id)` batem nos cinco
 valores, então não há histórico de laudos por veículo — é o estado atual.
 
+## `transactions.buyer_applicability_price` / `seller_applicability_price` — as taxas da venda
+
+A do comprador e a do comitente (quem paga está em `fee_applicabilities.charge_from`). Nem toda venda tem as duas, e o C6
+não tem nenhuma. Números em `projetos/painel-resultados/indicadores.md` (24/12/2026).
+
 ## `transactions.situation` — a compra
 
 Medido na sonda **50346**. Só **três** valores, e o significado **não** foi

@@ -24,19 +24,21 @@ const sqlEventos =
   RECORTE.replace(' WHERE ', ' JOIN shops s ON s.id = a.shop_id WHERE ') +
   ' GROUP BY an.event_id, e.name, e.finish_date_event, a.shop_id, s.name) x';
 const TROCA = '(o.buyer_shop_id IS NULL OR o.buyer_shop_id = a.shop_id)';
+const CATEGORIA = "CASE WHEN cat.category_group_id = 2 OR v.category_id = 23 THEN 'P' WHEN cat.category_group_id = 10 THEN 'L' ELSE '' END";
 const COLS_NEG = ['neg', 'anuncio', 'ev', 'cm', 'st', 'sitc', 'aprovado_em', 'contras', 'valor',
-  'loja', 'cnpj', 'loja_nome', 'placa', 'veiculo', 't_sit', 't_pago', 't_cancelada', 't_motivo'];
+  'loja', 'cnpj', 'loja_nome', 'placa', 'veiculo', 't_sit', 't_pago', 't_cancelada', 't_motivo', 't_taxa_comprador', 't_taxa_comitente', 'cat'];
 const sqlNegs = (k) =>
   'SELECT COUNT(*) AS total, JSON_ARRAYAGG(JSON_ARRAY(' +
   'an.id, an.advertisement_id, an.event_id, a.shop_id, an.status, an.situation_counterproposal, ' + DATA('an.seller_at') + ', ' +
   '(SELECT COUNT(*) FROM offers o5 WHERE o5.advs_negotiation_id = an.id AND o5.deleted_at IS NULL AND o5.counter_proposal = 1), ' +
   'o.price, IF(' + TROCA + ', oc.buyer_shop_id, o.buyer_shop_id), IF(' + TROCA + ', sc.cnpj, s.cnpj), IF(' + TROCA + ', sc.name, s.name), ' +
   "v.plate, TRIM(CONCAT(IFNULL(b.name, ''), ' ', IFNULL(m.name, ''))), " +
-  't.situation, ' + DATA('t.payment_confirmed_at') + ', ' + DATA('t.canceled_at') + ', LEFT(t.cancellation_reason, 120)' +
+  't.situation, ' + DATA('t.payment_confirmed_at') + ', ' + DATA('t.canceled_at') + ', LEFT(t.cancellation_reason, 120), t.buyer_applicability_price, t.seller_applicability_price, ' + CATEGORIA +
   ')) AS linhas' +
   RECORTE.replace(' WHERE ',
     ' LEFT JOIN vehicles v ON v.id = a.vehicle_id' +
     ' LEFT JOIN brands b ON b.id = v.brand_id' +
+    ' LEFT JOIN categories cat ON cat.id = v.category_id' +
     ' LEFT JOIN models m ON m.id = v.model_id' +
     ' LEFT JOIN offers o ON o.id = an.offer_actual_id AND o.deleted_at IS NULL' +
     ' LEFT JOIN shops s ON s.id = o.buyer_shop_id' +

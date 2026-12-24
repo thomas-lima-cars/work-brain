@@ -11,26 +11,32 @@ if (!DADOS) {
 }
 if (!DADOS || !Array.isArray(DADOS.linhas) || !Array.isArray(DADOS.eventos)) throw new Error(origemDados + ' não trouxe as linhas do painel');
 DADOS.status_em = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 16).split('T').join(' ');
-let manualLinhas = [];
-try { manualLinhas = $('Ler Status Manual').all().map((i) => i.json); } catch (e) { manualLinhas = []; }
+const MOTIVO_NOVO = { 'Falta de pagamento': 'Falta de pagamento do cliente', 'Outro': 'Outros' };
+DADOS.linhas.forEach((l) => { if (MOTIVO_NOVO[l.mc]) l.mc = MOTIVO_NOVO[l.mc]; });
+const lerNo = (nome) => { try { return $(nome).all().map((i) => i.json); } catch (e) { return []; } };
+const s0 = (x) => String(x === null || x === undefined ? '' : x).trim();
 DADOS.manual = {};
-manualLinhas.forEach((r) => {
-  const neg = String((r && r.neg) || '').trim();
-  const pg = String((r && r.pagamento) || '').trim();
-  const mc = String((r && r.motivo) || '').trim();
-  if (neg && (pg || mc)) {
-    DADOS.manual[neg] = { pg: pg, mc: mc, em: String(r.alterado_em || ''), obs: String(r.obs || ''), quem: String(r.quem || '') };
-  }
+lerNo('Ler Status Manual').forEach((r) => {
+  const neg = s0(r && r.neg); const pg = s0(r && r.pagamento);
+  if (neg && pg) DADOS.manual[neg] = { pg: pg, em: s0(r.alterado_em), obs: s0(r.obs), quem: s0(r.quem) };
+});
+DADOS.cancel = {};
+lerNo('Ler Cancelamentos').forEach((r) => {
+  const neg = s0(r && r.neg);
+  if (!neg || s0(r.ativo) !== 'sim') return;
+  let ax = [];
+  try { ax = JSON.parse(s0(r.anexos) || '[]'); } catch (e) { ax = []; }
+  DADOS.cancel[neg] = { dt: s0(r.data_solicitacao), so: s0(r.solicitante), sg: s0(r.segmento), tx: s0(r.valor_taxa) === '' ? null : Number(r.valor_taxa),
+    mo: s0(r.motivo), ds: s0(r.descricao), ax: ax.map((a) => ({ id: a.id, nome: a.nome, tam: a.tam })), quem: s0(r.quem), em: s0(r.alterado_em) };
 });
 let contaEu = null;
 try { contaEu = $('Conferir Acesso (Página)').first().json; } catch (e) { contaEu = null; }
 DADOS.eu = { usuario: String((contaEu && contaEu.usuario) || ''), nome: String((contaEu && contaEu.nome) || ''),
-  pode_gravar: !!(contaEu && contaEu.pode_gravar) };
+  pode_gravar: !!(contaEu && contaEu.pode_gravar), pode_trocar_consultor: !!(contaEu && contaEu.pode_trocar_consultor),
+  consultor: String((contaEu && contaEu.consultor) || '') };
 aplicaManual(DADOS);
 function aplicaManual(D) {
-  const PGS = ['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada'];
-  const MCS = ['Falta de pagamento', 'Desistência do comprador', 'Pedido do comitente', 'Pedido do comercial',
-    'Veículo ou documentação', 'Outro', 'Sem motivo registrado'];
+  const PGS = ['Pago', 'Em confirmação', 'Aguardando pagamento'];
   const CAMPOS = ['pg', 'dp', 'da', 'dc', 'mc', 'mt', 'cp'];
   const ms = (s) => {
     const t = String(s || '');
@@ -42,33 +48,38 @@ function aplicaManual(D) {
   D.eventos.forEach((e) => { fim[e.ev] = e.d; });
   const porId = {};
   D.linhas.forEach((l) => {
-    if (l.bd) { CAMPOS.forEach((k) => { l[k] = l.bd[k]; }); delete l.bd; delete l.mn; }
+    if (l.bd) { CAMPOS.forEach((k) => { l[k] = l.bd[k]; }); delete l.bd; delete l.mn; delete l.cx; }
     porId[String(l.id)] = l;
   });
   const M = D.manual || {};
+  const X = D.cancel || {};
   const fora = [];
-  Object.keys(M).forEach((neg) => {
-    const m = M[neg];
-    if (!m) return;
-    const pg = PGS.indexOf(m.pg) >= 0 ? m.pg : '';
-    const mc = MCS.indexOf(m.mc) >= 0 ? m.mc : '';
-    if (!pg && !mc) return;
+  Object.keys(Object.assign({}, M, X)).forEach((neg) => {
+    const m = M[neg] && PGS.indexOf(M[neg].pg) >= 0 ? M[neg] : null;
+    const c = X[neg] || null;
+    if (!m && !c) return;
     const l = porId[neg];
     if (!l || !l.pg) { fora.push(neg); return; }
     l.bd = {};
     CAMPOS.forEach((k) => { l.bd[k] = l[k]; });
-    l.mn = { pg: pg, mc: mc, em: m.em || '', obs: m.obs || '', quem: m.quem || '' };
-    if (pg && pg !== l.bd.pg) {
-      const f = ms(fim[l.ev]);
-      const base = f === null ? null : f + (l.ha !== null && l.ha !== undefined ? l.ha * 3600000 : 0);
-      l.pg = pg; l.dp = null; l.da = null; l.dc = null; l.mc = ''; l.mt = ''; l.cp = 0;
-      if (pg === 'Pago') l.dp = dias(base, ms(m.em));
-      else if (pg === 'Cancelada') {
-        l.dc = dias(base, ms(m.em));
-        l.mc = l.bd.mc || 'Sem motivo registrado'; l.mt = l.bd.mt || m.obs || ''; l.cp = l.bd.pg === 'Pago' ? 1 : 0;
-      } else l.da = dias(base, ms(D.agora));
+    const f = ms(fim[l.ev]);
+    const base = f === null ? null : f + (l.ha !== null && l.ha !== undefined ? l.ha * 3600000 : 0);
+    if (m) {
+      l.mn = { pg: m.pg, em: m.em || '', obs: m.obs || '', quem: m.quem || '' };
+      if (m.pg !== l.bd.pg) {
+        l.pg = m.pg; l.dp = null; l.da = null; l.dc = null; l.mc = ''; l.mt = ''; l.cp = 0;
+        if (m.pg === 'Pago') l.dp = dias(base, ms(m.em)); else l.da = dias(base, ms(D.agora));
+      }
     }
-    if (mc && l.pg === 'Cancelada') { l.mc = mc; if (!l.mt) l.mt = m.obs || ''; }
+    if (c) {
+      l.cx = c;
+      const paga = l.pg === 'Pago';
+      if (l.pg !== 'Cancelada') {
+        const d = l.bd.pg === 'Cancelada' ? l.bd.dc : dias(base, ms(c.dt + ' 23:59'));
+        l.pg = 'Cancelada'; l.dp = null; l.da = null; l.dc = d === null ? null : Math.max(0, d); l.cp = paga || l.bd.cp ? 1 : 0;
+      }
+      l.mc = c.mo; l.mt = c.ds || '';
+    }
   });
   D.manual_fora = fora.sort();
   return D;
@@ -77,8 +88,9 @@ function calcula(D, F) {
   const AP = ['Aprovado', 'Aprovado na contraproposta', 'Aprovação automática', 'Aguardando o comitente',
     'Contraproposta com o comprador', 'Recusado pelo comitente', 'Contra recusada pelo comprador', 'Em andamento'];
   const PG = ['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada'];
-  const MC = ['Falta de pagamento', 'Desistência do comprador', 'Pedido do comitente', 'Pedido do comercial',
-    'Veículo ou documentação', 'Outro', 'Sem motivo registrado'];
+  const MO = ['Falta de pagamento do cliente', 'Desistência do comprador', 'Comitente retirou a placa', 'Veículo com problema não informado',
+    'Erro no anúncio', 'Duplicidade', 'Outros'];
+  const MC = MO.slice(0, 6).concat(['Pedido do comitente', 'Pedido do comercial', 'Veículo ou documentação', 'Outros', 'Sem motivo registrado']);
   const FX = [['Até 2 dias', 0, 2], ['3 a 5 dias', 2, 5], ['6 a 10 dias', 5, 10], ['11 a 30 dias', 10, 30], ['Mais de 30 dias', 30, 1e9]];
   if (!D.evMap) {
     D.evMap = {};
@@ -89,8 +101,18 @@ function calcula(D, F) {
     const e = E[ev];
     return !!e && (!F.mes || e.d.slice(0, 7) === F.mes) && (!F.ev || String(ev) === F.ev) && (!F.cm || cm === F.cm);
   };
-  const L = D.linhas.filter((l) => evOk(l.ev, l.cm) && (F.cn === '' || l.cn === F.cn));
-  const EV = D.eventos.filter((e) => evOk(e.ev, e.cm));
+  const aprovado = (l) => l.ap === 'Aprovado' || l.ap === 'Aprovado na contraproposta' || l.ap === 'Aprovação automática';
+  const aberto = (l) => l.pg === 'Aguardando pagamento' || l.pg === 'Em confirmação';
+  const naFaixa = (l, f) => l.da !== null && (l.da > f[1] && l.da <= f[2] || (f[1] === 0 && l.da <= 0));
+  const fxF = F.fx ? FX.find((f) => f[0] === F.fx) : null;
+  const cnF = F.cn === '__sem__' ? '' : F.cn;
+  const passa = (l) => (!F.cn || l.cn === cnF) && (!F.ap || l.ap === F.ap) &&
+    (!F.pg || (F.pg === 'Sem venda' ? !l.pg : F.pg === 'Pagamento manual' ? !!l.mn : F.pg === 'Cancelamento lançado' ? !!l.cx : l.pg === F.pg)) &&
+    (!F.mc || l.mc === F.mc) && (!fxF || (aprovado(l) && aberto(l) && naFaixa(l, fxF))) &&
+    (!F.et || (aprovado(l) && (F.et === 'Aprovados' || (F.et === 'Pagos' ? l.pg === 'Pago' : l.pg !== 'Cancelada'))));
+  const porNeg = !!(F.cn || F.ap || F.pg || F.mc || F.fx || F.et);
+  const L = D.linhas.filter((l) => evOk(l.ev, l.cm) && passa(l));
+  const EV = porNeg ? L : D.eventos.filter((e) => evOk(e.ev, e.cm));
   const conta = (lista, f) => lista.filter(f).length;
   const soma = (lista, f) => lista.filter(f).reduce((s, l) => s + (l.vl || 0), 0);
   const mediana = (arr) => {
@@ -99,13 +121,11 @@ function calcula(D, F) {
     const m = Math.floor(a.length / 2);
     return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
   };
-  const aprovado = (l) => l.ap === 'Aprovado' || l.ap === 'Aprovado na contraproposta' || l.ap === 'Aprovação automática';
-  const aberto = (l) => l.pg === 'Aguardando pagamento' || l.pg === 'Em confirmação';
   const A = L.filter(aprovado);
   const semBaixa = (l) => D.sem_baixa.indexOf(l.cm) >= 0;
   const kpi = {
     lance: L.length, eventos: Object.keys(EV.reduce((o, e) => { o[e.ev] = 1; return o; }, {})).length,
-    sem_lance: F.cn === '' ? EV.reduce((s, e) => s + e.sl, 0) : null,
+    sem_lance: porNeg ? null : EV.reduce((s, e) => s + e.sl, 0),
     aprovados: A.length, aguardando: conta(L, (l) => l.ap === 'Aguardando o comitente'),
     recusados: conta(L, (l) => l.ap === 'Recusado pelo comitente'),
     horas_aprovar: mediana(L.map((l) => l.ha)),
@@ -140,7 +160,7 @@ function calcula(D, F) {
   }).sort((a, b) => b.n - a.n || (a.cm < b.cm ? -1 : 1));
   const ab = A.filter(aberto);
   const faixas = FX.map((f) => {
-    const ls = ab.filter((l) => l.da !== null && l.da > f[1] && l.da <= f[2] || (f[1] === 0 && l.da !== null && l.da <= 0));
+    const ls = ab.filter((l) => naFaixa(l, f));
     return { fx: f[0], n: ls.length, valor: ls.reduce((s, l) => s + (l.vl || 0), 0), sem_baixa: ls.filter(semBaixa).length };
   });
   const C = A.filter((l) => l.pg === 'Cancelada');
@@ -158,7 +178,7 @@ function calcula(D, F) {
     if (l.pg === 'Pago') o.pagos++; else if (l.pg === 'Cancelada') o.canceladas++; else o.abertos++;
   });
   const porCons = Object.keys(co).map((k) => co[k]).sort((a, b) => (a.cn === '') - (b.cn === '') || b.vendas - a.vendas || b.valor - a.valor);
-  return { linhas: L, kpi: kpi, funil: funil, porCm: porCm, faixas: faixas, motivos: motivos, porCons: porCons, AP: AP, PG: PG, MC: MC };
+  return { linhas: L, kpi: kpi, funil: funil, porCm: porCm, faixas: faixas, motivos: motivos, porCons: porCons, AP: AP, PG: PG, MC: MC, MO: MO };
 }
 const APP_TXT = $('Peças do Navegador').first().json.APP_TXT;
 DADOS.glossario = [
@@ -182,15 +202,31 @@ DADOS.glossario = [
     'vendas dele ficam em aberto mesmo depois de pagas, e o tempo em aberto não é atraso.'],
   ['Em aberto', 'Vendas aguardando pagamento ou em confirmação, contadas desde a aprovação.'],
   ['Cancelamento', 'Canceladas sobre as vendas aprovadas. Depois de paga: a venda tinha pagamento confirmado e caiu.'],
-  ['Motivo do cancelamento', 'O motivo que a operação registra ao cancelar, agrupado por palavra: Falta de pagamento, Desistência do ' +
-    'comprador, Pedido do comitente, Pedido do comercial, Veículo ou documentação, Outro. O texto original fica na tabela e no CSV.'],
+  ['Motivo do cancelamento', 'O motivo que a operação registra ao cancelar, agrupado por palavra: Falta de pagamento do cliente, ' +
+    'Desistência do comprador, Pedido do comitente, Pedido do comercial, Veículo ou documentação, Outros. O texto original fica na tabela e no CSV. ' +
+    'No cancelamento lançado à mão, o motivo é o escolhido na janela: esses dois primeiros, Comitente retirou a placa, Veículo com problema não ' +
+    'informado, Erro no anúncio, Duplicidade ou Outros, com a descrição.'],
   ['Consultor', 'Responsável pela loja compradora na carteira comercial (pelo CNPJ; sem CNPJ, pela razão social).'],
-  ['Exportar CSV', 'Baixa as linhas da tabela no recorte atual, com o status manual e o que o banco dizia.'],
-  ['Status manual', 'Pagamento e motivo do cancelamento lançados à mão na janela da negociação (clique na linha da tabela). Valem por ' +
-    'cima do banco só naquela negociação e entram em todas as contas; sem lançamento, vale o banco. O motivo só aparece com a venda ' +
-    'cancelada. Voltar ao banco desfaz o lançamento. Cada gravação fica no n8n com a data e o usuário que editou.'],
-  ['Banco e status manual', 'Os números do banco são da última rodada (de hora em hora, das 9h às 18h); o status manual é lido na hora ' +
-    'em que a página abre. Abrir, gravar e trocar a senha contam uma execução do n8n cada.'],
+  ['Filtrar pelos gráficos', 'Clicar num comitente, numa etapa do funil, numa faixa de tempo, num motivo ou num consultor filtra os ' +
+    'indicadores, os outros gráficos e a tabela. Num pedaço da barra, filtra o comitente e a situação juntos; na legenda de aprovação ' +
+    'e de pagamento, só a situação. O gráfico clicado continua mostrando as outras opções, apagadas. Clicar de novo solta. Os seletores ' +
+    'da tabela também valem para a página inteira.'],
+  ['Consultor travado', 'Na conta de um consultor, o filtro Consultor fica travado na carteira dele; as outras contas veem todas.'],
+  ['Exportar CSV', 'Baixa as linhas da tabela no recorte atual, com o pagamento e o cancelamento lançados à mão e o que o banco dizia. Só nas contas que veem todas as carteiras.'],
+  ['Pagamento manual', 'O botão Pagamento, na linha da tabela. Vale por cima do banco só naquela venda e entra em todas as contas; sem ' +
+    'lançamento, vale o banco. Voltar ao banco desfaz.'],
+  ['Cancelamento lançado', 'O botão Cancelamento, na linha da tabela: data da solicitação, solicitante, segmento, valor da taxa, motivo, descrição ' +
+    'e anexos. A venda passa a contar como cancelada no painel, mesmo que o pagamento diga outra coisa; o sistema da Cars2You não muda. ' +
+    'Desfazer cancelamento devolve o que havia antes.'],
+  ['Segmento', 'Cars2You ou Trucks2you. Vem preenchido pela categoria do veículo (pesados, Trucks2you; leves, Cars2You) e pode ser trocado.'],
+  ['Valor da taxa', 'Vem preenchido com a taxa do comprador na transação ou, sem ela, com a do comitente, e pode ser corrigido. A janela mostra as duas ' +
+    'do banco; o C6 não tem taxa no banco.'],
+  ['Anexos', 'PDF, imagem ou e-mail (EML, MSG), até 8 MB por gravação e 10 por cancelamento. Ficam na pasta do painel no SharePoint; tirar um ' +
+    'anexo da lista não apaga o arquivo de lá.'],
+  ['Histórico de edições manuais', 'O botão Histórico, nas janelas de Pagamento e de Cancelamento: cada lançamento, alteração e volta ao banco dos dois, ' +
+    'do mais novo para o mais antigo, com quem fez, quando, o antes e o depois e a observação.'],
+  ['Banco e lançamentos manuais', 'Os números do banco são da última rodada (de hora em hora, das 9h às 18h); o que foi lançado à mão é lido na ' +
+    'hora em que a página abre. Abrir, gravar, baixar um anexo, ver o histórico e trocar a senha contam uma execução do n8n cada.'],
   ['Trocar a senha e de usuário', 'O botão da chave, no topo. Pede a senha atual e a nova duas vezes; depois o navegador pede o login ' +
     'de novo. Trocar de usuário, na mesma janela, faz o navegador esquecer o login e pedir outro.']
 ];
@@ -206,6 +242,7 @@ const ICONE = {
   gloss: '<path d="M4 19V5a2 2 0 012-2h13v18H6a2 2 0 01-2-2z"/><path d="M4 19a2 2 0 012-2h13"/>',
   baixar: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>',
   lapis: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+  hist: '<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
   chave: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L20 3"/><path d="M16 7l3 3"/><path d="M18 5l2 2"/>'
 };
 const chip = (k) => '<span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONE[k] + '</svg></span>';
@@ -267,12 +304,16 @@ const CSS_PAINEL = [
   '.seta-ord{font-size:9px;min-width:8px}.dim{color:var(--texto-3)}.sub{display:block;font-size:11px;margin-top:2px}',
   '.tag[data-dica]{cursor:help}.mais{margin-top:12px}',
   '.tag.manual{margin-left:6px;background:transparent;border:1px dashed var(--borda-forte);color:var(--texto-2)}',
-  'tr.clic{cursor:pointer}tr.clic:hover td{background:var(--acento-veu)}tr.clic:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}',
+  '.botao.mini{margin-top:6px;padding:3px 9px;font-size:11.5px}.com-dica{cursor:help}#t-corpo tr:hover td{background:var(--acento-veu)}',
+  '.dica-campo{font-weight:400;font-size:11px;color:var(--texto-3)}.anexos{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12.5px;font-weight:400;color:var(--texto)}.anexos li{display:flex;gap:8px;align-items:center;min-width:0}',
+  '.anexos li > :first-child{overflow-wrap:anywhere;text-align:left}.anexos li .dim{white-space:nowrap}',
+  '.solta{position:relative;display:block;padding:14px;border:1px dashed var(--borda-forte);border-radius:var(--r-p);text-align:center;cursor:pointer;font-weight:400}',
+  '.solta:hover,.solta.sobre,.solta:focus-within{border-color:var(--acento);background:var(--acento-veu);color:var(--texto)}.solta input{position:absolute;inset:0;opacity:0;cursor:pointer}',
   '.botao.prim{background:var(--acento-cheio);border-color:var(--acento-cheio);color:#fff}.botao:disabled{opacity:.55;cursor:default}',
   '.quem{white-space:nowrap}.topo-acoes{gap:8px}',
-  '.edicao,.senha{position:fixed;top:0;bottom:0;right:0;z-index:43;overflow:auto;padding:14px;background:var(--fundo);transition:transform .18s ease}',
+  '.edicao,.senha{position:fixed;top:0;bottom:0;right:0;z-index:43;overflow:auto;padding:14px;background:var(--fundo);visibility:hidden;transition:transform .18s ease,visibility .18s}',
   '.edicao{width:min(620px,100vw);transform:translateX(102%)}.senha{width:min(420px,100vw);transform:translateX(102%)}',
-  '.edicao.aberta,.senha.aberta{transform:none}.veu{position:fixed;inset:0;z-index:42;background:rgba(4,6,12,.45)}',
+  '.edicao.aberta,.senha.aberta{transform:none;visibility:visible}.veu{position:fixed;inset:0;z-index:42;background:rgba(4,6,12,.45)}',
   '.fechar{margin-left:auto;background:none;border:0;padding:0 4px;font-size:22px;line-height:1;color:var(--texto-3);cursor:pointer}.fechar:hover{color:var(--texto)}',
   '.ed-info{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 14px;margin:0 0 14px;font-size:12.5px}',
   '.ed-info div{min-width:0}.ed-info dt{font-size:11px;color:var(--texto-3);font-weight:600}.ed-info dd{margin:2px 0 0;overflow-wrap:anywhere}',
@@ -281,6 +322,8 @@ const CSS_PAINEL = [
   '.fg{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--texto-2);font-weight:600}.fg .ctrl,.fg input,.fg select,.fg textarea{width:100%}',
   '.fg input[readonly]{opacity:.8;cursor:default}',
   '.ed-acoes{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}.msg{font-size:12.5px}.msg.pos{color:var(--positivo)}.msg.neg{color:var(--negativo)}',
+  '.tempo{position:fixed;top:0;bottom:0;right:0;z-index:44;overflow:auto;padding:14px;background:var(--fundo);width:min(820px,100vw);transform:translateX(102%);visibility:hidden;transition:transform .18s ease,visibility .18s}',
+  '.tempo.aberta{transform:none;visibility:visible}.tp-sub{margin:-4px 0 12px;font-size:12px;color:var(--texto-2)}table.tp-tab{width:100%}table.dens.tp-tab th{text-align:left}.tp-tab td{overflow-wrap:break-word}.tp-tab td:last-child{overflow-wrap:anywhere}',
   '.ed-hist,.ed-aviso{font-size:11.5px;color:var(--texto-3);margin-top:8px}',
   '.senha-form{display:grid;gap:12px}.s-mostrar{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--texto-2)}',
   '.s-regras{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12px;color:var(--texto-3)}',
@@ -288,30 +331,66 @@ const CSS_PAINEL = [
   '.s-feito{display:grid;gap:10px;font-size:13px}.s-trocar{margin:-6px 0 0;font-size:12px}',
   '.saida{max-width:560px;margin:18vh auto 0;padding:0 24px}.saida h1{font-size:20px;margin:0 0 12px}.saida p{margin:0 0 16px;line-height:1.5}',
   '.link{background:none;border:0;padding:0;font:inherit;color:var(--acento);text-decoration:underline;cursor:pointer}.link:disabled{opacity:.6;cursor:wait}',
+  '.ativos{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:30px;font-size:12px;color:var(--texto-3)}',
+  '.ativo{display:inline-flex;gap:6px;align-items:center;font:inherit;font-weight:600;color:var(--texto);background:var(--acento-veu);border:1px solid var(--borda-forte);border-radius:999px;padding:4px 10px;cursor:pointer}',
+  '.ativo:hover{border-color:var(--acento)}[data-filtro]{cursor:pointer}li[data-filtro]:hover .nome{text-decoration:underline;text-decoration-style:dotted}',
+  '.apagado{opacity:.35}.apagado:hover{opacity:.7}.pilha i.fraco{opacity:.25}.pilha i[data-seg]:hover{filter:brightness(1.2)}',
+  '.funil-svg .f-forma.sel{stroke:var(--acento);stroke-width:2}.funil-svg .f-forma[data-filtro]:focus-visible{stroke:var(--acento);stroke-width:2}',
+  '.legenda button{font:inherit;color:inherit;background:none;border:0;padding:0;border-radius:4px}.legenda button:hover{color:var(--texto);text-decoration:underline;text-decoration-style:dotted}',
+  '.legenda button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}.legenda [aria-pressed="true"]{color:var(--texto);font-weight:700}',
   '@media (max-width:700px){.ed-form{grid-template-columns:1fr}.quem{display:none}}',
-  '@media (prefers-reduced-motion:reduce){.edicao,.senha{transition:none}}'
+  '@media (prefers-reduced-motion:reduce){.edicao,.senha,.tempo{transition:none}}'
 ].join('');
 const legenda = (pares) => '<div class="legenda">' + pares.map((o) => '<span><span class="amostra ' + o[0] + '"></span>' + o[1] + '</span>').join('') + '</div>';
+const legendaFiltro = (id, k, pares) => '<div class="legenda" id="' + id + '">' + pares.map((o) => '<button type="button" aria-pressed="false" data-filtro="' + k +
+  '" data-valor="' + o[1] + '"><span class="amostra ' + o[0] + '"></span>' + o[1] + '</button>').join('') + '</div>';
 const opcoes = (lista) => lista.map((o) => '<option value="' + o + '">' + o + '</option>').join('');
 const AP_LEG = [['a-apr', 'Aprovado'], ['a-con', 'Aprovado na contraproposta'], ['a-aut', 'Aprovação automática'], ['a-agu', 'Aguardando o comitente'],
   ['a-cco', 'Contraproposta com o comprador'], ['a-rec', 'Recusado pelo comitente'], ['a-crc', 'Contra recusada pelo comprador'], ['a-and', 'Em andamento']];
 const PG_LEG = [['p-pag', 'Pago'], ['p-con', 'Em confirmação'], ['p-agu', 'Aguardando pagamento'], ['p-can', 'Cancelada']];
 const fecharX = (id) => '<button class="fechar" id="' + id + '" type="button" aria-label="Fechar">×</button>';
-const JANELA = '<aside id="edicao" class="edicao" aria-label="Negociação"><div class="cartao">' +
-  '<div class="cartao-topo">' + chip('lapis') + '<h2 id="ed-tit">Negociação</h2>' + fecharX('fecha-edicao') + '</div>' +
+const JANELA = '<aside id="edicao" class="edicao" role="dialog" aria-label="Pagamento"><div class="cartao">' +
+  '<div class="cartao-topo">' + chip('lapis') + '<h2>Pagamento</h2>' + fecharX('fecha-edicao') + '</div>' +
   '<dl class="ed-info" id="ed-info"></dl>' +
   '<div class="ed-form" id="ed-form">' +
   '<label class="fg">Pagamento<select class="ctrl" id="ed-pg"></select></label>' +
-  '<label class="fg" id="ed-mc-fg">Motivo do cancelamento<select class="ctrl" id="ed-mc"></select></label>' +
   '<label class="fg largo">Observação<textarea class="ctrl" id="ed-obs" maxlength="200" placeholder="Opcional: comprovante, combinado, quem pediu…"></textarea></label>' +
   '</div>' +
-  '<p class="ed-aviso" id="ed-sem-venda" hidden>Negociação sem venda aprovada: não há pagamento nem cancelamento a lançar.</p>' +
+  '<p class="ed-aviso" id="ed-aviso" hidden>Esta venda tem cancelamento lançado, que vale por cima do pagamento. O pagamento gravado aqui só aparece se ele for desfeito.</p>' +
   '<div class="ed-acoes"><button class="botao prim" id="ed-salvar" type="button">Salvar</button>' +
   '<button class="botao" id="ed-voltar" type="button">Voltar ao banco</button>' +
   '<button class="botao" id="ed-fechar" type="button">Fechar</button>' +
+  '<button class="botao" id="ed-tempo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.hist + '</svg>Histórico</button>' +
   '<span class="msg dim" id="ed-ro" hidden>Sua conta só lê esta página.</span><span class="msg" id="ed-msg" role="status"></span></div>' +
   '<p class="ed-hist" id="ed-hist"></p>' +
-  '</div></aside>';
+  '</div></aside>' +
+  '<aside id="cancelar" class="edicao" role="dialog" aria-label="Cancelamento"><div class="cartao">' +
+  '<div class="cartao-topo">' + chip('x') + '<h2>Cancelamento</h2>' + fecharX('fecha-cancelar') + '</div>' +
+  '<dl class="ed-info" id="cx-info"></dl>' +
+  '<div class="ed-form">' +
+  '<label class="fg">Data da solicitação<input class="ctrl" id="cx-data" type="date"></label>' +
+  '<label class="fg">Solicitante<input class="ctrl" id="cx-so" type="text" maxlength="80" autocomplete="off" placeholder="Quem pediu o cancelamento"></label>' +
+  '<label class="fg">Segmento<select class="ctrl" id="cx-sg"><option value="">Escolha o segmento</option>' + opcoes(['Cars2You', 'Trucks2you']) + '</select></label>' +
+  '<label class="fg">Valor da taxa (R$)<input class="ctrl" id="cx-tx" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"><span class="dica-campo" id="cx-tx-banco"></span></label>' +
+  '<label class="fg largo">Motivo<select class="ctrl" id="cx-mo"></select></label>' +
+  '<label class="fg largo"><span id="cx-ds-rot">Descrição</span><textarea class="ctrl" id="cx-ds" maxlength="1000"></textarea></label>' +
+  '<div class="fg largo"><span>Anexos</span><ul class="anexos" id="cx-lista"></ul>' +
+  '<label class="solta" id="cx-solta"><input id="cx-arq" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.eml,.msg">' +
+  'Clique ou arraste PDF, imagem ou e-mail (EML, MSG), até 8 MB</label></div>' +
+  '</div>' +
+  '<div class="ed-acoes"><button class="botao prim" id="cx-salvar" type="button">Registrar cancelamento</button>' +
+  '<button class="botao" id="cx-desfazer" type="button">Desfazer cancelamento</button>' +
+  '<button class="botao" id="cx-fechar" type="button">Fechar</button>' +
+  '<button class="botao" id="cx-tempo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.hist + '</svg>Histórico</button>' +
+  '<span class="msg dim" id="cx-ro" hidden>Sua conta só lê esta página.</span><span class="msg" id="cx-msg" role="status"></span></div>' +
+  '<p class="ed-hist" id="cx-hist"></p>' +
+  '</div></aside>' +
+  '<aside id="tempo" class="tempo" role="dialog" aria-label="Histórico de edições manuais"><div class="cartao">' +
+  '<div class="cartao-topo">' + chip('hist') + '<h2>Histórico de edições manuais</h2>' + fecharX('fecha-tempo') + '</div>' +
+  '<p class="tp-sub" id="tp-sub"></p>' +
+  '<div class="rolo"><table class="dens tp-tab" id="tp-tab" hidden><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Pagamento</th>' +
+  '<th>Motivo do cancelamento</th><th>Observação</th></tr></thead><tbody id="tp-corpo"></tbody></table></div>' +
+  '<p class="msg" id="tp-msg" role="status"></p></div></aside>';
 const SENHA = '<aside id="senha" class="senha" aria-label="Trocar a senha"><div class="cartao">' +
   '<div class="cartao-topo">' + chip('chave') + '<h2>Trocar a senha</h2>' + fecharX('fecha-senha') + '</div>' +
   '<form class="senha-form" id="senha-form" autocomplete="on" novalidate>' +
@@ -349,17 +428,17 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   '<button class="ctrl so-icone" id="b-tema" type="button" aria-label="Mudar o tema"></button>' +
   '</div></div></header><div id="dica-g" hidden></div><div class="veu" id="veu" hidden></div>' +
   JANELA + SENHA +
-  '<main class="area">' +
+  '<main class="area"><div class="ativos" id="ativos" aria-label="Filtros ativos"></div>' +
   '<section class="g4" aria-label="Indicadores">' +
   kpiCartao('martelo', 'Veículos com lance', 'lance') + kpiCartao('ok', 'Aprovação do comitente', 'aprov') +
   kpiCartao('moeda', 'Vendas pagas', 'pago') + kpiCartao('x', 'Cancelamento', 'canc') +
   '</section>' +
   '<section class="g2e">' +
-  '<article class="cartao">' + topoCartao('ok', 'Aprovação por comitente', 'n-ap') + legenda(AP_LEG) + '<ul class="ev" id="l-ap"></ul></article>' +
+  '<article class="cartao">' + topoCartao('ok', 'Aprovação por comitente', 'n-ap') + legendaFiltro('g-ap', 'ap', AP_LEG) + '<ul class="ev" id="l-ap"></ul></article>' +
   '<article class="cartao c-flex">' + topoCartao('funil', 'Do lance ao pagamento', 'n-funil') + '<div class="funil-g" id="funil"></div></article>' +
   '</section>' +
   '<section class="g2e">' +
-  '<article class="cartao">' + topoCartao('moeda', 'Pagamento por comitente', 'n-pg') + legenda(PG_LEG) + '<ul class="ev" id="l-pg"></ul></article>' +
+  '<article class="cartao">' + topoCartao('moeda', 'Pagamento por comitente', 'n-pg') + legendaFiltro('g-pg', 'pg', PG_LEG) + '<ul class="ev" id="l-pg"></ul></article>' +
   '<article class="cartao">' + topoCartao('relogio', 'Em aberto há quanto tempo', 'n-ab') +
   legenda([['p-agu', 'Aguardando ou em confirmação'], ['p-sb', 'Comitente sem baixa']]) + '<ol class="rank" id="l-ab"></ol></article>' +
   '</section>' +
@@ -372,10 +451,9 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   '<div class="barra-tab"><input class="ctrl" id="busca" type="search" placeholder="Buscar placa, veículo, comprador, CNPJ, evento, anúncio, motivo…" aria-label="Buscar">' +
   '<select class="ctrl" id="t-ap" aria-label="Aprovação"><option value="">Toda aprovação</option>' + opcoes(AP_LEG.map((x) => x[1])) + '</select>' +
   '<select class="ctrl" id="t-pg" aria-label="Pagamento"><option value="">Todo pagamento</option>' +
-  opcoes(['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada', 'Sem venda', 'Status manual']) + '</select>' +
+  opcoes(['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada', 'Sem venda', 'Pagamento manual', 'Cancelamento lançado']) + '</select>' +
   '<select class="ctrl" id="t-mc" aria-label="Motivo do cancelamento"><option value="">Todo motivo</option>' +
-  opcoes(['Falta de pagamento', 'Desistência do comprador', 'Pedido do comitente', 'Pedido do comercial', 'Veículo ou documentação', 'Outro',
-    'Sem motivo registrado']) + '</select>' +
+  opcoes(calcula({ eventos: [], linhas: [], sem_baixa: [] }, {}).MC) + '</select>' +
   '<button class="botao" id="exporta" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.baixar + '</svg>Exportar CSV</button></div>' +
   '<div class="rolo alto"><table class="dens"><thead id="t-cab"></thead><tbody id="t-corpo"></tbody></table></div>' +
   '<button class="botao mais" id="mais" type="button" hidden></button>' +
@@ -391,7 +469,8 @@ delete DADOS.evMap;
 const resumo = { agora: DADOS.agora, origem: origemDados, status_em: DADOS.status_em, negociacoes: DADOS.linhas.length, kpi: todos.kpi, funil: todos.funil,
   por_comitente: todos.porCm, faixas: todos.faixas, motivos: todos.motivos.map((m) => [m.mc, m.n, m.valor]),
   sem_baixa: DADOS.sem_baixa, avisos: DADOS.avisos, bytes_html: html.length, bytes_sem_dados: html.length - dadosJs.length,
-  manual: { lancados: Object.keys(DADOS.manual).length, aplicados: DADOS.linhas.filter((l) => l.mn).length, fora: DADOS.manual_fora },
+  manual: { lancados: Object.keys(DADOS.manual).length, aplicados: DADOS.linhas.filter((l) => l.mn).length,
+    cancelamentos: DADOS.linhas.filter((l) => l.cx).length, fora: DADOS.manual_fora },
   eu: DADOS.eu };
 if (CSS_TEMA.length < 5000) throw new Error('CSS do tema nao injetado (rode _aplica-modelo.js)');
 if (LOGO_EXTENSA.indexOf('<svg') !== 0 || LOGO_CURTA.indexOf('<svg') !== 0) throw new Error('logos nao injetadas (rode _aplica-modelo.js)');

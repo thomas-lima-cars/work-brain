@@ -1,22 +1,27 @@
 # 📍 Estado Atual — Work Brain do Thomas
 
 > Painel vivo. Mantido pelo `/salve` no fim de cada sessão. Lido pelo `/cerebro` no boot.
-> **Última atualização:** 2026-12-24 (manhã): manual em PDF e rascunho do e-mail da Carteira de Clientes prontos; e-mail não enviado.
+> **Última atualização:** 2026-12-24 (tarde): Painel de Resultados com pagamento e cancelamento separados no ar (`b9de68cc`), testado pelo Thomas.
 > - **Carteira de Clientes (23/12):** regras novas no ar. Entra toda loja da Cars2You e da Trucks2you com acesso em 6 meses;
 >   sem oferta e sem contato em 6 meses fica com o Marketing; temperatura e prioridade refeitas todo dia; selo
 >   "Distribuição automática". Carga 76311 e 1ª rodada agendada (76315, 5h30) sem erro, `FKW8vjUSekKTiSQ3` em `bc237130`.
 >   Página em `e1e3e101`: **histórico da loja**, **gráficos como filtros cruzados**, **CSV só nas contas livres**.
 >   Números em `projetos/carteira-clientes/indicadores.md`. Falta ver no ar com conta real.
 >   **Manual (PDF) e rascunho do e-mail** em `automations/n8n-sdk/carteira-clientes/manual/`; os dois só no PC (fora do git).
+> - ✅ **Painel de Resultados, 24/12, no ar na versão `b9de68cc`** (testado com conta real pelo Thomas): **pagamento e
+>   cancelamento separados**, um botão para cada por venda; o cancelamento tem solicitante, segmento, taxa, motivo,
+>   descrição e anexos (Data Table **Resultados Cancelamentos** `zLJ22GJJwEQ44Yb1`). Também **histórico de edições manuais**,
+>   gráficos como filtros cruzados, filtro Consultor travado nas contas de consultor e CSV só nas contas livres.
+>   Volta atrás: `bdb83ce6`.
 > - **Painel de Resultados servido pelo n8n (22/12):** `https://cars2you.app.n8n.cloud/webhook/paineis/resultados`, workflow
->   **`Om3430SInoPMtDAz`** (versão `622bddf9`), mesmo login, trocar de usuário e senha da Carteira; **status manual de
+>   **`Om3430SInoPMtDAz`**, mesmo login, trocar de usuário e senha da Carteira; **status manual de
 >   pagamento e de cancelamento** (Cancelada + motivo) numa janela lateral ao clicar na linha, gravado pela negociação nas
 >   Data Tables **Resultados Status Manual** `phFALmnseIBwQxXg` e **Resultados Historico** `7K3a7RalWfxA2vCP` com quem e
 >   quando. A rodada de hora em hora (9h–18h) só guarda o JSON dos dados (run 75968 ✅, 7.090 negociações); **o
 >   `BSoBFxGpwc35YF4N` foi despublicado** (o HTML do SharePoint parou). Página `resultados` liberada em todas as contas (12 desde 22/12). O teste
 >   antigo (`FF6gfDzfqaoBBCgk`, `FQcqwXuF1fsOA69J`) foi arquivado. **Tela de login própria nas duas páginas
 >   (22/12, Resultados `622bddf9`, Carteira `4df3d9a3`):** recarregar volta ao login; conserta Salvar, Recarregar e Trocar
->   a senha, que voltavam 401 no ar. Falta testar com conta real.
+>   a senha, que voltavam 401 no ar.
 > - **Sem sessão, sem dados (22/12, Carteira e Resultados):** Trocar de usuário, Entrar de novo e qualquer 401 trocam a tela
 >   por um aviso e voltam à tela de login; a sessão vive só na memória da página. Carteira na versão `4df3d9a3`.
 > - **Carteira, 21/12:** filtro Consultor travado nas contas de consultor e troca de senha pela página (usuário à vista e

@@ -1,8 +1,8 @@
 import { workflow, node, trigger, ifElse, expr, newCredential } from '@n8n/workflow-sdk';
 
 /* Painel de Resultados (22/12): a rodada de hora em hora guarda os dados do banco num JSON no SharePoint; a página é
-   servida pelo n8n com login por conta (Data Table Acesso Paineis), o status manual de pagamento e de cancelamento numa
-   Data Table, com histórico, e a troca de senha. Gerado por painel-resultados/monta_wf.js. Não editar à mão. */
+   servida pelo n8n com login por conta (Data Table Acesso Paineis), o pagamento manual e o cancelamento em duas Data
+   Tables, com histórico, e a troca de senha. Gerado por painel-resultados/monta_wf.js. Não editar à mão. */
 
 const agenda = trigger({
   type: 'n8n-nodes-base.scheduleTrigger',
@@ -197,6 +197,18 @@ const statusPag = node({
     executeOnce: true,
     alwaysOutputData: true,
     parameters: { resource: 'row', operation: 'get', dataTableId: { __rl: true, mode: 'id', value: "phFALmnseIBwQxXg", cachedResultName: "Resultados Status Manual" }, returnAll: true }
+  }
+});
+
+const cancelPag = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: "Ler Cancelamentos",
+    position: [1232,272],
+    executeOnce: true,
+    alwaysOutputData: true,
+    parameters: { resource: 'row', operation: 'get', dataTableId: { __rl: true, mode: 'id', value: "zLJ22GJJwEQ44Yb1", cachedResultName: "Resultados Cancelamentos" }, returnAll: true }
   }
 });
 
@@ -604,12 +616,499 @@ const negSenha = node({
   }
 });
 
+const whHist = trigger({
+  type: 'n8n-nodes-base.webhook',
+  version: 2.2,
+  config: {
+    name: "Webhook Histórico",
+    position: [0,1880],
+    parameters: { httpMethod: "POST", path: "paineis/resultados-historico", authentication: 'none', responseMode: 'responseNode', options: {} }
+  }
+});
+
+const usuHist = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: "Ler Usuarios (Histórico)",
+    position: [224,1880],
+    executeOnce: true,
+    alwaysOutputData: true,
+    parameters: { resource: 'row', operation: 'get', dataTableId: { __rl: true, mode: 'id', value: "yYnCUsiEcGeQf8lX", cachedResultName: "Acesso Paineis" }, returnAll: true }
+  }
+});
+
+const confHist = node({
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {
+    name: "Conferir Acesso (Histórico)",
+    position: [448,1880],
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: "return [{ json: { marcador: true } }];\n" }
+  }
+});
+
+const libHist = ifElse({
+  version: 2.2,
+  config: {
+    name: "Liberado? (Histórico)",
+    position: [672,1880],
+    parameters: {
+      conditions: {
+        options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
+        conditions: [{ leftValue: expr("{{ $json.liberado }}"), operator: { type: 'boolean', operation: 'true', singleValue: true } }],
+        combinator: 'and'
+      }
+    }
+  }
+});
+
+const lerHist = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: 'Ler Histórico',
+    position: [896, 1784],
+    executeOnce: true,
+    alwaysOutputData: true,
+    parameters: {
+      resource: 'row', operation: 'get', dataTableId: { __rl: true, mode: 'id', value: "7K3a7RalWfxA2vCP", cachedResultName: "Resultados Historico" }, matchType: 'allConditions',
+      filters: { conditions: [{ keyName: 'neg', condition: 'eq', keyValue: expr("{{ String((($('Webhook Histórico').first().json.body || {}).neg) || '-') }}") }] },
+      returnAll: true
+    }
+  }
+});
+
+const montHist = node({
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {
+    name: "Montar Histórico",
+    position: [1120,1784],
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: "return [{ json: { marcador: true } }];\n" }
+  }
+});
+
+const respHist = node({
+  type: 'n8n-nodes-base.respondToWebhook',
+  version: 1.5,
+  config: {
+    name: "Responder Histórico",
+    position: [1344,1784],
+    parameters: { respondWith: 'text', responseBody: "={{ $json.corpo }}", options: { responseCode: 200, responseHeaders: { entries: [{ name: "Content-Type", value: "application/json; charset=utf-8" }, { name: "Cache-Control", value: "no-store" }] }, enableStreaming: false } }
+  }
+});
+
+const negHist = node({
+  type: 'n8n-nodes-base.respondToWebhook',
+  version: 1.5,
+  config: {
+    name: "Negado (Histórico)",
+    position: [896,1976],
+    parameters: { respondWith: 'text', responseBody: "={{ JSON.stringify({ ok: false, status: $json.status, mensagem: $json.mensagem }) }}", options: { responseCode: expr("{{ $json.status }}"), responseHeaders: { entries: [{ name: "Content-Type", value: "application/json; charset=utf-8" }, { name: "Cache-Control", value: "no-store" }] }, enableStreaming: false } }
+  }
+});
+
+const whCanc = trigger({
+  type: 'n8n-nodes-base.webhook',
+  version: 2.2,
+  config: {
+    name: "Webhook Cancelar",
+    position: [0,2320],
+    parameters: { httpMethod: "POST", path: "paineis/resultados-cancelar", authentication: 'none', responseMode: 'responseNode', options: {} }
+  }
+});
+
+const usuCanc = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: "Ler Usuarios (Cancelar)",
+    position: [224,2320],
+    executeOnce: true,
+    alwaysOutputData: true,
+    parameters: { resource: 'row', operation: 'get', dataTableId: { __rl: true, mode: 'id', value: "yYnCUsiEcGeQf8lX", cachedResultName: "Acesso Paineis" }, returnAll: true }
+  }
+});
+
+const confCanc = node({
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {
+    name: "Conferir Acesso (Cancelar)",
+    position: [448,2320],
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: "return [{ json: { marcador: true } }];\n" }
+  }
+});
+
+const libCanc = ifElse({
+  version: 2.2,
+  config: {
+    name: "Liberado? (Cancelar)",
+    position: [672,2320],
+    parameters: {
+      conditions: {
+        options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
+        conditions: [{ leftValue: expr("{{ $json.liberado }}"), operator: { type: 'boolean', operation: 'true', singleValue: true } }],
+        combinator: 'and'
+      }
+    }
+  }
+});
+
+const linhaCanc = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: "Ler Linha (Cancelar)",
+    position: [896,2224],
+    executeOnce: true,
+    alwaysOutputData: true,
+    parameters: {
+      resource: 'row', operation: 'get', dataTableId: { __rl: true, mode: 'id', value: "zLJ22GJJwEQ44Yb1", cachedResultName: "Resultados Cancelamentos" }, matchType: 'allConditions',
+      filters: { conditions: [{ keyName: 'neg', condition: 'eq', keyValue: expr("{{ String((($('Webhook Cancelar').first().json.body || {}).neg) || '-') }}") }] },
+      returnAll: true
+    }
+  }
+});
+
+const validarCanc = node({
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {
+    name: "Validar Cancelamento",
+    position: [1120,2224],
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: "return [{ json: { marcador: true } }];\n" }
+  }
+});
+
+const gravarCanc = ifElse({
+  version: 2.2,
+  config: {
+    name: "Gravar Cancelamento?",
+    position: [1344,2224],
+    parameters: {
+      conditions: {
+        options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
+        conditions: [{ leftValue: expr("{{ $json.acao }}"), operator: { type: 'string', operation: 'equals' }, rightValue: "gravar" }],
+        combinator: 'and'
+      }
+    }
+  }
+});
+
+const temAnexo = ifElse({
+  version: 2.2,
+  config: {
+    name: "Com Anexo?",
+    position: [1568,2128],
+    parameters: {
+      conditions: {
+        options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
+        conditions: [{ leftValue: expr("{{ $json.arquivos.length > 0 }}"), operator: { type: 'boolean', operation: 'true', singleValue: true } }],
+        combinator: 'and'
+      }
+    }
+  }
+});
+
+const separar = node({
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {
+    name: "Separar Anexos",
+    position: [1792,2032],
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: "return [{ json: { marcador: true } }];\n" }
+  }
+});
+
+const subirAnexo = node({
+  type: 'n8n-nodes-base.httpRequest',
+  version: 4.5,
+  config: {
+    name: "Subir Anexo",
+    position: [2016,2032],
+    parameters: {
+      method: "PUT",
+      url: expr("{{ \"https://automakers.sharepoint.com/sites/N8N/_api/v2.0/drives/b!WIoPIE-Ra0WlwvYnLSod44VOGNL5_GRNoDqrqsWDT53xop-CS7vvT4Ura4LiRKaM/root:/\" + $json.caminho + \":/content\" }}"),
+      authentication: 'predefinedCredentialType',
+      nodeCredentialType: 'microsoftSharePointOAuth2Api',
+      sendBody: true,
+      contentType: 'binaryData',
+      inputDataFieldName: 'data',
+      options: { timeout: 60000 }
+    },
+    credentials: { microsoftSharePointOAuth2Api: newCredential('Microsoft SharePoint Conta PowerBI/Automações', 'AOTm9J6pFcF0DS6g') }
+  }
+});
+
+const soCanc = node({
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {
+    name: "Só o Cancelamento",
+    position: [2240,2128],
+    executeOnce: true,
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: "return [{ json: { marcador: true } }];\n" }
+  }
+});
+
+const gravarLinhaCanc = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: 'Gravar Cancelamento',
+    position: [2464, 2128],
+    parameters: {
+      resource: 'row', operation: 'upsert', dataTableId: { __rl: true, mode: 'id', value: "zLJ22GJJwEQ44Yb1", cachedResultName: "Resultados Cancelamentos" }, matchType: 'allConditions',
+      filters: { conditions: [{ keyName: 'neg', condition: 'eq', keyValue: expr("{{ $json.neg }}") }] },
+      columns: {
+        mappingMode: 'defineBelow',
+        value: { neg: expr("{{ $json.neg }}"), placa: expr("{{ $json.placa }}"), veiculo: expr("{{ $json.veiculo }}"), anuncio: expr("{{ $json.anuncio }}"), comitente: expr("{{ $json.comitente }}"), comprador: expr("{{ $json.comprador }}"), cnpj: expr("{{ $json.cnpj }}"), consultor: expr("{{ $json.consultor }}"), valor_venda: expr("{{ $json.valor_venda }}"), data_solicitacao: expr("{{ $json.data_solicitacao }}"), solicitante: expr("{{ $json.solicitante }}"), segmento: expr("{{ $json.segmento }}"), valor_taxa: expr("{{ $json.valor_taxa }}"), motivo: expr("{{ $json.motivo }}"), descricao: expr("{{ $json.descricao }}"), anexos: expr("{{ $json.anexos }}"), ativo: expr("{{ $json.ativo }}"), quem: expr("{{ $json.quem }}"), usuario: expr("{{ $json.usuario }}"), alterado_em: expr("{{ $json.alterado_em }}") },
+        matchingColumns: [],
+        schema: [
+          { id: "neg", displayName: "neg", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "placa", displayName: "placa", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "veiculo", displayName: "veiculo", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "anuncio", displayName: "anuncio", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "comitente", displayName: "comitente", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "comprador", displayName: "comprador", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "cnpj", displayName: "cnpj", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "consultor", displayName: "consultor", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "valor_venda", displayName: "valor_venda", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "data_solicitacao", displayName: "data_solicitacao", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "solicitante", displayName: "solicitante", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "segmento", displayName: "segmento", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "valor_taxa", displayName: "valor_taxa", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "motivo", displayName: "motivo", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "descricao", displayName: "descricao", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "anexos", displayName: "anexos", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "ativo", displayName: "ativo", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "quem", displayName: "quem", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "usuario", displayName: "usuario", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "alterado_em", displayName: "alterado_em", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true }
+        ]
+      }
+    }
+  }
+});
+
+const soHistCanc = node({
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {
+    name: "Só o Histórico (Cancelar)",
+    position: [2688,2128],
+    executeOnce: true,
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: "return [{ json: { marcador: true } }];\n" }
+  }
+});
+
+const insHistCanc = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: 'Inserir Histórico (Cancelar)',
+    position: [2912, 2128],
+    parameters: {
+      resource: 'row', operation: 'insert', dataTableId: { __rl: true, mode: 'id', value: "7K3a7RalWfxA2vCP", cachedResultName: "Resultados Historico" },
+      columns: {
+        mappingMode: 'defineBelow',
+        value: { neg: expr("{{ $json.neg }}"), placa: expr("{{ $json.placa }}"), comitente: expr("{{ $json.comitente }}"), acao: expr("{{ $json.acao }}"), pagamento_antes: expr("{{ $json.pagamento_antes }}"), pagamento: expr("{{ $json.pagamento }}"), motivo_antes: expr("{{ $json.motivo_antes }}"), motivo: expr("{{ $json.motivo }}"), obs: expr("{{ $json.obs }}"), quem: expr("{{ $json.quem }}"), usuario: expr("{{ $json.usuario }}"), em: expr("{{ $json.em }}") },
+        matchingColumns: [],
+        schema: [
+          { id: "neg", displayName: "neg", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "placa", displayName: "placa", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "comitente", displayName: "comitente", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "acao", displayName: "acao", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "pagamento_antes", displayName: "pagamento_antes", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "pagamento", displayName: "pagamento", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "motivo_antes", displayName: "motivo_antes", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "motivo", displayName: "motivo", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "obs", displayName: "obs", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "quem", displayName: "quem", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "usuario", displayName: "usuario", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true },
+          { id: "em", displayName: "em", required: false, defaultMatch: false, display: true, type: 'string', canBeUsedToMatch: true }
+        ]
+      }
+    }
+  }
+});
+
+const respCanc = node({
+  type: 'n8n-nodes-base.respondToWebhook',
+  version: 1.5,
+  config: {
+    name: "Responder Cancelado",
+    position: [3136,2128],
+    parameters: { respondWith: 'text', responseBody: "={{ JSON.stringify($('Validar Cancelamento').first().json.resposta) }}", options: { responseCode: 200, responseHeaders: { entries: [{ name: "Content-Type", value: "application/json; charset=utf-8" }, { name: "Cache-Control", value: "no-store" }] }, enableStreaming: false } }
+  }
+});
+
+const respCancVal = node({
+  type: 'n8n-nodes-base.respondToWebhook',
+  version: 1.5,
+  config: {
+    name: "Responder Validação (Cancelar)",
+    position: [1568,2320],
+    parameters: { respondWith: 'text', responseBody: "={{ JSON.stringify($json.resposta) }}", options: { responseCode: expr("{{ $json.status }}"), responseHeaders: { entries: [{ name: "Content-Type", value: "application/json; charset=utf-8" }, { name: "Cache-Control", value: "no-store" }] }, enableStreaming: false } }
+  }
+});
+
+const negCanc = node({
+  type: 'n8n-nodes-base.respondToWebhook',
+  version: 1.5,
+  config: {
+    name: "Negado (Cancelar)",
+    position: [896,2416],
+    parameters: { respondWith: 'text', responseBody: "={{ JSON.stringify({ ok: false, status: $json.status, mensagem: $json.mensagem }) }}", options: { responseCode: expr("{{ $json.status }}"), responseHeaders: { entries: [{ name: "Content-Type", value: "application/json; charset=utf-8" }, { name: "Cache-Control", value: "no-store" }] }, enableStreaming: false } }
+  }
+});
+
+const whAnexo = trigger({
+  type: 'n8n-nodes-base.webhook',
+  version: 2.2,
+  config: {
+    name: "Webhook Anexo",
+    position: [0,2760],
+    parameters: { httpMethod: "POST", path: "paineis/resultados-anexo", authentication: 'none', responseMode: 'responseNode', options: {} }
+  }
+});
+
+const usuAnexo = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: "Ler Usuarios (Anexo)",
+    position: [224,2760],
+    executeOnce: true,
+    alwaysOutputData: true,
+    parameters: { resource: 'row', operation: 'get', dataTableId: { __rl: true, mode: 'id', value: "yYnCUsiEcGeQf8lX", cachedResultName: "Acesso Paineis" }, returnAll: true }
+  }
+});
+
+const confAnexo = node({
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {
+    name: "Conferir Acesso (Anexo)",
+    position: [448,2760],
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: "return [{ json: { marcador: true } }];\n" }
+  }
+});
+
+const libAnexo = ifElse({
+  version: 2.2,
+  config: {
+    name: "Liberado? (Anexo)",
+    position: [672,2760],
+    parameters: {
+      conditions: {
+        options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
+        conditions: [{ leftValue: expr("{{ $json.liberado }}"), operator: { type: 'boolean', operation: 'true', singleValue: true } }],
+        combinator: 'and'
+      }
+    }
+  }
+});
+
+const linhaAnexo = node({
+  type: 'n8n-nodes-base.dataTable',
+  version: 1.1,
+  config: {
+    name: "Ler Linha (Anexo)",
+    position: [896,2664],
+    executeOnce: true,
+    alwaysOutputData: true,
+    parameters: {
+      resource: 'row', operation: 'get', dataTableId: { __rl: true, mode: 'id', value: "zLJ22GJJwEQ44Yb1", cachedResultName: "Resultados Cancelamentos" }, matchType: 'allConditions',
+      filters: { conditions: [{ keyName: 'neg', condition: 'eq', keyValue: expr("{{ String((($('Webhook Anexo').first().json.body || {}).neg) || '-') }}") }] },
+      returnAll: true
+    }
+  }
+});
+
+const acharAnexo = node({
+  type: 'n8n-nodes-base.code',
+  version: 2,
+  config: {
+    name: "Achar Anexo",
+    position: [1120,2664],
+    parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: "return [{ json: { marcador: true } }];\n" }
+  }
+});
+
+const achouAnexo = ifElse({
+  version: 2.2,
+  config: {
+    name: "Achou o Anexo?",
+    position: [1344,2664],
+    parameters: {
+      conditions: {
+        options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
+        conditions: [{ leftValue: expr("{{ $json.achou }}"), operator: { type: 'boolean', operation: 'true', singleValue: true } }],
+        combinator: 'and'
+      }
+    }
+  }
+});
+
+const baixarAnexo = node({
+  type: 'n8n-nodes-base.httpRequest',
+  version: 4.5,
+  config: {
+    name: "Baixar Anexo",
+    position: [1568,2568],
+    executeOnce: true,
+    parameters: {
+      method: "GET",
+      url: expr("{{ \"https://automakers.sharepoint.com/sites/N8N/_api/v2.0/drives/b!WIoPIE-Ra0WlwvYnLSod44VOGNL5_GRNoDqrqsWDT53xop-CS7vvT4Ura4LiRKaM/root:/\" + $json.caminho + \":/content\" }}"),
+      authentication: 'predefinedCredentialType',
+      nodeCredentialType: 'microsoftSharePointOAuth2Api',
+      options: { timeout: 60000, response: { response: { responseFormat: 'file', outputPropertyName: 'data' } } }
+    },
+    credentials: { microsoftSharePointOAuth2Api: newCredential('Microsoft SharePoint Conta PowerBI/Automações', 'AOTm9J6pFcF0DS6g') }
+  }
+});
+
+const respAnexo = node({
+  type: 'n8n-nodes-base.respondToWebhook',
+  version: 1.5,
+  config: {
+    name: 'Responder Anexo',
+    position: [1792, 2568],
+    parameters: { respondWith: 'binary', responseDataSource: 'set', inputFieldName: 'data', options: { responseCode: 200, responseHeaders: { entries: [
+      { name: 'Content-Type', value: 'application/octet-stream' }, { name: 'Content-Disposition', value: 'attachment' },
+      { name: 'X-Content-Type-Options', value: 'nosniff' }, { name: 'Cache-Control', value: 'no-store' }] } } }
+  }
+});
+
+const semAnexo = node({
+  type: 'n8n-nodes-base.respondToWebhook',
+  version: 1.5,
+  config: {
+    name: "Anexo Não Encontrado",
+    position: [1568,2760],
+    parameters: { respondWith: 'text', responseBody: "={{ JSON.stringify({ ok: false, status: $json.status, mensagem: $json.mensagem }) }}", options: { responseCode: expr("{{ $json.status }}"), responseHeaders: { entries: [{ name: "Content-Type", value: "application/json; charset=utf-8" }, { name: "Cache-Control", value: "no-store" }] }, enableStreaming: false } }
+  }
+});
+
+const negAnexo = node({
+  type: 'n8n-nodes-base.respondToWebhook',
+  version: 1.5,
+  config: {
+    name: "Negado (Anexo)",
+    position: [896,2856],
+    parameters: { respondWith: 'text', responseBody: "={{ JSON.stringify({ ok: false, status: $json.status, mensagem: $json.mensagem }) }}", options: { responseCode: expr("{{ $json.status }}"), responseHeaders: { entries: [{ name: "Content-Type", value: "application/json; charset=utf-8" }, { name: "Cache-Control", value: "no-store" }] }, enableStreaming: false } }
+  }
+});
+
 export default workflow('painel-resultados', 'Painel de Resultados')
   .add(agenda).to(consultas).to(mcp).to(carteira).to(cruzar).to(guardar).to(subirDados)
   .add(rodar).to(consultas)
   .add(whLogin).to(telaDeLogin)
   .add(whPag).to(usuPag).to(confPag).to(libPag
-    .onTrue(lerGuardados.to(statusPag.to(tema.to(navegador.to(painel.to(respPag))))))
+    .onTrue(lerGuardados.to(statusPag.to(cancelPag.to(tema.to(navegador.to(painel.to(respPag)))))))
     .onFalse(negPag))
   .add(whSalvar).to(usuSalvar).to(confSalvar).to(libSalvar
     .onTrue(linhaSalvar.to(validar.to(gravarSe
@@ -620,4 +1119,16 @@ export default workflow('painel-resultados', 'Painel de Resultados')
     .onTrue(validarSenha.to(trocarSe
       .onTrue(soHash.to(gravarSenha.to(trocou.onTrue(respSenha).onFalse(respSenhaErro))))
       .onFalse(respSenhaVal)))
-    .onFalse(negSenha));
+    .onFalse(negSenha))
+  .add(whHist).to(usuHist).to(confHist).to(libHist.onTrue(lerHist.to(montHist.to(respHist))).onFalse(negHist))
+  .add(whCanc).to(usuCanc).to(confCanc).to(libCanc
+    .onTrue(linhaCanc.to(validarCanc.to(gravarCanc
+      .onTrue(temAnexo
+        .onTrue(separar.to(subirAnexo.to(soCanc)))
+        .onFalse(soCanc))
+      .onFalse(respCancVal))))
+    .onFalse(negCanc))
+  .add(soCanc).to(gravarLinhaCanc).to(soHistCanc).to(insHistCanc).to(respCanc)
+  .add(whAnexo).to(usuAnexo).to(confAnexo).to(libAnexo
+    .onTrue(linhaAnexo.to(acharAnexo.to(achouAnexo.onTrue(baixarAnexo.to(respAnexo)).onFalse(semAnexo))))
+    .onFalse(negAnexo));

@@ -116,14 +116,14 @@ const motivo = (s) => {
   const t = semAcento(s);
   if (!t) return 'Sem motivo registrado';
   const w = palavras(t);
-  if (tem(t, ['fluxo financeiro', 'pag', 'prazo', 'sem recurso', 'cobranc', 'boleto', 'inadimpl', 'verba'])) return 'Falta de pagamento';
+  if (tem(t, ['fluxo financeiro', 'pag', 'prazo', 'sem recurso', 'cobranc', 'boleto', 'inadimpl', 'verba'])) return 'Falta de pagamento do cliente';
   if (tem(t, ['comercial'])) return 'Pedido do comercial';
   if (tem(t, ['solicitacao do vendedor', 'vendedor', 'banco', 'comitente', 'scania', 'toyota', 'volkswagen', 'creditas', 'mercado pago']) ||
     tem(w, [' lm ', ' c6 ', ' itau ', ' vwfs '])) return 'Pedido do comitente';
   if (tem(t, ['declin', 'desist', 'desconhec', 'arrepend', 'reconhece', 'conhecimento', 'nao responde', 'solicitou cancel',
     'equivoc', 'errad', 'nao aceitou'])) return 'Desistência do comprador';
   if (tem(t, ['laudo', 'localiza', 'veiculo', 'avaria', 'document', 'renajud', 'sinistro', 'divergen', 'placa'])) return 'Veículo ou documentação';
-  return 'Outro';
+  return 'Outros';
 };
 const eventos = pacotes.eventos.map((e) => ({
   ev: num(e.ev), d: txt(e.fim), en: nomeEvento(e.nome), cm: nomesCm[num(e.cm)],
@@ -158,7 +158,8 @@ const linhas = (pacotes.negs || []).map((n) => {
     dc: pg === 'Cancelada' ? dias(apr === null ? fim : apr, canc) : null,
     mc: pg === 'Cancelada' ? motivo(n.t_motivo) : '',
     mt: pg === 'Cancelada' ? txt(n.t_motivo).split('Outro: ').join('') : '',
-    cp: pg === 'Cancelada' && pago !== null ? 1 : 0
+    cp: pg === 'Cancelada' && pago !== null ? 1 : 0,
+    tx: pg ? num(n.t_taxa_comprador) : null, tv: pg ? num(n.t_taxa_comitente) : null, sg: n.cat === 'P' ? 'Trucks2you' : n.cat === 'L' ? 'Cars2You' : ''
   };
 });
 if (semEvento) throw new Error(semEvento + ' negociação(ões) de evento que não veio na consulta de eventos.');

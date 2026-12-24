@@ -6,6 +6,55 @@
 > o que cada coluna do banco significa em `context/banco-de-dados/plataforma/dominios.md` (seções "Onde está a
 > aprovação do comitente", "A contraproposta" e "transactions.situation").
 
+## Pagamento e cancelamento separados (24/12): no ar na versão `b9de68cc`
+
+Pedido do Thomas em 24/12. Cada venda tem dois botões na tabela, cada um com a sua janela e a sua Data Table; clicar na linha não abre mais nada.
+
+- **Pagamento** (POST `paineis/resultados-salvar`, Data Table Resultados Status Manual): Pago, Em confirmação ou Aguardando pagamento.
+  Cancelada saiu da lista e a coluna `motivo` fica vazia.
+- **Cancelamento** (POST `paineis/resultados-cancelar`, Data Table nova **Resultados Cancelamentos**, colunas em `COLS_CANCEL` do `monta_wf.js`,
+  todas texto): veículo, anúncio, comitente, comprador, consultor e valor da venda vêm da negociação; data da solicitação, solicitante,
+  segmento, taxa, motivo, descrição e anexos se preenchem. Obrigatórios: data (até hoje), solicitante, segmento e motivo; Outros pede a descrição.
+- **Motivos:** Falta de pagamento do cliente, Desistência do comprador, Comitente retirou a placa, Veículo com problema não informado, Erro no
+  anúncio, Duplicidade, Outros. Os do banco seguem agrupados por palavra; dois mudaram de nome para casar com a lista (Falta de pagamento → Falta de
+  pagamento do cliente, Outro → Outros).
+- **Efeito:** o cancelamento lançado vence o pagamento lançado e a venda conta como Cancelada só no painel. Desfazer (`ativo` = nao) devolve o que havia.
+- **Segmento** sugerido pela categoria do veículo (pesados Trucks2you, leves Cars2You). **Taxa** sugerida = a do comprador
+  (`buyer_applicability_price`) ou, sem ela, a do comitente (`seller_applicability_price`); a janela mostra as duas. Conferido no banco em 24/12.
+- **Anexos** (PDF, PNG, JPG, GIF, WEBP, EML, MSG; 8 MB por gravação, 10 por negociação; tipo conferido pelo começo do arquivo) em
+  `Painel de Resultados/_dados/cancelamentos/<negociação>/` no SharePoint: quem acessa a pasta do site N8N vê os arquivos. O arquivo sobe antes da
+  linha. Baixar: POST `paineis/resultados-anexo`, só o que está na linha. Tirar da lista não apaga do SharePoint.
+- **Histórico** único, na Resultados Historico, com as edições das duas janelas.
+
+**Provas:** 197 em `prova-local.js` e 61 no Edge (`prova-filtros.py`). O caminho real do n8n (SharePoint, Data Table e tamanho do pedido) só se prova lá.
+
+**Publicado em 24/12** (ok do Thomas: "VPN ligada, publique"): versão `b9de68cc`, 85 nós (29 novos), 23 de 23 nós Code iguais aos do repo;
+Data Table Resultados Cancelamentos `zLJ22GJJwEQ44Yb1`. Sem login, as cinco rotas dão 401. **Testado no ar com conta real pelo Thomas em 24/12** ("Testei, funcionou"). Volta atrás: `bdb83ce6` (os cancelamentos lançados somem da tela, mas ficam na Data Table).
+
+## Histórico de edições manuais (24/12), no ar na versão `bdb83ce6`
+
+- Botão **Histórico** na janela da negociação, como na Carteira: cada lançamento, alteração e volta ao banco daquela
+  negociação, do mais novo para o mais antigo, com quando, quem, ação, pagamento e motivo (antes → depois) e observação.
+- Lê a Data Table **Resultados Historico**, gravada desde 22/12; a gravação não mudou. Endereço novo, POST
+  `paineis/resultados-historico` `{neg}` (`montar-historico.js`), com o mesmo login; 1 execução por abertura.
+- Toda conta com a página `resultados` vê o histórico, inclusive a que só lê.
+- Publicado em 24/12 (ok do Thomas: "Publicar"): 56 nós, 8 novos, os 16 nós Code iguais aos do repo. 155 provas e 35
+  checagens no Edge; no ar, sem login, o endereço novo dá 401. Falta ver com conta real. Volta atrás: `6bb6e761`.
+
+## Gráficos como filtros (24/12), no ar desde a versão `6bb6e761`
+
+- **Pedido de 24/12** (Thomas): os gráficos funcionando como filtros e o login igual ao da Carteira. Só mudaram os nós
+  Peças do Navegador e Montar Painel; os 7 nós Code desta pasta conferidos por md5 antes de publicar. Volta atrás: `622bddf9`.
+- **Gráficos como filtros cruzados**: comitente, etapa do funil, faixa de em aberto, motivo e consultor filtram os
+  indicadores, os outros gráficos e a tabela; num pedaço da barra, comitente + situação; na legenda, só a situação.
+  O gráfico clicado mantém as outras opções, apagadas. Clicar de novo solta; etiquetas no topo e Limpar filtros.
+- **Os seletores da tabela** (aprovação, pagamento, motivo) agora valem para a página inteira. A opção Sem consultor
+  passou a filtrar (antes não filtrava).
+- **Conta como na Carteira**: filtro Consultor travado nas contas com `consultor` e sem `pode_trocar_consultor`; Exportar
+  CSV só nas outras. **A trava é só da página**: o HTML ainda leva todas as linhas a toda conta, como na Carteira.
+- **Provas**: 149 (`prova-local.js`) e 29 checagens no Edge (`prova-filtros.py`). No ar, sem login: a tela de login
+  responde 200 e abrir, salvar e senha dão 401. Falta: entrar com conta real; tema claro e celular não conferidos.
+
 ## Estado (22/12): servido pelo n8n, com login e status manual
 
 - **Pedido de 22/12** (Thomas): o painel com a mesma tabela de usuários da Carteira e as mesmas opções (login,
@@ -148,12 +197,15 @@ motivo, e **Exportar CSV** (BOM e `;`, sem e-mail nem telefone do comprador). Gl
 | `servidor-teste.js` | os três webhooks no PC (contas de teste, senha 1234; Data Tables em `dados/teste-*.json`) |
 | `coleta_local.py` | roda o Montar Consultas no banco direto (VPN), com o tempo e o tamanho de cada pacote, e grava `dados-local.json` com a carteira |
 | `monta_local.js` | `dados-local.json` → `saida-local.html` (`n8n` como argumento: com os arquivos de `n8n/`) |
-| `prova-local.js` | 136 provas com dado sintético (consultas, cada regra, cada motivo, falhas altas, filtros, HTML, status manual, Validar Status, `n8n/` = fonte, workflow gerado, tamanho dos nós) |
+| `montar-historico.js` | nó **Montar Histórico**: as edições manuais de uma negociação, da mais nova para a mais antiga |
+| `prova-filtros.py` | 35 checagens no Edge, com o histórico de edições: cada gráfico filtra pelo número que mostra, soltar, limpar, conta travada, CSV, F5 volta ao login (porta 5696; uma pasta como argumento guarda as telas) |
+| `prova-local.js` | 155 provas com dado sintético (consultas, cada regra, cada motivo, falhas altas, filtros, HTML, status manual, Validar Status, `n8n/` = fonte, workflow gerado, tamanho dos nós) |
 | `_aplica-modelo.js` · `_roda_no.js` | tema/logos injetados e o `$()` de mentira |
 
 ```
 node _aplica-modelo.js     # só quando o tema ou a logo mudar
 node _prepara-n8n.js && node monta_wf.js && node prova-local.js
+python prova-filtros.py    # os filtros no Edge
 node servidor-teste.js --como bianca     # a página no PC: http://localhost:5683/webhook/paineis/resultados
 python coleta_local.py && node monta_local.js && node monta_local.js n8n     # dado real, com VPN
 ```

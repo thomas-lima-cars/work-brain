@@ -1,6 +1,6 @@
-/* Servidor de teste do Painel de Resultados servido pelo n8n (22/12): imita os três webhooks do workflow com o MESMO
+/* Servidor de teste do Painel de Resultados servido pelo n8n (22/12): imita os webhooks do workflow com o MESMO
    texto dos nós Code de n8n/ (Conferir Acesso, Montar Painel e peças, Validar Status, Validar Senha) e as Data Tables
-   em arquivo, fora do git (dados/teste-status.json e dados/teste-historico.json).
+   em arquivo, fora do git (dados/teste-status.json, teste-cancelamentos.json e teste-historico.json; os anexos em dados/teste-anexos/, no lugar do SharePoint).
 
    node servidor-teste.js [--porta 5683] [--como <usuario>] [--zerar]
      --como   abre a página direto com essa conta de teste, sem a tela de login e sem o CSP sandbox do n8n (só prévia)
@@ -8,7 +8,7 @@
 
    Os dados do banco vêm de dados-local.json (coleta_local.py, fora do git) passados pelo Cruzar Resultados, como o JSON
    que a rodada de hora em hora guarda no SharePoint. Contas de teste (sal de teste, senha 1234): admin (*), bianca e
-   vitor (carteira e resultados), leitor (só lê) e carteira (só a carteira: 403 aqui). A troca de senha grava só na
+   vitor (carteira e resultados, travados na própria carteira), donizeti (livre, troca o consultor), leitor (só lê) e carteira (só a carteira: 403 aqui). A troca de senha grava só na
    memória. */
 const http = require('http');
 const fs = require('fs');
@@ -24,14 +24,18 @@ const COMO = arg('--como', '');
 const SAL = 'sal-de-teste-local';
 const PASTA = path.join(__dirname, 'dados');
 const TAB = path.join(PASTA, 'teste-status.json');
+const CANC = path.join(PASTA, 'teste-cancelamentos.json');
+const ANEXOS = path.join(PASTA, 'teste-anexos');
 const HIST = path.join(PASTA, 'teste-historico.json');
 if (!fs.existsSync(PASTA)) fs.mkdirSync(PASTA);
-if (process.argv.indexOf('--zerar') >= 0 || !fs.existsSync(TAB)) { fs.writeFileSync(TAB, '[]'); fs.writeFileSync(HIST, '[]'); }
+if (process.argv.indexOf('--zerar') >= 0 || !fs.existsSync(TAB)) { fs.writeFileSync(TAB, '[]'); fs.writeFileSync(HIST, '[]'); fs.writeFileSync(CANC, '[]'); }
+if (!fs.existsSync(CANC)) fs.writeFileSync(CANC, '[]');
 
 const usuarios = [
   linha({ usuario: 'admin', nome: 'Admin', senha: '1234', paginas: '*' }, SAL),
   linha({ usuario: 'bianca', nome: 'Bianca', senha: '1234', paginas: 'carteira,resultados', consultor: 'Bianca' }, SAL),
   linha({ usuario: 'vitor', nome: 'Vitor', senha: '1234', paginas: 'carteira,resultados', consultor: 'Vitor' }, SAL),
+  linha({ usuario: 'donizeti', nome: 'Donizeti', senha: '1234', paginas: 'carteira,resultados', trocar: 'sim' }, SAL),
   linha({ usuario: 'leitor', nome: 'Leitor', senha: '1234', paginas: 'resultados', gravar: 'nao' }, SAL),
   linha({ usuario: 'carteira', nome: 'Só Carteira', senha: '1234', paginas: 'carteira' }, SAL)
 ];
@@ -67,7 +71,8 @@ function conferir(req, wh) {
 
 const servidor = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
-  const rotas = { '/webhook/paineis/resultados': 'Login', '/webhook/paineis/resultados-abrir': 'Página', '/webhook/paineis/resultados-salvar': 'Salvar', '/webhook/paineis/resultados-senha': 'Senha' };
+  const rotas = { '/webhook/paineis/resultados': 'Login', '/webhook/paineis/resultados-abrir': 'Página', '/webhook/paineis/resultados-salvar': 'Salvar', '/webhook/paineis/resultados-senha': 'Senha', '/webhook/paineis/resultados-historico': 'Histórico',
+    '/webhook/paineis/resultados-cancelar': 'Cancelar', '/webhook/paineis/resultados-anexo': 'Anexo' };
   /* com --como, a página abre direto, sem a tela de login (prévia) */
   const s = rotas[url] === 'Login' && COMO ? 'Página' : rotas[url];
   if (!s) return responder(res, 404, 'text/plain; charset=utf-8', 'não encontrado');
@@ -94,7 +99,7 @@ const servidor = http.createServer((req, res) => {
     try { body = JSON.parse(corpo); } catch (e) { /* fica texto, como no n8n */ }
     if (s === 'Página') {
       const nos = Object.assign({ 'Conferir Acesso (Página)': [{ json: eu }], 'Ler Dados Guardados': [{ json: JSON.parse(JSON.stringify(GUARDADOS)) }],
-        'Ler Status Manual': lerTab(TAB).map((r) => ({ json: r })) }, PECAS);
+        'Ler Status Manual': lerTab(TAB).map((r) => ({ json: r })), 'Ler Cancelamentos': lerTab(CANC).map((r) => ({ json: r })) }, PECAS);
       const r = roda('n8n/montar-painel.js', nos)[0].json;
       return responder(res, 200, 'text/html; charset=utf-8', r.html, { 'X-Frame-Options': 'DENY' });
     }
@@ -105,6 +110,33 @@ const servidor = http.createServer((req, res) => {
       if (!u) return responder(res, 500, JSONT, JSON.stringify({ ok: false, mensagem: 'A senha não foi gravada.' }));
       Object.assign(u, v.gravar);
       return responder(res, 200, JSONT, JSON.stringify(v.resposta));
+    }
+    if (s === 'Histórico') {
+      const doNeg = lerTab(HIST).map((r, i) => Object.assign({ id: i + 1 }, r)).filter((r) => r.neg === String((body && body.neg) || '-'));
+      return responder(res, 200, JSONT, roda('n8n/montar-historico.js', { 'Webhook Histórico': [{ json: { body: body } }] },
+        (doNeg.length ? doNeg : [{}]).map((r) => ({ json: r })))[0].json.corpo);
+    }
+    if (s === 'Cancelar' || s === 'Anexo') {
+      const tc = lerTab(CANC); const doNeg = tc.filter((r) => r.neg === String((body && body.neg) || '-'));
+      const entrada = (doNeg.length ? doNeg : [{}]).map((r) => ({ json: r }));
+      const noDisco = (caminho) => path.join(ANEXOS, caminho.split('/').slice(-2).map(decodeURIComponent).join('_'));
+      if (s === 'Anexo') {
+        const a = roda('n8n/achar-anexo.js', { 'Webhook Anexo': [{ json: { body: body } }] }, entrada)[0].json;
+        if (!a.achou) return responder(res, a.status, JSONT, JSON.stringify({ ok: false, mensagem: a.mensagem }));
+        return responder(res, 200, 'application/octet-stream', fs.readFileSync(noDisco(a.caminho)), { 'Content-Disposition': 'attachment' });
+      }
+      const nosC = { 'Conferir Acesso (Cancelar)': [{ json: eu }], 'Webhook Cancelar': [{ json: { body: body } }] };
+      const vc = roda('n8n/validar-cancelamento.js', nosC, entrada)[0].json;
+      if (vc.acao !== 'gravar') return responder(res, vc.status, JSONT, JSON.stringify(vc.resposta));
+      if (vc.arquivos.length) {
+        if (!fs.existsSync(ANEXOS)) fs.mkdirSync(ANEXOS);
+        roda('n8n/separar-anexos.js', { 'Validar Cancelamento': [{ json: vc }] }).forEach((i) => fs.writeFileSync(noDisco(i.json.caminho), Buffer.from(i.binary.data.data, 'base64')));
+      }
+      const linhaC = tc.find((r) => r.neg === vc.gravar.neg);
+      if (linhaC) Object.assign(linhaC, vc.gravar); else tc.push(Object.assign({ id: tc.length + 1 }, vc.gravar));
+      fs.writeFileSync(CANC, JSON.stringify(tc, null, 1));
+      fs.writeFileSync(HIST, JSON.stringify(lerTab(HIST).concat([vc.historico]), null, 1));
+      return responder(res, 200, JSONT, JSON.stringify(vc.resposta));
     }
     /* Salvar: Ler Linha (pelo neg) → Validar Status → upsert → histórico */
     const tab = lerTab(TAB);

@@ -6,7 +6,8 @@
    Sai:    UM item: { dados, resumo }   dados é o que o Montar Painel desenha
 
    dados.eventos: uma linha por (evento, comitente)   ev d en cm n sl lance
-   dados.linhas:  uma linha por negociação com lance  id an ev cm pl ve rz cj cn vl st ap ha pg dp da mc mt cp
+   dados.linhas:  uma linha por negociação com lance  id an ev cm pl ve rz cj cn vl st ap ha pg dp da mc mt cp tx tv sg
+   tx = taxa do comprador na transação, tv = a do comitente (null se não há); sg = segmento pela categoria do veículo (pesados = Trucks2you)
 
    ─── APROVAÇÃO DO COMITENTE (minha, 16/12, pelo banco; dominios.md) ─────
    Aprovado                          venda (2, 3, 7) ou venda cancelada (18) com hora de aprovação (seller_at)
@@ -33,8 +34,8 @@
 
    ─── MOTIVO DO CANCELAMENTO (minha, 16/12) ───────────────────────────────
    transactions.cancellation_reason: uma lista fixa do sistema mais "Outro: <texto livre>".
-   Agrupado por palavra, nesta ordem: Falta de pagamento · Pedido do comercial · Pedido do
-   comitente · Desistência do comprador · Veículo ou documentação · Outro · Sem motivo.
+   Agrupado por palavra, nesta ordem: Falta de pagamento do cliente · Pedido do comercial · Pedido do
+   comitente · Desistência do comprador · Veículo ou documentação · Outros · Sem motivo.
    ══════════════════════════════════════════════════════════════════════ */
 
 /* NORMNOME:INICIO — cópia idêntica da carteira-comercial/tratar-carteira.js (prova-local.js confere) */
@@ -174,14 +175,14 @@ const motivo = (s) => {
   const t = semAcento(s);
   if (!t) return 'Sem motivo registrado';
   const w = palavras(t);
-  if (tem(t, ['fluxo financeiro', 'pag', 'prazo', 'sem recurso', 'cobranc', 'boleto', 'inadimpl', 'verba'])) return 'Falta de pagamento';
+  if (tem(t, ['fluxo financeiro', 'pag', 'prazo', 'sem recurso', 'cobranc', 'boleto', 'inadimpl', 'verba'])) return 'Falta de pagamento do cliente';
   if (tem(t, ['comercial'])) return 'Pedido do comercial';
   if (tem(t, ['solicitacao do vendedor', 'vendedor', 'banco', 'comitente', 'scania', 'toyota', 'volkswagen', 'creditas', 'mercado pago']) ||
     tem(w, [' lm ', ' c6 ', ' itau ', ' vwfs '])) return 'Pedido do comitente';
   if (tem(t, ['declin', 'desist', 'desconhec', 'arrepend', 'reconhece', 'conhecimento', 'nao responde', 'solicitou cancel',
     'equivoc', 'errad', 'nao aceitou'])) return 'Desistência do comprador';
   if (tem(t, ['laudo', 'localiza', 'veiculo', 'avaria', 'document', 'renajud', 'sinistro', 'divergen', 'placa'])) return 'Veículo ou documentação';
-  return 'Outro';
+  return 'Outros';
 };
 
 /* ── 3. eventos (com o sem lance, só contado) ────────────────────────── */
@@ -220,7 +221,8 @@ const linhas = (pacotes.negs || []).map((n) => {
     dc: pg === 'Cancelada' ? dias(apr === null ? fim : apr, canc) : null,
     mc: pg === 'Cancelada' ? motivo(n.t_motivo) : '',
     mt: pg === 'Cancelada' ? txt(n.t_motivo).split('Outro: ').join('') : '',
-    cp: pg === 'Cancelada' && pago !== null ? 1 : 0
+    cp: pg === 'Cancelada' && pago !== null ? 1 : 0,
+    tx: pg ? num(n.t_taxa_comprador) : null, tv: pg ? num(n.t_taxa_comitente) : null, sg: n.cat === 'P' ? 'Trucks2you' : n.cat === 'L' ? 'Cars2You' : ''
   };
 });
 if (semEvento) throw new Error(semEvento + ' negociação(ões) de evento que não veio na consulta de eventos.');

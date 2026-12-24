@@ -441,3 +441,6 @@ precificar.
 - **Carteira de Clientes, regras novas** (pedido do Thomas): entra toda loja da Cars2You e da Trucks2you com acesso em 6 meses; sem oferta e sem contato em 6 meses vai ao Marketing; com oferta fica com o consultor que tem ou, sem ele, com o do segmento com menos lojas; temperatura, potencial e prioridade refeitos todo dia. Substitui a regra de 21/12 (volta ao Marketing por falta de acesso). Números em `context/banco-de-dados/projetos/carteira-clientes/indicadores.md`.
 - **Página:** histórico da loja, gráficos como filtros cruzados e CSV fora das contas de consultor (versão `e1e3e101`). A planilha antiga segue alimentando Radar, Painel de Eventos e Omie (D1 aberto).
 - **Manual de uso em PDF e rascunho do e-mail** aos usuários da carteira prontos (pedido do Thomas); em 24/12, ainda não enviado.
+
+## 2026-12-24
+- **Painel de Resultados, pagamento e cancelamento separados** (pedido do Thomas): um botão para cada por venda, Data Table própria para o cancelamento, sete motivos e anexos. Também no dia: gráficos como filtros cruzados e histórico de edições manuais. No ar na versão `b9de68cc`, testado por ele com conta real.

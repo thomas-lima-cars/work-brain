@@ -27,8 +27,8 @@ Data Table **Acesso Paineis** `yYnCUsiEcGeQf8lX` (projeto Cars2You).
 | `senha_hash` | `sha256(SAL + usuario + ':' + senha)`, em hexadecimal |
 | `paginas` | páginas liberadas, separadas por vírgula (`carteira`), ou `*` para todas |
 | `pode_gravar` | `sim` / `nao`: grava nas páginas que gravam |
-| `pode_trocar_consultor` | `sim` / `nao`: só na Carteira de Clientes |
-| `consultor` | se preenchido (e sem `pode_trocar_consultor`), o filtro Consultor fica travado nele (desde 21/12); vazio = vê todos |
+| `pode_trocar_consultor` | `sim` / `nao`: troca o consultor na Carteira de Clientes; nela e nos Resultados (desde 24/12), solta o filtro Consultor e libera o CSV |
+| `consultor` | se preenchido (e sem `pode_trocar_consultor`), o filtro Consultor fica travado nele (Carteira desde 21/12, Resultados desde 24/12); vazio = vê todos |
 | `ativo` | `nao` bloqueia sem apagar |
 
 **Contas em 17/12/2026:** os 7 consultores (bianca, gabriela, isabella, larissa, patricia, renata, vitor; `consultor` =

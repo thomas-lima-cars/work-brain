@@ -160,44 +160,52 @@ if (!DADOS) {
 if (!DADOS || !Array.isArray(DADOS.linhas) || !Array.isArray(DADOS.eventos)) throw new Error(origemDados + ' não trouxe as linhas do painel');
 DADOS.status_em = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 16).split('T').join(' ');
 
-/* ── status manual de pagamento e de cancelamento (22/12, página servida pelo n8n) ──────────
-   O que se lança à mão na janela lateral da tabela mora na Data Table "Resultados Status Manual"
-   (uma linha por negociação: neg, pagamento, motivo, obs, quem, alterado_em) e vale por cima do
-   banco. Aqui entra o que a tabela tem na hora em que a página abre (nó Ler Status Manual); a
-   gravação vai ao webhook paineis/resultados-salvar, que devolve o registro novo. Linha com
-   pagamento e motivo vazios = volta ao banco. A conta que abriu a página vem do Conferir Acesso. */
-let manualLinhas = [];
-try { manualLinhas = $('Ler Status Manual').all().map((i) => i.json); } catch (e) { manualLinhas = []; }
+/* o JSON guardado antes de 24/12 traz os nomes antigos de dois motivos */
+const MOTIVO_NOVO = { 'Falta de pagamento': 'Falta de pagamento do cliente', 'Outro': 'Outros' };
+DADOS.linhas.forEach((l) => { if (MOTIVO_NOVO[l.mc]) l.mc = MOTIVO_NOVO[l.mc]; });
+
+/* ── o que se lança à mão, em duas Data Tables desde 24/12 (uma linha por negociação em cada) ──────────
+   Resultados Status Manual (o pagamento: neg, pagamento, obs, quem, alterado_em) e Resultados Cancelamentos
+   (o pedido de cancelamento: data, solicitante, segmento, taxa, motivo, descrição e anexos). Valem por cima
+   do banco. Aqui entra o que as tabelas têm na hora em que a página abre; as gravações vão aos webhooks
+   paineis/resultados-salvar e paineis/resultados-cancelar, que devolvem o registro novo. Pagamento vazio = volta
+   ao banco; cancelamento com ativo diferente de sim = desfeito. A conta vem do Conferir Acesso. */
+const lerNo = (nome) => { try { return $(nome).all().map((i) => i.json); } catch (e) { return []; } };
+const s0 = (x) => String(x === null || x === undefined ? '' : x).trim();
 DADOS.manual = {};
-manualLinhas.forEach((r) => {
-  const neg = String((r && r.neg) || '').trim();
-  const pg = String((r && r.pagamento) || '').trim();
-  const mc = String((r && r.motivo) || '').trim();
-  if (neg && (pg || mc)) {
-    DADOS.manual[neg] = { pg: pg, mc: mc, em: String(r.alterado_em || ''), obs: String(r.obs || ''), quem: String(r.quem || '') };
-  }
+lerNo('Ler Status Manual').forEach((r) => {
+  const neg = s0(r && r.neg); const pg = s0(r && r.pagamento);
+  if (neg && pg) DADOS.manual[neg] = { pg: pg, em: s0(r.alterado_em), obs: s0(r.obs), quem: s0(r.quem) };
+});
+DADOS.cancel = {};
+lerNo('Ler Cancelamentos').forEach((r) => {
+  const neg = s0(r && r.neg);
+  if (!neg || s0(r.ativo) !== 'sim') return;
+  let ax = [];
+  try { ax = JSON.parse(s0(r.anexos) || '[]'); } catch (e) { ax = []; }
+  DADOS.cancel[neg] = { dt: s0(r.data_solicitacao), so: s0(r.solicitante), sg: s0(r.segmento), tx: s0(r.valor_taxa) === '' ? null : Number(r.valor_taxa),
+    mo: s0(r.motivo), ds: s0(r.descricao), ax: ax.map((a) => ({ id: a.id, nome: a.nome, tam: a.tam })), quem: s0(r.quem), em: s0(r.alterado_em) };
 });
 let contaEu = null;
 try { contaEu = $('Conferir Acesso (Página)').first().json; } catch (e) { contaEu = null; }
 DADOS.eu = { usuario: String((contaEu && contaEu.usuario) || ''), nome: String((contaEu && contaEu.nome) || ''),
-  pode_gravar: !!(contaEu && contaEu.pode_gravar) };
+  pode_gravar: !!(contaEu && contaEu.pode_gravar), pode_trocar_consultor: !!(contaEu && contaEu.pode_trocar_consultor),
+  consultor: String((contaEu && contaEu.consultor) || '') };
 aplicaManual(DADOS);
 
 /* ══════════════════════════════════════════════════════════════════════
-   aplicaManual(D) — o status manual (D.manual = { NEG: { pg, mc, em, obs, quem } }) por cima do
-   banco, na negociação pelo id. Roda aqui e no navegador (toString), a cada gravação: antes de
-   aplicar, devolve a cada linha o que veio do banco (l.bd). Só vale em venda aprovada (com
-   pagamento no banco); a negociação sem venda, ou que saiu do painel, vai para D.manual_fora.
-   pg vazio = pagamento do banco; mc vazio = motivo do banco. O motivo só vale com a venda
-   cancelada (no banco ou à mão); cancelada sem motivo em lugar nenhum = Sem motivo registrado.
-   Pago à mão: dias até pagar = do aprovado (ou do fim do evento) até o lançamento. Cancelada à
-   mão: dias até cancelar idem, e o texto do motivo é o do banco ou a observação. Aguardando ou em
-   confirmação à mão: dias em aberto até a hora do painel.
+   aplicaManual(D) — o que foi lançado à mão por cima do banco, na negociação pelo id: o pagamento
+   (D.manual = { NEG: { pg, em, obs, quem } } → l.mn) e o cancelamento (D.cancel = { NEG: { dt, so, sg, tx,
+   mo, ds, ax, quem, em } } → l.cx). Roda aqui e no navegador (toString), a cada gravação: antes de aplicar,
+   devolve a cada linha o que veio do banco (l.bd). Só vale em venda aprovada (com pagamento no banco); a
+   negociação sem venda, ou que saiu do painel, vai para D.manual_fora.
+   Pago à mão: dias até pagar = do aprovado (ou do fim do evento) até o lançamento. Aguardando ou em
+   confirmação: dias em aberto até a hora do painel. O cancelamento lançado vence o pagamento lançado: a
+   venda vira Cancelada, com o motivo e a descrição dele e os dias até a data da solicitação (se o banco já
+   dizia Cancelada, valem os dias do banco).
    ══════════════════════════════════════════════════════════════════════ */
 function aplicaManual(D) {
-  const PGS = ['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada'];
-  const MCS = ['Falta de pagamento', 'Desistência do comprador', 'Pedido do comitente', 'Pedido do comercial',
-    'Veículo ou documentação', 'Outro', 'Sem motivo registrado'];
+  const PGS = ['Pago', 'Em confirmação', 'Aguardando pagamento'];
   const CAMPOS = ['pg', 'dp', 'da', 'dc', 'mc', 'mt', 'cp'];
   const ms = (s) => {
     const t = String(s || '');
@@ -209,47 +217,57 @@ function aplicaManual(D) {
   D.eventos.forEach((e) => { fim[e.ev] = e.d; });
   const porId = {};
   D.linhas.forEach((l) => {
-    if (l.bd) { CAMPOS.forEach((k) => { l[k] = l.bd[k]; }); delete l.bd; delete l.mn; }
+    if (l.bd) { CAMPOS.forEach((k) => { l[k] = l.bd[k]; }); delete l.bd; delete l.mn; delete l.cx; }
     porId[String(l.id)] = l;
   });
   const M = D.manual || {};
+  const X = D.cancel || {};
   const fora = [];
-  Object.keys(M).forEach((neg) => {
-    const m = M[neg];
-    if (!m) return;
-    const pg = PGS.indexOf(m.pg) >= 0 ? m.pg : '';
-    const mc = MCS.indexOf(m.mc) >= 0 ? m.mc : '';
-    if (!pg && !mc) return;
+  Object.keys(Object.assign({}, M, X)).forEach((neg) => {
+    const m = M[neg] && PGS.indexOf(M[neg].pg) >= 0 ? M[neg] : null;
+    const c = X[neg] || null;
+    if (!m && !c) return;
     const l = porId[neg];
     if (!l || !l.pg) { fora.push(neg); return; }
     l.bd = {};
     CAMPOS.forEach((k) => { l.bd[k] = l[k]; });
-    l.mn = { pg: pg, mc: mc, em: m.em || '', obs: m.obs || '', quem: m.quem || '' };
-    if (pg && pg !== l.bd.pg) {
-      const f = ms(fim[l.ev]);
-      const base = f === null ? null : f + (l.ha !== null && l.ha !== undefined ? l.ha * 3600000 : 0);
-      l.pg = pg; l.dp = null; l.da = null; l.dc = null; l.mc = ''; l.mt = ''; l.cp = 0;
-      if (pg === 'Pago') l.dp = dias(base, ms(m.em));
-      else if (pg === 'Cancelada') {
-        l.dc = dias(base, ms(m.em));
-        l.mc = l.bd.mc || 'Sem motivo registrado'; l.mt = l.bd.mt || m.obs || ''; l.cp = l.bd.pg === 'Pago' ? 1 : 0;
-      } else l.da = dias(base, ms(D.agora));
+    const f = ms(fim[l.ev]);
+    const base = f === null ? null : f + (l.ha !== null && l.ha !== undefined ? l.ha * 3600000 : 0);
+    if (m) {
+      l.mn = { pg: m.pg, em: m.em || '', obs: m.obs || '', quem: m.quem || '' };
+      if (m.pg !== l.bd.pg) {
+        l.pg = m.pg; l.dp = null; l.da = null; l.dc = null; l.mc = ''; l.mt = ''; l.cp = 0;
+        if (m.pg === 'Pago') l.dp = dias(base, ms(m.em)); else l.da = dias(base, ms(D.agora));
+      }
     }
-    if (mc && l.pg === 'Cancelada') { l.mc = mc; if (!l.mt) l.mt = m.obs || ''; }
+    if (c) {
+      l.cx = c;
+      const paga = l.pg === 'Pago';
+      if (l.pg !== 'Cancelada') {
+        const d = l.bd.pg === 'Cancelada' ? l.bd.dc : dias(base, ms(c.dt + ' 23:59'));
+        l.pg = 'Cancelada'; l.dp = null; l.da = null; l.dc = d === null ? null : Math.max(0, d); l.cp = paga || l.bd.cp ? 1 : 0;
+      }
+      l.mc = c.mo; l.mt = c.ds || '';
+    }
   });
   D.manual_fora = fora.sort();
   return D;
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   calcula(D, F) — a conta inteira para o filtro F = {cm, mes, ev, cn}.
+   calcula(D, F) — a conta inteira para o filtro F = {cm, mes, ev, cn, ap, pg, mc, fx, et}. Vazio ou
+   ausente = sem filtro. cn '__sem__' = sem consultor; pg também aceita 'Sem venda', 'Pagamento manual' e
+   'Cancelamento lançado';
+   fx = faixa de tempo em aberto; et = etapa do funil (Aprovados, Não cancelados, Pagos).
    ══════════════════════════════════════════════════════════════════════ */
 function calcula(D, F) {
   const AP = ['Aprovado', 'Aprovado na contraproposta', 'Aprovação automática', 'Aguardando o comitente',
     'Contraproposta com o comprador', 'Recusado pelo comitente', 'Contra recusada pelo comprador', 'Em andamento'];
   const PG = ['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada'];
-  const MC = ['Falta de pagamento', 'Desistência do comprador', 'Pedido do comitente', 'Pedido do comercial',
-    'Veículo ou documentação', 'Outro', 'Sem motivo registrado'];
+  /* os sete da janela de cancelamento e os que só o banco tem (agrupados do texto da operação) */
+  const MO = ['Falta de pagamento do cliente', 'Desistência do comprador', 'Comitente retirou a placa', 'Veículo com problema não informado',
+    'Erro no anúncio', 'Duplicidade', 'Outros'];
+  const MC = MO.slice(0, 6).concat(['Pedido do comitente', 'Pedido do comercial', 'Veículo ou documentação', 'Outros', 'Sem motivo registrado']);
   const FX = [['Até 2 dias', 0, 2], ['3 a 5 dias', 2, 5], ['6 a 10 dias', 5, 10], ['11 a 30 dias', 10, 30], ['Mais de 30 dias', 30, 1e9]];
   if (!D.evMap) {
     D.evMap = {};
@@ -260,8 +278,19 @@ function calcula(D, F) {
     const e = E[ev];
     return !!e && (!F.mes || e.d.slice(0, 7) === F.mes) && (!F.ev || String(ev) === F.ev) && (!F.cm || cm === F.cm);
   };
-  const L = D.linhas.filter((l) => evOk(l.ev, l.cm) && (F.cn === '' || l.cn === F.cn));
-  const EV = D.eventos.filter((e) => evOk(e.ev, e.cm));
+  const aprovado = (l) => l.ap === 'Aprovado' || l.ap === 'Aprovado na contraproposta' || l.ap === 'Aprovação automática';
+  const aberto = (l) => l.pg === 'Aguardando pagamento' || l.pg === 'Em confirmação';
+  const naFaixa = (l, f) => l.da !== null && (l.da > f[1] && l.da <= f[2] || (f[1] === 0 && l.da <= 0));
+  const fxF = F.fx ? FX.find((f) => f[0] === F.fx) : null;
+  const cnF = F.cn === '__sem__' ? '' : F.cn;
+  const passa = (l) => (!F.cn || l.cn === cnF) && (!F.ap || l.ap === F.ap) &&
+    (!F.pg || (F.pg === 'Sem venda' ? !l.pg : F.pg === 'Pagamento manual' ? !!l.mn : F.pg === 'Cancelamento lançado' ? !!l.cx : l.pg === F.pg)) &&
+    (!F.mc || l.mc === F.mc) && (!fxF || (aprovado(l) && aberto(l) && naFaixa(l, fxF))) &&
+    (!F.et || (aprovado(l) && (F.et === 'Aprovados' || (F.et === 'Pagos' ? l.pg === 'Pago' : l.pg !== 'Cancelada'))));
+  /* filtro que olha a negociação: o veículo sem lance não tem negociação, então sai da conta */
+  const porNeg = !!(F.cn || F.ap || F.pg || F.mc || F.fx || F.et);
+  const L = D.linhas.filter((l) => evOk(l.ev, l.cm) && passa(l));
+  const EV = porNeg ? L : D.eventos.filter((e) => evOk(e.ev, e.cm));
   const conta = (lista, f) => lista.filter(f).length;
   const soma = (lista, f) => lista.filter(f).reduce((s, l) => s + (l.vl || 0), 0);
   const mediana = (arr) => {
@@ -270,13 +299,11 @@ function calcula(D, F) {
     const m = Math.floor(a.length / 2);
     return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
   };
-  const aprovado = (l) => l.ap === 'Aprovado' || l.ap === 'Aprovado na contraproposta' || l.ap === 'Aprovação automática';
-  const aberto = (l) => l.pg === 'Aguardando pagamento' || l.pg === 'Em confirmação';
   const A = L.filter(aprovado);
   const semBaixa = (l) => D.sem_baixa.indexOf(l.cm) >= 0;
   const kpi = {
     lance: L.length, eventos: Object.keys(EV.reduce((o, e) => { o[e.ev] = 1; return o; }, {})).length,
-    sem_lance: F.cn === '' ? EV.reduce((s, e) => s + e.sl, 0) : null,
+    sem_lance: porNeg ? null : EV.reduce((s, e) => s + e.sl, 0),
     aprovados: A.length, aguardando: conta(L, (l) => l.ap === 'Aguardando o comitente'),
     recusados: conta(L, (l) => l.ap === 'Recusado pelo comitente'),
     horas_aprovar: mediana(L.map((l) => l.ha)),
@@ -315,7 +342,7 @@ function calcula(D, F) {
   /* vendas em aberto por tempo (desde a aprovação) */
   const ab = A.filter(aberto);
   const faixas = FX.map((f) => {
-    const ls = ab.filter((l) => l.da !== null && l.da > f[1] && l.da <= f[2] || (f[1] === 0 && l.da !== null && l.da <= 0));
+    const ls = ab.filter((l) => naFaixa(l, f));
     return { fx: f[0], n: ls.length, valor: ls.reduce((s, l) => s + (l.vl || 0), 0), sem_baixa: ls.filter(semBaixa).length };
   });
 
@@ -337,7 +364,7 @@ function calcula(D, F) {
     if (l.pg === 'Pago') o.pagos++; else if (l.pg === 'Cancelada') o.canceladas++; else o.abertos++;
   });
   const porCons = Object.keys(co).map((k) => co[k]).sort((a, b) => (a.cn === '') - (b.cn === '') || b.vendas - a.vendas || b.valor - a.valor);
-  return { linhas: L, kpi: kpi, funil: funil, porCm: porCm, faixas: faixas, motivos: motivos, porCons: porCons, AP: AP, PG: PG, MC: MC };
+  return { linhas: L, kpi: kpi, funil: funil, porCm: porCm, faixas: faixas, motivos: motivos, porCons: porCons, AP: AP, PG: PG, MC: MC, MO: MO };
 }
 
 /* APP:INICIO */
@@ -371,12 +398,18 @@ function APP(D) {
   const CL_AP = { 'Aprovado': 'a-apr', 'Aprovado na contraproposta': 'a-con', 'Aprovação automática': 'a-aut', 'Aguardando o comitente': 'a-agu',
     'Contraproposta com o comprador': 'a-cco', 'Recusado pelo comitente': 'a-rec', 'Contra recusada pelo comprador': 'a-crc', 'Em andamento': 'a-and' };
   const CL_PG = { 'Pago': 'p-pag', 'Em confirmação': 'p-con', 'Aguardando pagamento': 'p-agu', 'Cancelada': 'p-can' };
-  const F = { cm: '', mes: '', ev: '', cn: '' };
-  const T = { ap: '', pg: '', mc: '' };
+  /* os mesmos filtros nos seletores e nos gráficos: valem para a página inteira (24/12) */
+  const F = { cm: '', mes: '', ev: '', cn: '', ap: '', pg: '', mc: '', fx: '', et: '' };
+  const SEL = { cm: '#f-cm', mes: '#f-mes', ev: '#f-ev', cn: '#f-cn', ap: '#t-ap', pg: '#t-pg', mc: '#t-mc' };
+  const ROT = { cm: 'Comitente', mes: 'Mês', ev: 'Evento', cn: 'Consultor', ap: 'Aprovação', pg: 'Pagamento', mc: 'Motivo', fx: 'Em aberto', et: 'Etapa' };
+  const SEM = '__sem__';
+  /* conta de consultor (consultor preenchido e sem troca de consultor): filtro travado na carteira dela e sem CSV,
+     como na Carteira de Clientes. Donizeti e admin veem todas. */
+  const trava = () => (D.eu.consultor && !D.eu.pode_trocar_consultor ? D.eu.consultor : '');
   let R = null; let ordem = { k: 'd', dir: -1 }; let busca = ''; let mostra = 100;
   const EV = {};
   D.eventos.forEach((e) => { EV[e.ev] = e; });
-  D.manual = D.manual || {};
+  D.manual = D.manual || {}; D.cancel = D.cancel || {};
   aplicaManual(D);
 
   /* ── filtros do topo ── */
@@ -395,16 +428,82 @@ function APP(D) {
       '<option value="' + e.ev + '"' + (String(e.ev) === F.ev ? ' selected' : '') + '>' + dataBr(e.d).slice(0, 5) + ' · ' + esc(e.en) + '</option>').join('');
   }
   opcoesEvento();
-  $('#f-cn').innerHTML = '<option value="">Todos os consultores</option>' +
-    unicos(D.linhas.filter((l) => l.rz || l.cj), (l) => l.cn).sort((a, b) => (a === '') - (b === '') || (a < b ? -1 : 1))
-      .map((c) => '<option value="' + esc(c) + '">' + esc(nomeCons(c)) + '</option>').join('');
-  $('#f-cn').value = '';
-  $('#f-cm').addEventListener('change', (e) => { F.cm = e.target.value; opcoesEvento(); mostra = 100; render(); });
-  $('#f-mes').addEventListener('change', (e) => { F.mes = e.target.value; opcoesEvento(); mostra = 100; render(); });
-  $('#f-ev').addEventListener('change', (e) => { F.ev = e.target.value; mostra = 100; render(); });
-  $('#f-cn').addEventListener('change', (e) => { F.cn = e.target.value; mostra = 100; render(); });
-  [['#t-ap', 'ap'], ['#t-pg', 'pg'], ['#t-mc', 'mc']].forEach((p) => {
-    $(p[0]).addEventListener('change', (ev) => { T[p[1]] = ev.target.value; mostra = 100; tabela(); });
+  const consultores = unicos(D.linhas.filter((l) => l.rz || l.cj), (l) => l.cn).sort((a, b) => (a === '') - (b === '') || (a < b ? -1 : 1));
+  if (trava()) {
+    F.cn = trava();
+    $('#f-cn').innerHTML = '<option value="' + esc(F.cn) + '">' + esc(F.cn) + '</option>';
+    $('#f-cn').disabled = true; $('#f-cn').title = 'Travado na sua carteira';
+    $('#exporta').remove();
+  } else {
+    $('#f-cn').innerHTML = '<option value="">Todos os consultores</option>' + consultores
+      .map((c) => '<option value="' + esc(c || SEM) + '">' + esc(nomeCons(c)) + '</option>').join('');
+    if (D.eu.consultor && consultores.indexOf(D.eu.consultor) >= 0) F.cn = D.eu.consultor;
+  }
+  function muda(k, v) {
+    if (k === 'cn' && trava()) return;
+    F[k] = v;
+    if (k === 'cm' || k === 'mes') opcoesEvento();
+    mostra = 100;
+  }
+  Object.keys(SEL).forEach((k) => { $(SEL[k]).addEventListener('change', (e) => { muda(k, e.target.value); render(); }); });
+
+  /* ── filtros cruzados (como na Carteira, 23/12): clicar num gráfico filtra os outros, os indicadores e a tabela;
+     clicar de novo solta. O gráfico clicado ignora o próprio filtro e apaga as outras opções. ── */
+  function nomeFiltro(k) {
+    if (k === 'mes') return mesNome(F.mes);
+    if (k === 'ev') return EV[F.ev] ? dataBr(EV[F.ev].d).slice(0, 5) + ' · ' + EV[F.ev].en : F.ev;
+    if (k === 'cn') return F.cn === SEM ? nomeCons('') : F.cn;
+    return F[k];
+  }
+  function etiquetas() {
+    const at = Object.keys(F).filter((k) => F[k] && !(k === 'cn' && trava()));
+    $('#ativos').innerHTML = at.length ? at.map((k) => '<button type="button" class="ativo" data-tira="' + k + '" title="Tirar este filtro">' +
+      esc(ROT[k] + ': ' + nomeFiltro(k)) + ' <span aria-hidden="true">×</span></button>').join('') +
+      '<button type="button" class="link" data-tira="tudo">Limpar filtros</button>' : 'Clique nos gráficos para filtrar.';
+    Object.keys(SEL).forEach((k) => { $(SEL[k]).value = F[k]; });
+  }
+  /* a conta de um gráfico sem os filtros que ele mesmo controla */
+  function semOs(ks) {
+    const tira = ks.filter((k) => F[k] && !(k === 'cn' && trava()));
+    if (!tira.length) return R;
+    const G = Object.assign({}, F);
+    tira.forEach((k) => { G[k] = ''; });
+    return calcula(D, G);
+  }
+  /* atributos de um item clicável; val vazio = item que não filtra */
+  function atr(k, val) {
+    if (!val || (k === 'cn' && trava())) return ' tabindex="0"';
+    return ' role="button" tabindex="0" aria-pressed="' + (F[k] === val) + '" data-filtro="' + k + '" data-valor="' + esc(val) + '"';
+  }
+  const apagado = (k, val) => (F[k] && F[k] !== val && !(k === 'cn' && trava()) ? ' class="apagado"' : '');
+  function cruzar(ev) {
+    if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return;
+    const a = ev.target.closest ? ev.target.closest('[data-filtro]') : null;
+    if (!a) return;
+    ev.preventDefault();
+    const k = a.getAttribute('data-filtro'); const val = a.getAttribute('data-valor');
+    const seg = ev.target.closest('[data-seg]');
+    if (seg) {
+      /* pedaço da barra: o comitente e a situação juntos */
+      const k2 = seg.getAttribute('data-seg'); const v2 = seg.getAttribute('data-cat');
+      const ja = F[k] === val && F[k2] === v2;
+      muda(k, ja ? '' : val); muda(k2, ja ? '' : v2);
+    } else muda(k, F[k] === val ? '' : val);
+    const alvo = a.closest('[id]').id;
+    render();
+    const volta = Array.prototype.find.call(document.querySelectorAll('[data-filtro]'), (x) => x.getAttribute('data-filtro') === k &&
+      x.getAttribute('data-valor') === val && x.closest('[id]').id === alvo);
+    if (volta) volta.focus({ preventScroll: true });
+  }
+  ['#l-ap', '#l-pg', '#g-ap', '#g-pg', '#funil', '#l-ab', '#l-mc', '#l-cons'].forEach((s) => {
+    $(s).addEventListener('click', cruzar); $(s).addEventListener('keydown', cruzar);
+  });
+  $('#ativos').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-tira]');
+    if (!b) return;
+    const k = b.getAttribute('data-tira');
+    (k === 'tudo' ? Object.keys(F) : [k]).forEach((x) => { if (F[x]) muda(x, ''); });
+    render();
   });
 
   /* ── balão (regra 8b) ── */
@@ -441,7 +540,7 @@ function APP(D) {
       const pcTot = v0 ? pc(f[1] / v0) : '—'; const ant = i > 0 ? etapas[i - 1][1] : null; const tn = nf(f[1]);
       const cabe = Math.min(wt, wb) >= tn.length * 7.4 + 14;
       s += '<text class="f-rot" x="0" y="' + meio + '">' + esc(f[0]) + '</text>' +
-        '<polygon class="f-forma" points="' + pts + '" tabindex="0" data-dica="' +
+        '<polygon class="f-forma' + (F.et === f[0] ? ' sel' : F.et ? ' apagado' : '') + '" points="' + pts + '"' + atr('et', i ? f[0] : '') + ' aria-label="' + esc(f[0] + ': ' + tn) + '" data-dica="' +
         esc('<b>' + esc(f[0]) + '</b><br>' + tn + ' veículos · ' + pcTot + ' dos com lance' +
           (i ? '<br>' + (ant ? pc(f[1] / ant) : '—') + ' da etapa anterior' : '')) + '"/>' +
         (cabe ? '<text class="f-txt" x="' + c + '" y="' + meio + '" text-anchor="middle">' + tn + '</text>'
@@ -458,20 +557,22 @@ function APP(D) {
   /* ── barra empilhada por comitente (aprovação ou pagamento) ── */
   function pilhas(alvo, lista, cats, cls, chave, total, dicaExtra, valorTxt) {
     const ls = lista.filter((x) => x[total] > 0);
+    const cor = cats.indexOf(F[chave]) >= 0 ? F[chave] : '';
     alvo.innerHTML = ls.map((x) => {
-      const seg = cats.map((k) => (x[chave][k] ? '<i class="' + cls[k] + '" style="width:' + (100 * x[chave][k] / x[total]).toFixed(2) + '%"></i>' : '')).join('');
+      const seg = cats.map((k) => (x[chave][k] ? '<i class="' + cls[k] + (cor && cor !== k ? ' fraco' : '') + '" data-seg="' + chave + '" data-cat="' + esc(k) + '" style="width:' +
+        (100 * x[chave][k] / x[total]).toFixed(2) + '%"></i>' : '')).join('');
       const d = '<b>' + esc(x.cm) + '</b><br>' + cats.filter((k) => x[chave][k]).map((k) => '<span class="amostra ' + cls[k] + '"></span>' + k + ': ' +
         nf(x[chave][k]) + ' (' + pc(x[chave][k] / x[total]) + ')').join('<br>') + dicaExtra(x);
-      return '<li tabindex="0" data-dica="' + esc(d) + '"><span class="nome">' + esc(x.cm) + (x.sem_baixa && chave === 'pg' ? ' <span class="tag atencao mini">sem baixa</span>' : '') +
+      return '<li' + apagado('cm', x.cm) + atr('cm', x.cm) + ' data-dica="' + esc(d) + '"><span class="nome">' + esc(x.cm) + (x.sem_baixa && chave === 'pg' ? ' <span class="tag atencao mini">sem baixa</span>' : '') +
         '<span class="sub dim">' + nf(x[total]) + (chave === 'pg' ? (x[total] === 1 ? ' venda' : ' vendas') : ' com lance') + '</span>' +
         '</span><span class="pilha">' + seg + '</span><span class="val num">' + valorTxt(x) + '</span></li>';
     }).join('') || '<li class="dim">Nenhum veículo neste recorte.</li>';
   }
 
   /* ── lista com barra (faixas de tempo, motivos, consultores) ── */
-  function barras(alvo, itens, vazio) {
+  function barras(alvo, itens, vazio, k) {
     const max = Math.max(1, ...itens.map((x) => x.n));
-    alvo.innerHTML = itens.map((x, i) => '<li tabindex="0" data-dica="' + esc(x.dica) + '">' +
+    alvo.innerHTML = itens.map((x, i) => '<li' + apagado(k, x.val) + atr(k, x.val) + ' data-dica="' + esc(x.dica) + '">' +
       '<span class="pos num">' + (x.pos === false ? '' : i + 1) + '</span><span><span class="nome">' + esc(x.nome) + '</span>' +
       '<span class="barra">' + (x.segs || [['', x.n]]).map((s) => '<i class="' + s[0] + '" style="width:' + (100 * s[1] / max).toFixed(1) + '%"></i>').join('') +
       '</span></span><span class="val num">' + nf(x.n) + '<span class="sub dim">' + esc(x.sub) + '</span></span></li>').join('') ||
@@ -489,9 +590,7 @@ function APP(D) {
     { k: 'mc', t: 'Cancelamento', v: (x) => x.mc || '~' },
     { k: 'cn', t: 'Consultor', v: (x) => (x.cn || '~') }
   ];
-  const casa = (x) => (!T.ap || x.ap === T.ap) && (!T.pg || (T.pg === 'Sem venda' ? !x.pg : T.pg === 'Status manual' ? !!x.mn : x.pg === T.pg)) &&
-    (!T.mc || x.mc === T.mc) &&
-    (!busca || [x.pl, x.ve, x.rz, x.cj, EV[x.ev].en, x.cm, x.id, x.an, x.mt, nomeCons(x.cn), x.mn ? x.mn.obs + ' ' + x.mn.quem : '']
+  const casa = (x) => (!busca || [x.pl, x.ve, x.rz, x.cj, EV[x.ev].en, x.cm, x.id, x.an, x.mt, nomeCons(x.cn), x.mn ? x.mn.obs + ' ' + x.mn.quem : '', x.cx ? x.cx.so + ' ' + x.cx.quem : '']
       .join(' ').toLowerCase().indexOf(busca) >= 0);
   function filtradas() {
     const c = COLS.find((x) => x.k === ordem.k);
@@ -502,20 +601,32 @@ function APP(D) {
   }
   const ST = { 1: 'Ativo', 2: 'Aguardando pagamento', 3: 'Aguardando confirmação de pagamento', 7: 'Vendido', 8: 'Suspenso',
     9: 'Em análise do comprador', 13: 'Em análise do vendedor', 14: 'Vendedor rejeitou', 15: 'Comprador rejeitou', 18: 'Venda cancelada' };
+  const anexosTxt = (n) => nf(n) + (n === 1 ? ' anexo' : ' anexos');
   function pagamentoCel(x) {
     if (!x.pg) return '<span class="dim">—</span>';
     let sub = '';
     if (x.pg === 'Pago') sub = x.dp !== null ? 'em ' + tempoD(x.dp) : 'sem data de pagamento';
     else if (x.pg === 'Cancelada') sub = x.cp ? 'depois de paga' : x.dc !== null ? 'em ' + tempoD(x.dc) : '';
     else sub = x.da !== null ? 'há ' + tempoD(x.da) : '';
+    const botao = '<button class="botao mini" type="button" data-abre="pg">Pagamento</button>';
     if (x.mn) {
-      const d = '<b>Status manual</b><br>' + esc([x.mn.pg, x.mn.mc].filter(Boolean).join(' · ')) + ' · ' + esc(dataHoraBr(x.mn.em)) +
-        (x.mn.quem ? ' · ' + esc(x.mn.quem) : '') + (x.mn.obs ? '<br>' + esc(x.mn.obs) : '') + '<br>No banco: ' + esc(x.bd.pg) +
-        (x.bd.pg === 'Cancelada' ? ' · ' + esc(x.bd.mc || 'Sem motivo registrado') : '');
+      const d = '<b>Pagamento manual</b><br>' + esc(x.mn.pg) + ' · ' + esc(dataHoraBr(x.mn.em)) +
+        (x.mn.quem ? ' · ' + esc(x.mn.quem) : '') + (x.mn.obs ? '<br>' + esc(x.mn.obs) : '') + '<br>No banco: ' + esc(x.bd.pg);
       return '<span class="tag ' + CL_PG[x.pg] + '" tabindex="0" data-dica="' + esc(d) + '">' + esc(x.pg) + '</span>' +
-        '<span class="tag mini manual">manual</span><span class="sub dim">' + esc(sub ? sub + ' · ' : '') + 'banco: ' + esc(x.bd.pg) + '</span>';
+        '<span class="tag mini manual">manual</span><span class="sub dim">' + esc(sub ? sub + ' · ' : '') + 'banco: ' + esc(x.bd.pg) + '</span>' + botao;
     }
-    return '<span class="tag ' + CL_PG[x.pg] + '">' + esc(x.pg) + '</span><span class="sub dim">' + esc(sub) + '</span>';
+    return '<span class="tag ' + CL_PG[x.pg] + '">' + esc(x.pg) + '</span><span class="sub dim">' + esc(sub) + '</span>' + botao;
+  }
+  function cancelamentoCel(x) {
+    if (!x.pg) return '<span class="dim">—</span>';
+    const botao = '<button class="botao mini" type="button" data-abre="cx">Cancelamento</button>';
+    if (!x.cx) return (x.mc ? '<span>' + esc(x.mc) + '</span><span class="sub dim">' + esc(x.mt) + '</span>' : '<span class="dim">—</span><br>') + botao;
+    const c = x.cx;
+    const d = '<b>Cancelamento lançado</b><br>' + esc(dataHoraBr(c.em)) + (c.quem ? ' · ' + esc(c.quem) : '') +
+      (c.ds ? '<br>' + esc(c.ds.length > 200 ? c.ds.slice(0, 200) + '…' : c.ds) : '') +
+      (c.ax.length ? '<br>' + c.ax.map((a) => esc(a.nome)).join('<br>') : '') + '<br>No banco: ' + esc(x.bd.pg) + (x.bd.mc ? ' · ' + esc(x.bd.mc) : '');
+    return '<span tabindex="0" class="com-dica" data-dica="' + esc(d) + '">' + esc(c.mo) + '</span><span class="tag mini manual">manual</span>' +
+      '<span class="sub dim">pedido em ' + esc(dataBr(c.dt)) + ' · ' + esc(c.so) + (c.ax.length ? ' · ' + anexosTxt(c.ax.length) : '') + '</span>' + botao;
   }
   function tabela() {
     const ls = filtradas();
@@ -525,7 +636,7 @@ function APP(D) {
       '</span></button></th>').join('') + '</tr>';
     $('#t-corpo').innerHTML = ls.slice(0, mostra).map((x) => {
       const e = EV[x.ev];
-      return '<tr class="clic" tabindex="0" data-id="' + esc(x.id) + '"><td><span class="forte sem-quebra">' + esc(x.cm) + '</span><span class="sub dim">' + dataBr(e.d).slice(0, 5) + ' · ' + esc(e.en) + '</span></td>' +
+      return '<tr data-id="' + esc(x.id) + '"><td><span class="forte sem-quebra">' + esc(x.cm) + '</span><span class="sub dim">' + dataBr(e.d).slice(0, 5) + ' · ' + esc(e.en) + '</span></td>' +
         '<td class="sem-quebra">' +
         '<span class="forte">' + esc(placaFmt(x.pl)) + '</span><span class="sub dim">' + esc(x.ve) + '</span>' +
         '<span class="sub dim">anúncio ' + x.an + '</span></td>' +
@@ -534,8 +645,7 @@ function APP(D) {
         '<td><span class="tag ' + CL_AP[x.ap] + '">' + esc(x.ap) + '</span><span class="sub dim">' +
         esc(x.ha !== null ? 'em ' + tempoH(x.ha) : (ST[x.st] || '')) + '</span></td>' +
         '<td>' + pagamentoCel(x) + '</td>' +
-        '<td>' + (x.mc ? '<span>' + esc(x.mc) + '</span>' + (x.mn && x.mn.mc && x.pg === 'Cancelada' ? '<span class="tag mini manual">manual</span>' : '') +
-          '<span class="sub dim">' + esc(x.mt) + '</span>' : '<span class="dim">—</span>') + '</td>' +
+        '<td>' + cancelamentoCel(x) + '</td>' +
         '<td class="sem-quebra">' + (x.rz || x.cj ? esc(nomeCons(x.cn)) : '<span class="dim">—</span>') + '</td></tr>';
     }).join('') || '<tr><td colspan="' + COLS.length + '" class="dim">Nenhuma negociação neste recorte.</td></tr>';
     const resta = ls.length - mostra;
@@ -553,11 +663,13 @@ function APP(D) {
   $('#mais').addEventListener('click', () => { mostra += 100; tabela(); });
 
   /* ── exportar ── */
-  $('#exporta').addEventListener('click', () => {
+  if (!trava()) $('#exporta').addEventListener('click', () => {
     const cab = ['Comitente', 'Data do evento', 'Evento', 'Negociação', 'Anúncio', 'Placa', 'Veículo', 'Comprador', 'CNPJ', 'Consultor',
       'Oferta vencedora', 'Status no sistema', 'Aprovação', 'Horas até aprovar', 'Pagamento', 'Dias até pagar', 'Dias em aberto',
       'Dias até cancelar', 'Cancelada depois de paga', 'Motivo do cancelamento', 'Motivo registrado',
-      'Pagamento no banco', 'Motivo no banco', 'Status manual em', 'Status manual por', 'Observação do status manual'];
+      'Pagamento no banco', 'Motivo no banco', 'Pagamento manual em', 'Pagamento manual por', 'Observação do pagamento manual',
+      'Cancelamento: data da solicitação', 'Cancelamento: solicitante', 'Segmento', 'Valor da taxa', 'Cancelamento: descrição', 'Cancelamento: anexos',
+      'Cancelamento lançado em', 'Cancelamento lançado por'];
     const q = (v) => {
       const s = String(v === null || v === undefined ? '' : v);
       return s.indexOf(';') >= 0 || s.indexOf('"') >= 0 || s.indexOf(String.fromCharCode(10)) >= 0 ? '"' + s.split('"').join('""') + '"' : s;
@@ -567,7 +679,9 @@ function APP(D) {
     const out = [cab.map(q).join(';')].concat(ls.map((x) => [x.cm, dataHoraBr(EV[x.ev].d), EV[x.ev].en, x.id, x.an, placaFmt(x.pl), x.ve,
       x.rz, cnpjFmt(x.cj), x.rz || x.cj ? nomeCons(x.cn) : '', brlc(x.vl), ST[x.st] || x.st, x.ap, dec(x.ha), x.pg, dec(x.dp), dec(x.da),
       dec(x.dc), x.pg === 'Cancelada' ? (x.cp ? 'Sim' : 'Não') : '', x.mc, x.mt,
-      x.mn ? x.bd.pg : x.pg, x.mn ? x.bd.mc : x.mc, x.mn ? dataHoraBr(x.mn.em) : '', x.mn ? x.mn.quem : '', x.mn ? x.mn.obs : ''].map(q).join(';')));
+      x.bd ? x.bd.pg : x.pg, x.bd ? x.bd.mc : x.mc, x.mn ? dataHoraBr(x.mn.em) : '', x.mn ? x.mn.quem : '', x.mn ? x.mn.obs : ''].concat(x.cx
+      ? [dataBr(x.cx.dt), x.cx.so, x.cx.sg, brlc(x.cx.tx), x.cx.ds, x.cx.ax.map((a) => a.nome).join(', '), dataHoraBr(x.cx.em), x.cx.quem]
+      : ['', '', x.sg || '', brlc(taxaBanco(x)), '', '', '', '']).map(q).join(';')));
     const url = URL.createObjectURL(new Blob([String.fromCharCode(0xFEFF) + out.join(String.fromCharCode(13, 10))], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url; a.download = 'resultados-comitentes-' + D.agora.slice(0, 10) + '.csv';
@@ -575,120 +689,295 @@ function APP(D) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  /* ── janela lateral da negociação (22/12): clique na linha da tabela. Mostra a negociação e, numa venda
-     aprovada, o status manual de pagamento e o motivo do cancelamento, que vão ao n8n (POST
-     ./resultados-salvar) com a conta da página; o n8n guarda a linha e o histórico com a data e o usuário. ── */
-  let aberta = null;
-  const DO_BANCO = '';
+  /* ── as duas janelas da venda (24/12), cada uma com o seu botão na linha da tabela: Pagamento (POST ./resultados-salvar)
+     e Cancelamento (POST ./resultados-cancelar, com os anexos). O n8n guarda cada uma na sua Data Table e o histórico
+     das duas com a data e o usuário. ── */
+  let aberta = null; let tempo = null; let janela = '';
+  let anexos = { ficam: [], novos: [] }; let antesCx = '';
   function veu(sim) { $('#veu').hidden = !sim; }
   function fechaJanelas() {
-    $('#edicao').className = 'edicao'; $('#senha').className = 'senha'; veu(false); aberta = null;
+    if (tempo) { painelTempo(false); return; }
+    if (!$('#edicao') || !podeSair()) return;
+    $('#edicao').className = 'edicao'; $('#cancelar').className = 'edicao'; $('#senha').className = 'senha'; veu(false); aberta = null;
+  }
+  /* ── histórico das edições manuais da negociação (24/12): POST ./resultados-historico, só quando alguém abre. Fechar
+     (Esc, ×, fora) volta à janela da negociação, com o que estava digitado ── */
+  function painelTempo(abre) {
+    $('#tempo').className = abre ? 'tempo aberta' : 'tempo';
+    if (!abre) { tempo = null; if (aberta) $(janela === 'cx' ? '#cx-tempo' : '#ed-tempo').focus({ preventScroll: true }); }
+  }
+  function mudou(antes, depois) {
+    if (antes === depois) return esc(depois || '—');
+    return '<span class="dim">' + esc(antes || '—') + ' →</span><br>' + esc(depois || '—');
+  }
+  function historico() {
+    const l = aberta;
+    if (!l) return;
+    const pedido = tempo = { neg: String(l.id) };
+    const base = placaFmt(l.pl) + ' · negociação ' + l.id;
+    const aviso = (t, tipo) => { $('#tp-msg').textContent = t; $('#tp-msg').className = 'msg ' + tipo; };
+    $('#tp-sub').textContent = base; $('#tp-tab').hidden = true; aviso('Buscando o histórico…', 'dim');
+    painelTempo(true); $('#fecha-tempo').focus({ preventScroll: true });
+    fetch('./resultados-historico', {
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: window.__AUTH__ || '' }, body: JSON.stringify({ neg: pedido.neg })
+    }).then((res) => {
+      if (res.status === 401) { sairDaTela('Sua sessão terminou. Entre de novo com o seu usuário e a sua senha.', false); return null; }
+      if (!res.ok) throw new Error('erro ' + res.status);
+      return res.json();
+    }).then((j) => {
+      if (!j || tempo !== pedido) return; /* fechou, ou abriu outra, enquanto buscava */
+      const n = j.itens.length;
+      $('#tp-sub').textContent = base + ' · ' + nf(n) + (n === 1 ? ' edição' : ' edições');
+      $('#tp-corpo').innerHTML = j.itens.map((h) => '<tr><td class="sem-quebra">' + esc(dataHoraBr(h.em)) + '</td><td>' + esc(h.quem || '—') +
+        '</td><td class="sem-quebra">' + esc(h.acao) + '</td><td>' + mudou(h.pg_antes, h.pg) + '</td><td>' + mudou(h.mc_antes, h.mc) + '</td><td>' +
+        esc(h.obs || '—') + '</td></tr>').join('');
+      $('#tp-tab').hidden = !n;
+      aviso(n ? '' : 'Nenhuma edição manual nesta negociação.', 'dim');
+    }).catch((e) => {
+      if (tempo === pedido) aviso('Não foi possível buscar o histórico (' + e.message + '). Tente de novo.', 'neg');
+    });
   }
   function msgEd(t, tipo) { const m = $('#ed-msg'); m.textContent = t; m.className = 'msg' + (tipo ? ' ' + tipo : ''); }
   function bancoPg(l) { return l.bd ? l.bd.pg : l.pg; }
   function bancoMc(l) { return l.bd ? l.bd.mc : l.mc; }
   function infoLinha(rot, val) { return '<div><dt>' + esc(rot) + '</dt><dd>' + val + '</dd></div>'; }
-  function cancelarEfetivo() {
-    const l = aberta; const pg = $('#ed-pg').value;
-    return (pg || bancoPg(l)) === 'Cancelada';
+  function motivoBanco(l) {
+    const mt = l.bd ? l.bd.mt : l.mt;
+    return bancoPg(l) !== 'Cancelada' ? '' : infoLinha('Motivo no banco', esc(bancoMc(l) || 'Sem motivo registrado') + (mt ? '<br><span class="dim">' + esc(mt) + '</span>' : ''));
   }
-  function mostraMotivo() {
-    const sim = cancelarEfetivo();
-    $('#ed-mc-fg').hidden = !sim;
-    if (!sim) $('#ed-mc').value = DO_BANCO;
-  }
-  function desenhaJanela() {
-    const l = aberta; const e = EV[l.ev];
-    $('#ed-tit').textContent = placaFmt(l.pl) + ' · ' + (l.ve || 'Veículo');
-    const venda = !!l.pg;
-    $('#ed-info').innerHTML =
+  function infoVenda(l) {
+    return infoLinha('Veículo', esc(placaFmt(l.pl)) + (l.ve ? ' · ' + esc(l.ve) : '')) +
+      infoLinha('Anúncio', esc(l.an) + ' · negociação ' + esc(l.id)) +
       infoLinha('Comitente', esc(l.cm)) +
-      infoLinha('Evento', esc(dataBr(e.d)) + ' · ' + esc(e.en)) +
-      infoLinha('Negociação', esc(l.id) + ' · anúncio ' + esc(l.an)) +
-      infoLinha('Oferta vencedora', brl(l.vl)) +
       infoLinha('Comprador', esc(l.rz || '—') + (l.cj ? '<br><span class="dim">' + esc(cnpjFmt(l.cj)) + '</span>' : '')) +
-      infoLinha('Consultor', l.rz || l.cj ? esc(nomeCons(l.cn)) : '—') +
+      infoLinha('Consultor responsável', l.rz || l.cj ? esc(nomeCons(l.cn)) : '—') +
+      infoLinha('Valor da venda', brl(l.vl)) +
+      infoLinha('Evento', esc(dataBr(EV[l.ev].d)) + ' · ' + esc(EV[l.ev].en));
+  }
+  function envia(rota, corpo) {
+    return fetch('./resultados-' + rota, {
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: window.__AUTH__ || '' }, body: JSON.stringify(corpo)
+    }).then((res) => res.text().then((t) => { let j = null; try { j = JSON.parse(t); } catch (x) { j = null; } return { st: res.status, j: j || {} }; }));
+  }
+  function gravou(j, onde) {
+    if (j.registro) D[onde][String(j.neg)] = j.registro; else delete D[onde][String(j.neg)];
+    aplicaManual(D); render();
+    aberta = D.linhas.find((y) => String(y.id) === String(j.neg)) || aberta;
+  }
+  function abre(id, qual) {
+    const l = D.linhas.find((x) => String(x.id) === String(id));
+    if (!l || !l.pg) return;
+    $('#senha').className = 'senha'; $('#edicao').className = 'edicao'; $('#cancelar').className = 'edicao';
+    aberta = l; janela = qual;
+    if (qual === 'cx') { msgCx(''); desenhaCancelamento(); } else { msgEd(''); desenhaJanela(); }
+    $(qual === 'cx' ? '#cancelar' : '#edicao').className = 'edicao aberta'; veu(true);
+    setTimeout(() => { $(qual === 'cx' ? '#cx-data' : '#ed-pg').focus(); }, 50);
+  }
+
+  /* ── pagamento ── */
+  function desenhaJanela() {
+    const l = aberta;
+    $('#ed-info').innerHTML = infoVenda(l) +
       infoLinha('Aprovação', esc(l.ap) + (l.ha !== null ? ' · em ' + esc(tempoH(l.ha)) : '')) +
       infoLinha('Status no sistema', esc(ST[l.st] || l.st)) +
-      infoLinha('Pagamento no banco', venda ? esc(bancoPg(l)) : '—') +
-      (venda && bancoPg(l) === 'Cancelada' ? infoLinha('Motivo no banco', esc(bancoMc(l) || 'Sem motivo registrado') +
-        (l.bd ? (l.bd.mt ? '<br><span class="dim">' + esc(l.bd.mt) + '</span>' : '') : (l.mt ? '<br><span class="dim">' + esc(l.mt) + '</span>' : ''))) : '') +
-      (l.mn ? infoLinha('Status manual', esc([l.mn.pg, l.mn.mc].filter(Boolean).join(' · ')) + '<br><span class="dim">' +
-        esc(dataHoraBr(l.mn.em)) + (l.mn.quem ? ' · ' + esc(l.mn.quem) : '') + '</span>' +
-        (l.mn.obs ? '<br><span class="dim">' + esc(l.mn.obs) + '</span>' : '')) : '');
-    $('#ed-form').hidden = !venda;
-    $('#ed-sem-venda').hidden = venda;
-    $('#ed-voltar').hidden = !venda || !l.mn;
-    $('#ed-salvar').hidden = !venda;
-    if (venda) {
-      $('#ed-pg').innerHTML = '<option value="">Do banco: ' + esc(bancoPg(l)) + '</option>' +
-        R.PG.map((p) => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join('');
-      $('#ed-mc').innerHTML = '<option value="">' + (bancoPg(l) === 'Cancelada' ? 'Do banco: ' + esc(bancoMc(l) || 'Sem motivo registrado') : 'Sem motivo escolhido') +
-        '</option>' + R.MC.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('');
-      $('#ed-pg').value = l.mn ? l.mn.pg : DO_BANCO;
-      $('#ed-mc').value = l.mn ? l.mn.mc : DO_BANCO;
-      $('#ed-obs').value = l.mn ? l.mn.obs : '';
-      mostraMotivo();
-    }
-    const ro = venda && !D.eu.pode_gravar;
-    ['#ed-pg', '#ed-mc', '#ed-obs', '#ed-salvar', '#ed-voltar'].forEach((s) => { $(s).disabled = ro; });
+      infoLinha('Pagamento no banco', esc(bancoPg(l))) + motivoBanco(l);
+    $('#ed-voltar').hidden = !l.mn;
+    $('#ed-pg').innerHTML = '<option value="">Do banco: ' + esc(bancoPg(l)) + '</option>' +
+      R.PG.filter((p) => p !== 'Cancelada').map((p) => '<option value="' + esc(p) + '">' + esc(p) + '</option>').join('');
+    $('#ed-pg').value = l.mn ? l.mn.pg : '';
+    $('#ed-obs').value = l.mn ? l.mn.obs : '';
+    $('#ed-aviso').hidden = !l.cx;
+    const ro = !D.eu.pode_gravar;
+    ['#ed-pg', '#ed-obs', '#ed-salvar', '#ed-voltar'].forEach((s) => { $(s).disabled = ro; });
     $('#ed-ro').hidden = !ro;
-    $('#ed-hist').textContent = l.mn ? 'Último status manual: ' + dataHoraBr(l.mn.em) + (l.mn.quem ? ' por ' + l.mn.quem : '') + '.' : '';
-  }
-  function abreJanela(id) {
-    const l = D.linhas.find((x) => String(x.id) === String(id));
-    if (!l) return;
-    $('#senha').className = 'senha';
-    aberta = l; msgEd(''); desenhaJanela();
-    $('#edicao').className = 'edicao aberta'; veu(true);
-    setTimeout(() => { const f = l.pg ? $('#ed-pg') : $('#fecha-edicao'); if (f) f.focus(); }, 50);
+    $('#ed-hist').textContent = l.mn ? 'Último pagamento manual: ' + dataHoraBr(l.mn.em) + (l.mn.quem ? ' por ' + l.mn.quem : '') + '.' : '';
   }
   function grava(voltar) {
     const l = aberta;
-    if (!l || !l.pg) return;
+    if (!l) return;
     const pg = voltar ? '' : $('#ed-pg').value;
-    const mc = voltar || !cancelarEfetivo() ? '' : $('#ed-mc').value;
     const obs = voltar ? '' : $('#ed-obs').value.trim();
-    if (!voltar && !pg && !mc) {
-      if (!l.mn) { msgEd('Nada a gravar: escolha um pagamento ou um motivo diferente do banco.', 'neg'); return; }
-    }
+    if (!pg && !l.mn) { msgEd('Nada a gravar: escolha um pagamento diferente do banco.', 'neg'); return; }
     if (obs.length > 200) { msgEd('A observação passa de 200 caracteres.', 'neg'); return; }
-    const corpo = { neg: String(l.id), placa: l.pl, comitente: l.cm, pagamento: pg, motivo: mc, obs: obs, voltar: !!voltar || (!pg && !mc),
-      pg_banco: bancoPg(l), mc_banco: bancoPg(l) === 'Cancelada' ? (bancoMc(l) || 'Sem motivo registrado') : '' };
     ['#ed-salvar', '#ed-voltar'].forEach((s) => { $(s).disabled = true; });
     msgEd('Gravando no n8n…');
-    fetch('./resultados-salvar', {
-      method: 'POST', credentials: 'omit', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json', Authorization: window.__AUTH__ || '' }, body: JSON.stringify(corpo)
-    }).then((res) => res.text().then((t) => { let j = null; try { j = JSON.parse(t); } catch (x) { j = null; } return { st: res.status, j: j }; }))
+    envia('salvar', { neg: String(l.id), placa: l.pl, comitente: l.cm, pagamento: pg, obs: obs, voltar: !pg, pg_banco: bancoPg(l) })
       .then((x) => {
-        const j = x.j || {};
+        const j = x.j;
         if (x.st === 200 && j.ok) {
-          if (j.registro) D.manual[String(j.neg)] = j.registro; else delete D.manual[String(j.neg)];
-          aplicaManual(D); render();
-          aberta = D.linhas.find((y) => String(y.id) === String(j.neg)) || aberta;
-          desenhaJanela();
-          msgEd(j.registro ? 'Gravado às ' + dataHoraBr(j.registro.em).slice(11) + '.' : 'Voltou ao banco.', 'pos');
+          gravou(j, 'manual');
+          if (janela === 'pg' && aberta && String(aberta.id) === String(j.neg)) {
+            desenhaJanela(); msgEd(j.registro ? 'Gravado às ' + dataHoraBr(j.registro.em).slice(11) + '.' : 'Voltou ao banco.', 'pos');
+          }
         } else if (x.st === 401) sairDaTela('Sua sessão terminou e nada foi gravado. Entre de novo com o seu usuário e a sua senha.', false);
         else msgEd(j.mensagem || ('O n8n não gravou (erro ' + x.st + ').'), 'neg');
       })
       .catch(() => msgEd('Sem conexão com o n8n. Nada foi gravado; tente de novo.', 'neg'))
-      .then(() => { if (D.eu.pode_gravar) ['#ed-salvar', '#ed-voltar'].forEach((s) => { $(s).disabled = false; }); });
+      .then(() => { if (D.eu.pode_gravar && $('#ed-salvar')) ['#ed-salvar', '#ed-voltar'].forEach((s) => { $(s).disabled = false; }); });
+  }
+
+  /* ── cancelamento ── */
+  const TIPOS = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'eml', 'msg'];
+  const MB = 1024 * 1024;
+  let gravandoCx = false;
+  function msgCx(t, tipo) { const m = $('#cx-msg'); m.textContent = t; m.className = 'msg' + (tipo ? ' ' + tipo : ''); }
+  const tamTxt = (n) => (n >= MB ? nf(n / MB, 1) + ' MB' : nf(Math.max(1, Math.round(n / 1024))) + ' KB');
+  /* "1.234,56" e "1234.56" → 1234.56; vazio → ''; o que não é número → NaN */
+  function lerValor(s) {
+    let t = String(s || '').split('R$').join('').split(' ').join('').trim();
+    if (!t) return '';
+    if (t.indexOf(',') >= 0 || /^[0-9]{1,3}([.][0-9]{3})+$/.test(t)) t = t.split('.').join('').replace(',', '.');
+    return /^[0-9]+([.][0-9]{1,2})?$/.test(t) ? Number(t) : NaN;
+  }
+  /* a do comprador; sem ela, a do comitente */
+  function taxaBanco(l) { return l.tx !== null && l.tx !== undefined ? l.tx : l.tv; }
+  function fotoCx() {
+    return JSON.stringify([['#cx-data', '#cx-so', '#cx-sg', '#cx-tx', '#cx-mo', '#cx-ds'].map((s) => $(s).value), anexos.ficam.map((a) => a.id), anexos.novos.map((a) => a.nome)]);
+  }
+  function podeSair() {
+    if (janela !== 'cx' || $('#cancelar').className.indexOf('aberta') < 0) return true;
+    if (gravandoCx) { msgCx('Gravando no n8n… espere terminar.'); return false; }
+    return !D.eu.pode_gravar || fotoCx() === antesCx || window.confirm('O cancelamento tem alterações que não foram salvas. Fechar mesmo assim?');
+  }
+  function mostraDescricao() {
+    const outros = $('#cx-mo').value === 'Outros';
+    $('#cx-ds-rot').textContent = outros ? 'Descrição (obrigatória)' : 'Descrição';
+    $('#cx-ds').placeholder = outros ? 'Descreva o motivo…' : 'Detalhes do pedido…';
+  }
+  function desenhaAnexos() {
+    const ro = !D.eu.pode_gravar;
+    $('#cx-lista').innerHTML = anexos.ficam.map((a) => '<li><button class="link" type="button" data-baixa="' + esc(a.id) + '">' + esc(a.nome) + '</button> <span class="dim">' +
+      tamTxt(a.tam) + '</span>' + (ro ? '' : '<button class="fechar" type="button" data-tira-anexo="' + esc(a.id) + '" aria-label="Tirar ' + esc(a.nome) + '">×</button>') + '</li>').join('') +
+      anexos.novos.map((a, i) => '<li><span>' + esc(a.nome) + '</span> <span class="dim">' + tamTxt(a.arq.size) + ' · novo</span>' +
+        '<button class="fechar" type="button" data-tira-novo="' + i + '" aria-label="Tirar ' + esc(a.nome) + '">×</button></li>').join('');
+  }
+  function juntaArquivos(lista) {
+    const erros = [];
+    Array.prototype.forEach.call(lista, (f) => {
+      const ext = f.name.indexOf('.') > 0 ? f.name.split('.').pop().toLowerCase() : '';
+      const soma = anexos.novos.reduce((s, a) => s + a.arq.size, 0);
+      if (TIPOS.indexOf(ext) < 0) erros.push(f.name + ': só PDF, imagem (PNG, JPG, GIF, WEBP) ou e-mail (EML, MSG).');
+      else if (!f.size) erros.push(f.name + ': o arquivo está vazio.');
+      else if (soma + f.size > 8 * MB) erros.push(f.name + ': os anexos novos passam de 8 MB por gravação.');
+      else if (anexos.ficam.length + anexos.novos.length >= 10) erros.push(f.name + ': são até 10 anexos.');
+      else anexos.novos.push({ nome: f.name, arq: f });
+    });
+    msgCx(erros.join(' '), 'neg'); desenhaAnexos();
+  }
+  function hoje() { return new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); }
+  function desenhaCancelamento() {
+    const l = aberta; const c = l.cx;
+    $('#cx-info').innerHTML = infoVenda(l) + infoLinha('Pagamento no banco', esc(bancoPg(l))) + motivoBanco(l);
+    $('#cx-mo').innerHTML = '<option value="">Escolha o motivo</option>' + R.MO.map((m) => '<option value="' + esc(m) + '">' + esc(m === 'Outros' ? 'Outros (descreva)' : m) + '</option>').join('');
+    $('#cx-data').max = hoje();
+    $('#cx-data').value = c ? c.dt : hoje();
+    $('#cx-so').value = c ? c.so : '';
+    $('#cx-sg').value = c ? c.sg : l.sg || '';
+    const tx = c ? c.tx : taxaBanco(l);
+    const lados = [['comprador', l.tx], ['comitente', l.tv]].filter((x) => x[1] !== null && x[1] !== undefined);
+    $('#cx-tx-banco').textContent = lados.length ? 'No banco: ' + lados.map((x) => x[0] + ' R$ ' + brlc(x[1])).join(' · ') : 'Sem taxa no banco';
+    $('#cx-tx').value = tx === null || tx === undefined ? '' : brlc(tx);
+    $('#cx-mo').value = c ? c.mo : '';
+    $('#cx-ds').value = c ? c.ds : '';
+    anexos = { ficam: c ? c.ax.slice() : [], novos: [] };
+    mostraDescricao(); desenhaAnexos();
+    const ro = !D.eu.pode_gravar;
+    ['#cx-data', '#cx-so', '#cx-sg', '#cx-tx', '#cx-mo', '#cx-ds', '#cx-arq', '#cx-salvar', '#cx-desfazer'].forEach((s) => { $(s).disabled = ro; });
+    $('#cx-ro').hidden = !ro; $('#cx-solta').hidden = ro; $('#cx-desfazer').hidden = !c;
+    $('#cx-salvar').textContent = c ? 'Salvar alterações' : 'Registrar cancelamento';
+    $('#cx-hist').textContent = c ? 'Último lançamento: ' + dataHoraBr(c.em) + (c.quem ? ' por ' + c.quem : '') + '.' : '';
+    antesCx = fotoCx();
+  }
+  function lerArquivo(a) {
+    return new Promise((ok, erro) => {
+      const l = new FileReader();
+      l.onload = () => ok({ nome: a.nome, b64: String(l.result).split(',').pop() });
+      l.onerror = () => erro(new Error('leitura')); l.readAsDataURL(a.arq);
+    });
+  }
+  function mandaCancelamento(corpoP, feito) {
+    gravandoCx = true;
+    ['#cx-salvar', '#cx-desfazer'].forEach((s) => { $(s).disabled = true; });
+    msgCx('Gravando no n8n…');
+    corpoP.then((corpo) => envia('cancelar', corpo)).then((x) => {
+      const j = x.j;
+      gravandoCx = false;
+      if (x.st === 200 && j.ok) { gravou(j, 'cancel'); desenhaCancelamento(); msgCx(feito(j), 'pos'); }
+      else if (x.st === 401) sairDaTela('Sua sessão terminou e nada foi gravado. Entre de novo com o seu usuário e a sua senha.', false);
+      else msgCx(j.mensagem || ('O n8n não gravou (erro ' + x.st + ').'), 'neg');
+    }).catch((e) => msgCx(e && e.message === 'leitura' ? 'Não foi possível ler um dos anexos. Nada foi gravado.'
+      : 'Sem conexão com o n8n. Reabra a página para ver se o cancelamento foi gravado antes de tentar de novo.', 'neg'))
+      .then(() => { gravandoCx = false; if (D.eu.pode_gravar && $('#cx-salvar')) ['#cx-salvar', '#cx-desfazer'].forEach((s) => { $(s).disabled = false; }); });
+  }
+  function gravaCancelamento() {
+    const l = aberta; const v = (s) => $(s).value.trim();
+    const falta = (s, t) => { msgCx(t, 'neg'); $(s).focus(); };
+    const taxa = lerValor(v('#cx-tx'));
+    if (!v('#cx-data') || v('#cx-data') > hoje()) return falta('#cx-data', 'Informe a data da solicitação, até hoje.');
+    if (!v('#cx-so')) return falta('#cx-so', 'Informe o solicitante.');
+    if (!v('#cx-sg')) return falta('#cx-sg', 'Escolha o segmento.');
+    if (taxa !== taxa) return falta('#cx-tx', 'Valor da taxa inválido. Use o formato 1.234,56.');
+    if (!v('#cx-mo')) return falta('#cx-mo', 'Escolha o motivo do cancelamento.');
+    if (v('#cx-mo') === 'Outros' && !v('#cx-ds')) return falta('#cx-ds', 'No motivo Outros, descreva o que aconteceu.');
+    const corpo = { neg: String(l.id), placa: l.pl, veiculo: l.ve, anuncio: String(l.an), comitente: l.cm, comprador: l.rz, cnpj: l.cj,
+      consultor: l.rz || l.cj ? nomeCons(l.cn) : '', valor: l.vl, data: v('#cx-data'), solicitante: v('#cx-so'), segmento: v('#cx-sg'), taxa: taxa,
+      motivo: v('#cx-mo'), descricao: v('#cx-ds'), manter: anexos.ficam.map((a) => a.id), pg_antes: l.pg, mc_antes: l.mc };
+    mandaCancelamento(Promise.all(anexos.novos.map(lerArquivo)).then((n) => { corpo.novos = n; return corpo; }),
+      (j) => 'Gravado às ' + dataHoraBr(j.registro.em).slice(11) + (j.registro.ax.length ? ', com ' + anexosTxt(j.registro.ax.length) : '') + '.');
+  }
+  function desfazCancelamento() {
+    const l = aberta;
+    if (!window.confirm('Desfazer o cancelamento lançado? A venda volta ao que era antes dele.')) return;
+    const pg = l.mn ? l.mn.pg : l.bd.pg;
+    mandaCancelamento(Promise.resolve({ neg: String(l.id), desfazer: true, pg_depois: pg, mc_depois: pg === 'Cancelada' ? l.bd.mc : '' }),
+      () => 'Cancelamento desfeito.');
+  }
+  function baixaAnexo(id) {
+    const a = anexos.ficam.find((x) => x.id === id); const neg = String(aberta.id);
+    if (!a) return;
+    msgCx('Baixando ' + a.nome + '…');
+    fetch('./resultados-anexo', {
+      method: 'POST', credentials: 'omit', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: window.__AUTH__ || '' }, body: JSON.stringify({ neg: neg, id: id })
+    }).then((res) => {
+      if (res.status === 401) { sairDaTela('Sua sessão terminou. Entre de novo com o seu usuário e a sua senha.', false); return null; }
+      if (!res.ok) throw new Error('erro ' + res.status);
+      return res.blob();
+    }).then((b) => {
+      if (!b) return;
+      const url = URL.createObjectURL(b); const k = document.createElement('a');
+      k.href = url; k.download = a.nome; document.body.appendChild(k); k.click(); k.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000); msgCx('');
+    }).catch((e) => msgCx('Não foi possível baixar o anexo (' + e.message + ').', 'neg'));
   }
   $('#t-corpo').addEventListener('click', (ev) => {
-    const tr = ev.target.closest ? ev.target.closest('tr[data-id]') : null;
-    if (tr) abreJanela(tr.getAttribute('data-id'));
+    const b = ev.target.closest ? ev.target.closest('[data-abre]') : null;
+    if (b) abre(b.closest('tr').getAttribute('data-id'), b.getAttribute('data-abre'));
   });
-  $('#t-corpo').addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Enter' && ev.key !== ' ') return;
-    const tr = ev.target.closest ? ev.target.closest('tr[data-id]') : null;
-    if (tr) { ev.preventDefault(); abreJanela(tr.getAttribute('data-id')); }
-  });
-  $('#ed-pg').addEventListener('change', mostraMotivo);
   $('#ed-salvar').addEventListener('click', () => grava(false));
   $('#ed-voltar').addEventListener('click', () => grava(true));
-  $('#ed-fechar').addEventListener('click', fechaJanelas);
-  $('#fecha-edicao').addEventListener('click', fechaJanelas);
+  ['#ed-fechar', '#fecha-edicao', '#cx-fechar', '#fecha-cancelar'].forEach((s) => { $(s).addEventListener('click', fechaJanelas); });
+  ['#ed-tempo', '#cx-tempo'].forEach((s) => { $(s).addEventListener('click', historico); });
+  $('#fecha-tempo').addEventListener('click', () => painelTempo(false));
+  $('#cx-mo').addEventListener('change', mostraDescricao);
+  $('#cx-salvar').addEventListener('click', gravaCancelamento);
+  $('#cx-desfazer').addEventListener('click', desfazCancelamento);
+  $('#cx-arq').addEventListener('change', (ev) => { juntaArquivos(ev.target.files); ev.target.value = ''; });
+  $('#cx-lista').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    const baixa = b.getAttribute('data-baixa'); const tira = b.getAttribute('data-tira-anexo'); const novo = b.getAttribute('data-tira-novo');
+    if (baixa) { baixaAnexo(baixa); return; }
+    if (tira) anexos.ficam = anexos.ficam.filter((a) => a.id !== tira);
+    if (novo !== null) anexos.novos.splice(Number(novo), 1);
+    desenhaAnexos();
+  });
+  ['dragover', 'dragleave', 'drop'].forEach((t) => $('#cx-solta').addEventListener(t, (ev) => {
+    ev.preventDefault(); $('#cx-solta').className = t === 'dragover' ? 'solta sobre' : 'solta';
+    if (t === 'drop' && D.eu.pode_gravar) juntaArquivos(ev.dataTransfer.files);
+  }));
 
   /* ── a conta: nome no topo, trocar a senha (POST ./resultados-senha) e trocar de usuário (como na Carteira) ── */
   const REGRAS_SENHA = {
@@ -713,7 +1002,7 @@ function APP(D) {
   }
   function painelSenha(abre) {
     if (abre) {
-      $('#edicao').className = 'edicao'; aberta = null;
+      $('#edicao').className = 'edicao'; $('#cancelar').className = 'edicao'; aberta = null;
       $('#senha-form').reset(); $('#s-usuario').value = D.eu.usuario || '';
       $('#senha-form').hidden = false; $('#s-feito').hidden = true; msgSenha('');
       mostrarSenhas(false); regrasSenha();
@@ -748,7 +1037,7 @@ function APP(D) {
      responde 401, a página troca todo o conteúdo por um aviso, esvazia os dados e esquece o login. */
   function sairDaTela(texto, recarregar) {
     window.__AUTH__ = null;
-    D.linhas = []; D.eventos = []; D.manual = {}; D.eu = { usuario: '', nome: '', pode_gravar: false };
+    D.linhas = []; D.eventos = []; D.manual = {}; D.cancel = {}; D.eu = { usuario: '', nome: '', pode_gravar: false, consultor: '' };
     document.title = 'Painel de Resultados';
     document.body.innerHTML = '<main class="saida"><h1>Painel de Resultados</h1><p class="dim">' + texto + '</p>' +
       (recarregar ? '' : '<p><button class="botao prim" type="button" id="sair-entrar">Entrar</button></p>') + '</main>';
@@ -777,6 +1066,15 @@ function APP(D) {
   function render() {
     R = calcula(D, F);
     const k = R.kpi;
+    dica.hidden = true;
+    etiquetas();
+    [['#g-ap', 'ap'], ['#g-pg', 'pg']].forEach((g) => {
+      Array.prototype.forEach.call(document.querySelectorAll(g[0] + ' [data-valor]'), (b) => {
+        const val = b.getAttribute('data-valor');
+        b.setAttribute('aria-pressed', String(F[g[1]] === val)); b.className = apagado(g[1], val) ? 'apagado' : '';
+      });
+    });
+    const catPg = R.PG.indexOf(F.pg) >= 0 ? ['cm', 'pg'] : ['cm'];
     $('#k-lance').textContent = nf(k.lance);
     kpiPe($('#p-lance'), [['Eventos', nf(k.eventos)], ['Sem lance', k.sem_lance === null ? '—' : nf(k.sem_lance)]]);
     $('#k-aprov').textContent = pcDe(k.aprovados, k.lance);
@@ -786,13 +1084,13 @@ function APP(D) {
     $('#k-canc').textContent = pcDe(k.canceladas, k.aprovados);
     kpiPe($('#p-canc'), [['Canceladas', nf(k.canceladas)], ['Valor cancelado', brl(k.valor_cancelado)]]);
     $('#n-funil').textContent = nf(k.lance) + ' com lance';
-    funil($('#funil'), R.funil);
+    funil($('#funil'), semOs(['et']).funil);
 
     $('#n-ap').textContent = nf(k.aprovados) + ' aprovados';
-    pilhas($('#l-ap'), R.porCm, R.AP, CL_AP, 'ap', 'n', (x) => '<br>Aprovados: ' + nf(x.aprovados) + ' de ' + nf(x.n) + ' com lance (' + pc(x.aprovados / x.n) + ')' +
+    pilhas($('#l-ap'), semOs(['cm', 'ap']).porCm, R.AP, CL_AP, 'ap', 'n', (x) => '<br>Aprovados: ' + nf(x.aprovados) + ' de ' + nf(x.n) + ' com lance (' + pc(x.aprovados / x.n) + ')' +
       '<br>Tempo mediano de aprovação: ' + tempoH(x.med_ha), (x) => pc(x.aprovados / x.n));
 
-    const vend = R.porCm.filter((x) => x.vendas > 0);
+    const vend = semOs(catPg).porCm.filter((x) => x.vendas > 0);
     $('#n-pg').textContent = nf(k.aprovados) + ' aprovados';
     pilhas($('#l-pg'), vend, R.PG, CL_PG, 'pg', 'vendas', (x) => '<br>Mediana até pagar: ' + tempoD(x.med_dp) +
       (x.med_da !== null ? '<br>Mediana em aberto: ' + tempoD(x.med_da) : '') +
@@ -800,22 +1098,23 @@ function APP(D) {
       (x) => pc((x.pg['Pago'] || 0) / x.vendas));
 
     $('#n-ab').textContent = nf(k.abertos) + ' em aberto';
-    barras($('#l-ab'), R.faixas.map((f) => ({ nome: f.fx, n: f.n, pos: false, sub: brl(f.valor),
+    barras($('#l-ab'), semOs(['fx']).faixas.map((f) => ({ nome: f.fx, val: f.fx, n: f.n, pos: false, sub: brl(f.valor),
       segs: [['p-agu', f.n - f.sem_baixa], ['p-sb', f.sem_baixa]],
       dica: '<b>' + f.fx + ' desde a aprovação</b><br>' + nf(f.n) + ' vendas · ' + brl(f.valor) +
-        (f.sem_baixa ? '<br>' + nf(f.sem_baixa) + ' de comitente sem baixa de pagamento no sistema' : '') })), 'Nenhuma venda em aberto.');
+        (f.sem_baixa ? '<br>' + nf(f.sem_baixa) + ' de comitente sem baixa de pagamento no sistema' : '') })), 'Nenhuma venda em aberto.', 'fx');
 
     $('#n-mc').textContent = nf(k.canceladas) + ' canceladas';
-    barras($('#l-mc'), R.motivos.map((m) => ({ nome: m.mc, n: m.n, sub: brl(m.valor), segs: [['p-can', m.n]],
-      dica: '<b>' + esc(m.mc) + '</b><br>' + nf(m.n) + ' vendas · ' + brl(m.valor) + ' · ' + pcDe(m.n, k.canceladas) + ' das canceladas' +
+    const RM = semOs(['mc']);
+    barras($('#l-mc'), RM.motivos.map((m) => ({ nome: m.mc, val: m.mc, n: m.n, sub: brl(m.valor), segs: [['p-can', m.n]],
+      dica: '<b>' + esc(m.mc) + '</b><br>' + nf(m.n) + ' vendas · ' + brl(m.valor) + ' · ' + pcDe(m.n, RM.kpi.canceladas) + ' das canceladas' +
         '<br>Mediana até cancelar: ' + tempoD(m.dias) +
-        (m.exemplos.length ? '<br>' + m.exemplos.map((e) => '“' + esc(e[0]) + '” ' + nf(e[1])).join('<br>') : '') })), 'Nenhuma venda cancelada.');
+        (m.exemplos.length ? '<br>' + m.exemplos.map((e) => '“' + esc(e[0]) + '” ' + nf(e[1])).join('<br>') : '') })), 'Nenhuma venda cancelada.', 'mc');
 
     $('#n-cons').textContent = nf(k.aprovados) + ' vendas';
-    barras($('#l-cons'), R.porCons.map((x) => ({ nome: nomeCons(x.cn), n: x.vendas, sub: brl(x.valor),
+    barras($('#l-cons'), semOs(['cn']).porCons.map((x) => ({ nome: nomeCons(x.cn), val: x.cn || SEM, n: x.vendas, sub: brl(x.valor),
       segs: [['p-pag', x.pagos], ['p-agu', x.abertos], ['p-can', x.canceladas]],
       dica: '<b>' + esc(nomeCons(x.cn)) + '</b><br>' + nf(x.vendas) + ' vendas · ' + brl(x.valor) + '<br>Pagas: ' + nf(x.pagos) +
-        ' · Em aberto: ' + nf(x.abertos) + ' · Canceladas: ' + nf(x.canceladas) })), 'Nenhuma venda neste recorte.');
+        ' · Em aberto: ' + nf(x.abertos) + ' · Canceladas: ' + nf(x.canceladas) })), 'Nenhuma venda neste recorte.', 'cn');
     tabela();
   }
 
@@ -838,7 +1137,7 @@ function APP(D) {
     dataBr(datas[0]).slice(0, 5) + ' a ' + dataBr(datas[datas.length - 1]);
   $('#gloss-lista').innerHTML = D.glossario.map((g) => '<dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + '</dd>').join('');
   $('#gloss-n').textContent = D.glossario.length + ' termos';
-  $('#gerado').textContent = dataHoraBr(D.agora) + (D.status_em ? ' · status manual lido em ' + dataHoraBr(D.status_em) : '');
+  $('#gerado').textContent = dataHoraBr(D.agora) + (D.status_em ? ' · lançamentos manuais lidos em ' + dataHoraBr(D.status_em) : '');
   $('#carteira').textContent = dataHoraBr(D.carteira_em);
   $('#avisos').textContent = D.avisos.length ? ' · ' + D.avisos.join(' ') : '';
   render();
@@ -868,15 +1167,31 @@ DADOS.glossario = [
     'vendas dele ficam em aberto mesmo depois de pagas, e o tempo em aberto não é atraso.'],
   ['Em aberto', 'Vendas aguardando pagamento ou em confirmação, contadas desde a aprovação.'],
   ['Cancelamento', 'Canceladas sobre as vendas aprovadas. Depois de paga: a venda tinha pagamento confirmado e caiu.'],
-  ['Motivo do cancelamento', 'O motivo que a operação registra ao cancelar, agrupado por palavra: Falta de pagamento, Desistência do ' +
-    'comprador, Pedido do comitente, Pedido do comercial, Veículo ou documentação, Outro. O texto original fica na tabela e no CSV.'],
+  ['Motivo do cancelamento', 'O motivo que a operação registra ao cancelar, agrupado por palavra: Falta de pagamento do cliente, ' +
+    'Desistência do comprador, Pedido do comitente, Pedido do comercial, Veículo ou documentação, Outros. O texto original fica na tabela e no CSV. ' +
+    'No cancelamento lançado à mão, o motivo é o escolhido na janela: esses dois primeiros, Comitente retirou a placa, Veículo com problema não ' +
+    'informado, Erro no anúncio, Duplicidade ou Outros, com a descrição.'],
   ['Consultor', 'Responsável pela loja compradora na carteira comercial (pelo CNPJ; sem CNPJ, pela razão social).'],
-  ['Exportar CSV', 'Baixa as linhas da tabela no recorte atual, com o status manual e o que o banco dizia.'],
-  ['Status manual', 'Pagamento e motivo do cancelamento lançados à mão na janela da negociação (clique na linha da tabela). Valem por ' +
-    'cima do banco só naquela negociação e entram em todas as contas; sem lançamento, vale o banco. O motivo só aparece com a venda ' +
-    'cancelada. Voltar ao banco desfaz o lançamento. Cada gravação fica no n8n com a data e o usuário que editou.'],
-  ['Banco e status manual', 'Os números do banco são da última rodada (de hora em hora, das 9h às 18h); o status manual é lido na hora ' +
-    'em que a página abre. Abrir, gravar e trocar a senha contam uma execução do n8n cada.'],
+  ['Filtrar pelos gráficos', 'Clicar num comitente, numa etapa do funil, numa faixa de tempo, num motivo ou num consultor filtra os ' +
+    'indicadores, os outros gráficos e a tabela. Num pedaço da barra, filtra o comitente e a situação juntos; na legenda de aprovação ' +
+    'e de pagamento, só a situação. O gráfico clicado continua mostrando as outras opções, apagadas. Clicar de novo solta. Os seletores ' +
+    'da tabela também valem para a página inteira.'],
+  ['Consultor travado', 'Na conta de um consultor, o filtro Consultor fica travado na carteira dele; as outras contas veem todas.'],
+  ['Exportar CSV', 'Baixa as linhas da tabela no recorte atual, com o pagamento e o cancelamento lançados à mão e o que o banco dizia. Só nas contas que veem todas as carteiras.'],
+  ['Pagamento manual', 'O botão Pagamento, na linha da tabela. Vale por cima do banco só naquela venda e entra em todas as contas; sem ' +
+    'lançamento, vale o banco. Voltar ao banco desfaz.'],
+  ['Cancelamento lançado', 'O botão Cancelamento, na linha da tabela: data da solicitação, solicitante, segmento, valor da taxa, motivo, descrição ' +
+    'e anexos. A venda passa a contar como cancelada no painel, mesmo que o pagamento diga outra coisa; o sistema da Cars2You não muda. ' +
+    'Desfazer cancelamento devolve o que havia antes.'],
+  ['Segmento', 'Cars2You ou Trucks2you. Vem preenchido pela categoria do veículo (pesados, Trucks2you; leves, Cars2You) e pode ser trocado.'],
+  ['Valor da taxa', 'Vem preenchido com a taxa do comprador na transação ou, sem ela, com a do comitente, e pode ser corrigido. A janela mostra as duas ' +
+    'do banco; o C6 não tem taxa no banco.'],
+  ['Anexos', 'PDF, imagem ou e-mail (EML, MSG), até 8 MB por gravação e 10 por cancelamento. Ficam na pasta do painel no SharePoint; tirar um ' +
+    'anexo da lista não apaga o arquivo de lá.'],
+  ['Histórico de edições manuais', 'O botão Histórico, nas janelas de Pagamento e de Cancelamento: cada lançamento, alteração e volta ao banco dos dois, ' +
+    'do mais novo para o mais antigo, com quem fez, quando, o antes e o depois e a observação.'],
+  ['Banco e lançamentos manuais', 'Os números do banco são da última rodada (de hora em hora, das 9h às 18h); o que foi lançado à mão é lido na ' +
+    'hora em que a página abre. Abrir, gravar, baixar um anexo, ver o histórico e trocar a senha contam uma execução do n8n cada.'],
   ['Trocar a senha e de usuário', 'O botão da chave, no topo. Pede a senha atual e a nova duas vezes; depois o navegador pede o login ' +
     'de novo. Trocar de usuário, na mesma janela, faz o navegador esquecer o login e pedir outro.']
 ];
@@ -894,6 +1209,7 @@ const ICONE = {
   gloss: '<path d="M4 19V5a2 2 0 012-2h13v18H6a2 2 0 01-2-2z"/><path d="M4 19a2 2 0 012-2h13"/>',
   baixar: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>',
   lapis: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
+  hist: '<path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
   chave: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L20 3"/><path d="M16 7l3 3"/><path d="M18 5l2 2"/>'
 };
 const chip = (k) => '<span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24">' + ICONE[k] + '</svg></span>';
@@ -956,12 +1272,16 @@ const CSS_PAINEL = [
   '.seta-ord{font-size:9px;min-width:8px}.dim{color:var(--texto-3)}.sub{display:block;font-size:11px;margin-top:2px}',
   '.tag[data-dica]{cursor:help}.mais{margin-top:12px}',
   '.tag.manual{margin-left:6px;background:transparent;border:1px dashed var(--borda-forte);color:var(--texto-2)}',
-  'tr.clic{cursor:pointer}tr.clic:hover td{background:var(--acento-veu)}tr.clic:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}',
+  '.botao.mini{margin-top:6px;padding:3px 9px;font-size:11.5px}.com-dica{cursor:help}#t-corpo tr:hover td{background:var(--acento-veu)}',
+  '.dica-campo{font-weight:400;font-size:11px;color:var(--texto-3)}.anexos{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:12.5px;font-weight:400;color:var(--texto)}.anexos li{display:flex;gap:8px;align-items:center;min-width:0}',
+  '.anexos li > :first-child{overflow-wrap:anywhere;text-align:left}.anexos li .dim{white-space:nowrap}',
+  '.solta{position:relative;display:block;padding:14px;border:1px dashed var(--borda-forte);border-radius:var(--r-p);text-align:center;cursor:pointer;font-weight:400}',
+  '.solta:hover,.solta.sobre,.solta:focus-within{border-color:var(--acento);background:var(--acento-veu);color:var(--texto)}.solta input{position:absolute;inset:0;opacity:0;cursor:pointer}',
   '.botao.prim{background:var(--acento-cheio);border-color:var(--acento-cheio);color:#fff}.botao:disabled{opacity:.55;cursor:default}',
   '.quem{white-space:nowrap}.topo-acoes{gap:8px}',
-  '.edicao,.senha{position:fixed;top:0;bottom:0;right:0;z-index:43;overflow:auto;padding:14px;background:var(--fundo);transition:transform .18s ease}',
+  '.edicao,.senha{position:fixed;top:0;bottom:0;right:0;z-index:43;overflow:auto;padding:14px;background:var(--fundo);visibility:hidden;transition:transform .18s ease,visibility .18s}',
   '.edicao{width:min(620px,100vw);transform:translateX(102%)}.senha{width:min(420px,100vw);transform:translateX(102%)}',
-  '.edicao.aberta,.senha.aberta{transform:none}.veu{position:fixed;inset:0;z-index:42;background:rgba(4,6,12,.45)}',
+  '.edicao.aberta,.senha.aberta{transform:none;visibility:visible}.veu{position:fixed;inset:0;z-index:42;background:rgba(4,6,12,.45)}',
   '.fechar{margin-left:auto;background:none;border:0;padding:0 4px;font-size:22px;line-height:1;color:var(--texto-3);cursor:pointer}.fechar:hover{color:var(--texto)}',
   '.ed-info{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 14px;margin:0 0 14px;font-size:12.5px}',
   '.ed-info div{min-width:0}.ed-info dt{font-size:11px;color:var(--texto-3);font-weight:600}.ed-info dd{margin:2px 0 0;overflow-wrap:anywhere}',
@@ -970,6 +1290,8 @@ const CSS_PAINEL = [
   '.fg{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--texto-2);font-weight:600}.fg .ctrl,.fg input,.fg select,.fg textarea{width:100%}',
   '.fg input[readonly]{opacity:.8;cursor:default}',
   '.ed-acoes{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}.msg{font-size:12.5px}.msg.pos{color:var(--positivo)}.msg.neg{color:var(--negativo)}',
+  '.tempo{position:fixed;top:0;bottom:0;right:0;z-index:44;overflow:auto;padding:14px;background:var(--fundo);width:min(820px,100vw);transform:translateX(102%);visibility:hidden;transition:transform .18s ease,visibility .18s}',
+  '.tempo.aberta{transform:none;visibility:visible}.tp-sub{margin:-4px 0 12px;font-size:12px;color:var(--texto-2)}table.tp-tab{width:100%}table.dens.tp-tab th{text-align:left}.tp-tab td{overflow-wrap:break-word}.tp-tab td:last-child{overflow-wrap:anywhere}',
   '.ed-hist,.ed-aviso{font-size:11.5px;color:var(--texto-3);margin-top:8px}',
   '.senha-form{display:grid;gap:12px}.s-mostrar{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--texto-2)}',
   '.s-regras{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12px;color:var(--texto-3)}',
@@ -977,11 +1299,21 @@ const CSS_PAINEL = [
   '.s-feito{display:grid;gap:10px;font-size:13px}.s-trocar{margin:-6px 0 0;font-size:12px}',
   '.saida{max-width:560px;margin:18vh auto 0;padding:0 24px}.saida h1{font-size:20px;margin:0 0 12px}.saida p{margin:0 0 16px;line-height:1.5}',
   '.link{background:none;border:0;padding:0;font:inherit;color:var(--acento);text-decoration:underline;cursor:pointer}.link:disabled{opacity:.6;cursor:wait}',
+  '.ativos{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:30px;font-size:12px;color:var(--texto-3)}',
+  '.ativo{display:inline-flex;gap:6px;align-items:center;font:inherit;font-weight:600;color:var(--texto);background:var(--acento-veu);border:1px solid var(--borda-forte);border-radius:999px;padding:4px 10px;cursor:pointer}',
+  '.ativo:hover{border-color:var(--acento)}[data-filtro]{cursor:pointer}li[data-filtro]:hover .nome{text-decoration:underline;text-decoration-style:dotted}',
+  '.apagado{opacity:.35}.apagado:hover{opacity:.7}.pilha i.fraco{opacity:.25}.pilha i[data-seg]:hover{filter:brightness(1.2)}',
+  '.funil-svg .f-forma.sel{stroke:var(--acento);stroke-width:2}.funil-svg .f-forma[data-filtro]:focus-visible{stroke:var(--acento);stroke-width:2}',
+  '.legenda button{font:inherit;color:inherit;background:none;border:0;padding:0;border-radius:4px}.legenda button:hover{color:var(--texto);text-decoration:underline;text-decoration-style:dotted}',
+  '.legenda button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}.legenda [aria-pressed="true"]{color:var(--texto);font-weight:700}',
   '@media (max-width:700px){.ed-form{grid-template-columns:1fr}.quem{display:none}}',
-  '@media (prefers-reduced-motion:reduce){.edicao,.senha{transition:none}}'
+  '@media (prefers-reduced-motion:reduce){.edicao,.senha,.tempo{transition:none}}'
 ].join('');
 
 const legenda = (pares) => '<div class="legenda">' + pares.map((o) => '<span><span class="amostra ' + o[0] + '"></span>' + o[1] + '</span>').join('') + '</div>';
+/* legenda que filtra a situação (e o caminho do teclado para os pedaços da barra) */
+const legendaFiltro = (id, k, pares) => '<div class="legenda" id="' + id + '">' + pares.map((o) => '<button type="button" aria-pressed="false" data-filtro="' + k +
+  '" data-valor="' + o[1] + '"><span class="amostra ' + o[0] + '"></span>' + o[1] + '</button>').join('') + '</div>';
 const opcoes = (lista) => lista.map((o) => '<option value="' + o + '">' + o + '</option>').join('');
 const AP_LEG = [['a-apr', 'Aprovado'], ['a-con', 'Aprovado na contraproposta'], ['a-aut', 'Aprovação automática'], ['a-agu', 'Aguardando o comitente'],
   ['a-cco', 'Contraproposta com o comprador'], ['a-rec', 'Recusado pelo comitente'], ['a-crc', 'Contra recusada pelo comprador'], ['a-and', 'Em andamento']];
@@ -989,21 +1321,48 @@ const PG_LEG = [['p-pag', 'Pago'], ['p-con', 'Em confirmação'], ['p-agu', 'Agu
 
 /* a janela lateral da negociação e a da conta (mesmo formato da Carteira de Clientes) */
 const fecharX = (id) => '<button class="fechar" id="' + id + '" type="button" aria-label="Fechar">×</button>';
-const JANELA = '<aside id="edicao" class="edicao" aria-label="Negociação"><div class="cartao">' +
-  '<div class="cartao-topo">' + chip('lapis') + '<h2 id="ed-tit">Negociação</h2>' + fecharX('fecha-edicao') + '</div>' +
+const JANELA = '<aside id="edicao" class="edicao" role="dialog" aria-label="Pagamento"><div class="cartao">' +
+  '<div class="cartao-topo">' + chip('lapis') + '<h2>Pagamento</h2>' + fecharX('fecha-edicao') + '</div>' +
   '<dl class="ed-info" id="ed-info"></dl>' +
   '<div class="ed-form" id="ed-form">' +
   '<label class="fg">Pagamento<select class="ctrl" id="ed-pg"></select></label>' +
-  '<label class="fg" id="ed-mc-fg">Motivo do cancelamento<select class="ctrl" id="ed-mc"></select></label>' +
   '<label class="fg largo">Observação<textarea class="ctrl" id="ed-obs" maxlength="200" placeholder="Opcional: comprovante, combinado, quem pediu…"></textarea></label>' +
   '</div>' +
-  '<p class="ed-aviso" id="ed-sem-venda" hidden>Negociação sem venda aprovada: não há pagamento nem cancelamento a lançar.</p>' +
+  '<p class="ed-aviso" id="ed-aviso" hidden>Esta venda tem cancelamento lançado, que vale por cima do pagamento. O pagamento gravado aqui só aparece se ele for desfeito.</p>' +
   '<div class="ed-acoes"><button class="botao prim" id="ed-salvar" type="button">Salvar</button>' +
   '<button class="botao" id="ed-voltar" type="button">Voltar ao banco</button>' +
   '<button class="botao" id="ed-fechar" type="button">Fechar</button>' +
+  '<button class="botao" id="ed-tempo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.hist + '</svg>Histórico</button>' +
   '<span class="msg dim" id="ed-ro" hidden>Sua conta só lê esta página.</span><span class="msg" id="ed-msg" role="status"></span></div>' +
   '<p class="ed-hist" id="ed-hist"></p>' +
-  '</div></aside>';
+  '</div></aside>' +
+  '<aside id="cancelar" class="edicao" role="dialog" aria-label="Cancelamento"><div class="cartao">' +
+  '<div class="cartao-topo">' + chip('x') + '<h2>Cancelamento</h2>' + fecharX('fecha-cancelar') + '</div>' +
+  '<dl class="ed-info" id="cx-info"></dl>' +
+  '<div class="ed-form">' +
+  '<label class="fg">Data da solicitação<input class="ctrl" id="cx-data" type="date"></label>' +
+  '<label class="fg">Solicitante<input class="ctrl" id="cx-so" type="text" maxlength="80" autocomplete="off" placeholder="Quem pediu o cancelamento"></label>' +
+  '<label class="fg">Segmento<select class="ctrl" id="cx-sg"><option value="">Escolha o segmento</option>' + opcoes(['Cars2You', 'Trucks2you']) + '</select></label>' +
+  '<label class="fg">Valor da taxa (R$)<input class="ctrl" id="cx-tx" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"><span class="dica-campo" id="cx-tx-banco"></span></label>' +
+  '<label class="fg largo">Motivo<select class="ctrl" id="cx-mo"></select></label>' +
+  '<label class="fg largo"><span id="cx-ds-rot">Descrição</span><textarea class="ctrl" id="cx-ds" maxlength="1000"></textarea></label>' +
+  '<div class="fg largo"><span>Anexos</span><ul class="anexos" id="cx-lista"></ul>' +
+  '<label class="solta" id="cx-solta"><input id="cx-arq" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.eml,.msg">' +
+  'Clique ou arraste PDF, imagem ou e-mail (EML, MSG), até 8 MB</label></div>' +
+  '</div>' +
+  '<div class="ed-acoes"><button class="botao prim" id="cx-salvar" type="button">Registrar cancelamento</button>' +
+  '<button class="botao" id="cx-desfazer" type="button">Desfazer cancelamento</button>' +
+  '<button class="botao" id="cx-fechar" type="button">Fechar</button>' +
+  '<button class="botao" id="cx-tempo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.hist + '</svg>Histórico</button>' +
+  '<span class="msg dim" id="cx-ro" hidden>Sua conta só lê esta página.</span><span class="msg" id="cx-msg" role="status"></span></div>' +
+  '<p class="ed-hist" id="cx-hist"></p>' +
+  '</div></aside>' +
+  '<aside id="tempo" class="tempo" role="dialog" aria-label="Histórico de edições manuais"><div class="cartao">' +
+  '<div class="cartao-topo">' + chip('hist') + '<h2>Histórico de edições manuais</h2>' + fecharX('fecha-tempo') + '</div>' +
+  '<p class="tp-sub" id="tp-sub"></p>' +
+  '<div class="rolo"><table class="dens tp-tab" id="tp-tab" hidden><thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Pagamento</th>' +
+  '<th>Motivo do cancelamento</th><th>Observação</th></tr></thead><tbody id="tp-corpo"></tbody></table></div>' +
+  '<p class="msg" id="tp-msg" role="status"></p></div></aside>';
 const SENHA = '<aside id="senha" class="senha" aria-label="Trocar a senha"><div class="cartao">' +
   '<div class="cartao-topo">' + chip('chave') + '<h2>Trocar a senha</h2>' + fecharX('fecha-senha') + '</div>' +
   '<form class="senha-form" id="senha-form" autocomplete="on" novalidate>' +
@@ -1042,17 +1401,17 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   '<button class="ctrl so-icone" id="b-tema" type="button" aria-label="Mudar o tema"></button>' +
   '</div></div></header><div id="dica-g" hidden></div><div class="veu" id="veu" hidden></div>' +
   JANELA + SENHA +
-  '<main class="area">' +
+  '<main class="area"><div class="ativos" id="ativos" aria-label="Filtros ativos"></div>' +
   '<section class="g4" aria-label="Indicadores">' +
   kpiCartao('martelo', 'Veículos com lance', 'lance') + kpiCartao('ok', 'Aprovação do comitente', 'aprov') +
   kpiCartao('moeda', 'Vendas pagas', 'pago') + kpiCartao('x', 'Cancelamento', 'canc') +
   '</section>' +
   '<section class="g2e">' +
-  '<article class="cartao">' + topoCartao('ok', 'Aprovação por comitente', 'n-ap') + legenda(AP_LEG) + '<ul class="ev" id="l-ap"></ul></article>' +
+  '<article class="cartao">' + topoCartao('ok', 'Aprovação por comitente', 'n-ap') + legendaFiltro('g-ap', 'ap', AP_LEG) + '<ul class="ev" id="l-ap"></ul></article>' +
   '<article class="cartao c-flex">' + topoCartao('funil', 'Do lance ao pagamento', 'n-funil') + '<div class="funil-g" id="funil"></div></article>' +
   '</section>' +
   '<section class="g2e">' +
-  '<article class="cartao">' + topoCartao('moeda', 'Pagamento por comitente', 'n-pg') + legenda(PG_LEG) + '<ul class="ev" id="l-pg"></ul></article>' +
+  '<article class="cartao">' + topoCartao('moeda', 'Pagamento por comitente', 'n-pg') + legendaFiltro('g-pg', 'pg', PG_LEG) + '<ul class="ev" id="l-pg"></ul></article>' +
   '<article class="cartao">' + topoCartao('relogio', 'Em aberto há quanto tempo', 'n-ab') +
   legenda([['p-agu', 'Aguardando ou em confirmação'], ['p-sb', 'Comitente sem baixa']]) + '<ol class="rank" id="l-ab"></ol></article>' +
   '</section>' +
@@ -1065,10 +1424,9 @@ const html = '<!doctype html><html lang="pt-BR" data-tema="escuro"><head><meta c
   '<div class="barra-tab"><input class="ctrl" id="busca" type="search" placeholder="Buscar placa, veículo, comprador, CNPJ, evento, anúncio, motivo…" aria-label="Buscar">' +
   '<select class="ctrl" id="t-ap" aria-label="Aprovação"><option value="">Toda aprovação</option>' + opcoes(AP_LEG.map((x) => x[1])) + '</select>' +
   '<select class="ctrl" id="t-pg" aria-label="Pagamento"><option value="">Todo pagamento</option>' +
-  opcoes(['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada', 'Sem venda', 'Status manual']) + '</select>' +
+  opcoes(['Pago', 'Em confirmação', 'Aguardando pagamento', 'Cancelada', 'Sem venda', 'Pagamento manual', 'Cancelamento lançado']) + '</select>' +
   '<select class="ctrl" id="t-mc" aria-label="Motivo do cancelamento"><option value="">Todo motivo</option>' +
-  opcoes(['Falta de pagamento', 'Desistência do comprador', 'Pedido do comitente', 'Pedido do comercial', 'Veículo ou documentação', 'Outro',
-    'Sem motivo registrado']) + '</select>' +
+  opcoes(calcula({ eventos: [], linhas: [], sem_baixa: [] }, {}).MC) + '</select>' +
   '<button class="botao" id="exporta" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE.baixar + '</svg>Exportar CSV</button></div>' +
   '<div class="rolo alto"><table class="dens"><thead id="t-cab"></thead><tbody id="t-corpo"></tbody></table></div>' +
   '<button class="botao mais" id="mais" type="button" hidden></button>' +
@@ -1087,7 +1445,8 @@ delete DADOS.evMap;
 const resumo = { agora: DADOS.agora, origem: origemDados, status_em: DADOS.status_em, negociacoes: DADOS.linhas.length, kpi: todos.kpi, funil: todos.funil,
   por_comitente: todos.porCm, faixas: todos.faixas, motivos: todos.motivos.map((m) => [m.mc, m.n, m.valor]),
   sem_baixa: DADOS.sem_baixa, avisos: DADOS.avisos, bytes_html: html.length, bytes_sem_dados: html.length - dadosJs.length,
-  manual: { lancados: Object.keys(DADOS.manual).length, aplicados: DADOS.linhas.filter((l) => l.mn).length, fora: DADOS.manual_fora },
+  manual: { lancados: Object.keys(DADOS.manual).length, aplicados: DADOS.linhas.filter((l) => l.mn).length,
+    cancelamentos: DADOS.linhas.filter((l) => l.cx).length, fora: DADOS.manual_fora },
   eu: DADOS.eu };
 if (CSS_TEMA.length < 5000) throw new Error('CSS do tema nao injetado (rode _aplica-modelo.js)');
 if (LOGO_EXTENSA.indexOf('<svg') !== 0 || LOGO_CURTA.indexOf('<svg') !== 0) throw new Error('logos nao injetadas (rode _aplica-modelo.js)');

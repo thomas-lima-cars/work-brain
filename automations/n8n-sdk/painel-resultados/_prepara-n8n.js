@@ -32,7 +32,7 @@ const grava = (nome, texto) => {
   console.log('✓ n8n/%s · %d KB', nome, Math.round(bytes / 1024));
 };
 
-['montar-consultas.js', 'cruzar-resultados.js', 'guardar-dados.js', 'validar-status.js']
+['montar-consultas.js', 'cruzar-resultados.js', 'guardar-dados.js', 'validar-status.js', 'montar-historico.js', 'validar-cancelamento.js', 'separar-anexos.js', 'achar-anexo.js']
   .forEach((f) => grava(f, enxuga(ler(f))));
 
 const fonte = ler('montar-painel.js');
